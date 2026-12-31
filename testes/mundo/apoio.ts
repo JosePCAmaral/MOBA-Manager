@@ -18,7 +18,7 @@ export function placar(a: number, b: number, minutos = 30): ResumoSerie {
 
 /** Uma série já jogada, para montar tabelas à mão. */
 export const jogada = (a: string, b: string, pa: number, pb: number, minutos?: number): Serie =>
-  ({ id: `${a}-${b}`, rodada: 1, grupo: 0, a, b, decisiva: false, dia: 0, resultado: placar(pa, pb, minutos) })
+  ({ id: `${a}-${b}`, rodada: 1, grupo: 0, a, b, decisiva: false, lugar: { numero: 0, total: 1 }, dia: 0, resultado: placar(pa, pb, minutos) })
 
 /** Joga a fase até o fim com resultados sorteados, ou com quem `vence` disser. */
 export function jogarFase(f: Formato, times: string[], c: ConfigFase, vence?: (s: Serie) => 'a' | 'b'): Serie[] {

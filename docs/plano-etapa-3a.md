@@ -88,7 +88,8 @@ scripts/temporadas.ts             simula anos seguidos e confere
 - `melhor_de_decisivo`: no suíço, o tamanho das séries que podem classificar ou eliminar.
 - `melhor_de` e `fearless` vazios usam a regra da liga; em torneio, a regra geral.
 - `dias`: os dias em que há jogos, como `qui sex sab dom`.
-- Eliminação dupla com `avancam` 2 para quando restam dois times, sem final. É o formato dos grupos da Copa de Abertura.
+- `avancam` é o total da fase, somando os grupos.
+- Eliminação dupla com 2 vagas por grupo para quando restam dois times, sem final. É o formato dos grupos da Copa de Abertura.
 
 **`vagas.csv`**: `competicao,fase,vaga,origem,liga,etapa,posicao,regiao_de,regiao_posicao,exceto`.
 
