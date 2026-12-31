@@ -1,7 +1,7 @@
 import { POSICOES, type Lado, type Posicao } from '../tipos'
 import { efeitoDraft, type Composicao } from './composicao'
 import { DECISOES, PARTIDA, TRACOS_JOGADA } from './constantes'
-import { bonusDefesa, chanceTroca, montarDecisao, resolverPosturas, trocaPorTorre, type Decisao, type Opcao, type TipoDecisao } from './decisoes'
+import { bonusDefesa, chanceTroca, montarDecisao, resolverPosturas, trocaPorTorre, valeNucleo, type Decisao, type Opcao, type TipoDecisao } from './decisoes'
 import type { Politica } from './decisoesIA'
 import { outroLado } from './draft'
 import {
@@ -103,7 +103,11 @@ function abater(e: EstadoPartida, lado: Lado, r: Rng, atacantes: readonly Posica
     const guardado = p === maisRico && POSICOES.some((q) => q !== p && campeaoDe(e, rival, q).traco === 'guardiao')
     return guardado ? peso * TRACOS_JOGADA.guardiao : peso
   })
-  const ajudantes = atacantes.filter((p) => p !== autor && sortear(r) < 0.6)
+  const { presente, chegada, inicio, minutoAgrupado } = PARTIDA.assistencia
+  const agrupamento = inicio + (1 - inicio) * Math.min(1, e.minuto / minutoAgrupado)
+  const ajudantes = POSICOES.filter(
+    (p) => p !== autor && sortear(r) < (atacantes.includes(p) ? presente : chegada[p] * agrupamento),
+  )
   statsDe(e, lado, autor).abates++
   statsDe(e, rival, vitima).mortes++
   darOuro(e, lado, autor, PARTIDA.ouroAbate)
@@ -359,11 +363,14 @@ function resolver(e: EstadoPartida, d: Decisao, escolhas: Record<Lado, Opcao>) {
     lutar(e, vencedor, r, escolhas[vencedor].posicoes, escolhas[outroLado(vencedor)].posicoes, curta ? 1 : 4)
     if (!e.vencedor) premiar(e, vencedor, d, r)
   } else if (res.premio) {
-    const rival = outroLado(d.iniciativa)
-    const nucleo = d.tipo === 'cerco' && res.premio === d.iniciativa && e.torres[rival][rotaMaisAberta(e, d.iniciativa)] === 0
-    // O Núcleo nunca cai de graça: quem contra-ataca ainda deixa alguém defendendo.
-    const caiu = !nucleo || sortear(r) < chanceJogada(e, d.iniciativa, jogada(d.iniciativa), { ...jogada(rival, -0.12), posicoes: TODOS })
-    if (caiu) premiar(e, res.premio, d, r)
+    const atacante = res.premio
+    const rival = outroLado(atacante)
+    // O Núcleo nunca cai de graça: quem evita a luta ainda deixa alguém defendendo.
+    const defesa: Jogada = { ...jogada(rival, DECISOES.penalidadeDefesaVazia), posicoes: TODOS }
+    const segurou =
+      valeNucleo(e, d.tipo, atacante, d.iniciativa) && sortear(r) >= chanceJogada(e, atacante, jogada(atacante), defesa)
+    if (segurou) anotar(e, { tipo: 'luta', lado: rival, texto: `${nomeTime(e, rival)} segurou o Núcleo.` })
+    else premiar(e, atacante, d, r)
   }
   for (const l of res.compensa) if (!e.vencedor) compensar(e, l, d, r)
   for (const l of res.ouro) if (!e.vencedor) darOuroTime(e, l, DECISOES.ouroCeder)
@@ -398,6 +405,8 @@ function aplicar(e: EstadoPartida, escolhas: Record<Lado, string>) {
   for (const l of LADOS) anotar(e, { tipo: 'decisao', lado: l, texto: `${nomeTime(e, l)}: ${escolhidas[l].texto}.` })
   registrarDecisao(e, d, escolhas)
   resolver(e, d, escolhidas)
+  // A decisão acontece no mesmo minuto, então o último ponto do gráfico precisa incluí-la.
+  if (e.historicoOuro.length > 0) e.historicoOuro[e.historicoOuro.length - 1] = Math.round(e.ouro.azul - e.ouro.vermelho)
 }
 
 export function avancar(e: EstadoPartida): EstadoPartida {

@@ -37,6 +37,19 @@ describe('lerPack', () => {
     expect(mundo).toEqual(lerPack(packValido()).mundo)
   })
 
+  it('recusa células além da última coluna, como 0,02 sem aspas', () => {
+    const p = packValido()
+    esperaErro({ ...p, 'sinergias.csv': 'campeao_a,campeao_b,bonus\nc1,c2,0,02\n' }, { arquivo: 'sinergias.csv', linha: 2 })
+    // Separadores sobrando no fim da linha não fazem mal.
+    expect(lerPack({ ...p, 'sinergias.csv': 'campeao_a,campeao_b,bonus\nc1,c2,0.02,,\n' }).problemas).toEqual([])
+  })
+
+  it('recusa planilha que não está em UTF-8', () => {
+    const p = packValido()
+    const antigo = new TextDecoder('utf-8').decode(Uint8Array.from('id,nome\nr1,Região Um\n', (c) => c.charCodeAt(0)))
+    esperaErro({ ...p, 'regioes.csv': antigo }, { arquivo: 'regioes.csv', mensagem: expect.stringContaining('UTF-8') })
+  })
+
   it('aceita 0,02 e 0.02', () => {
     const comVirgula = { ...packValido(), 'sinergias.csv': 'campeao_a;campeao_b;bonus\nc1;c2;0,02\n' }
     expect(lerPack(comVirgula).mundo!.sinergias[0]!.bonus).toBe(0.02)

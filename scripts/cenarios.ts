@@ -62,6 +62,7 @@ export function medir(jogos: number): Resultado[] {
   const planos = new Map<Plano, { jogos: number; vitorias: number }>()
   let minutos = 0
   let abates = 0
+  let assistencias = 0
   let decisoes = 0
   let total = 0
 
@@ -79,6 +80,7 @@ export function medir(jogos: number): Resultado[] {
       minutos += e.minuto
       decisoes += e.totalDecisoes
       abates += e.stats.reduce((s, x) => s + x.abates, 0)
+      assistencias += e.stats.reduce((s, x) => s + x.assistencias, 0)
       const comp = (l: Lado) => Object.fromEntries(POSICOES.map((p) => [p, obterCampeao(indice, escolhidos[l][p])])) as Composicao
       const plano = { azul: identificarPlano(comp('azul'), indice.referencia), vermelho: identificarPlano(comp('vermelho'), indice.referencia) }
       for (const l of ['azul', 'vermelho'] as Lado[]) {
@@ -103,6 +105,7 @@ export function medir(jogos: number): Resultado[] {
   meta('Decisões ótimas contra IA média (%)', 52, 58, cenario('otima', { ...normal, politica: politicaOtima }, normal, true))
   meta('Duração média (min)', 28, 34, minutos / total)
   meta('Abates por jogo', 18, 35, abates / total)
+  meta('Assistências por abate', 1.8, 2.5, assistencias / abates)
   meta('Decisões por jogo', 6, 10, decisoes / total)
   for (const [plano, x] of [...planos].sort()) {
     meta(`Plano ${plano} (%)`, 46, 54, (x.vitorias / x.jogos) * 100, `${x.jogos} jogos`)

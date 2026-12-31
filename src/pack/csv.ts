@@ -12,6 +12,8 @@ export interface Linha {
   /** Numeração da planilha: o cabeçalho é a linha 1. */
   linha: number
   valores: Record<string, string>
+  /** Há texto depois da última coluna, quase sempre por causa de um número como 0,02 sem aspas. */
+  sobra: boolean
 }
 
 /** Lê uma planilha com vírgula ou ponto e vírgula. Os nomes das colunas ficam em minúsculas. */
@@ -27,6 +29,7 @@ export function lerCsv(texto: string): { colunas: string[]; linhas: Linha[] } {
     linhas.push({
       linha: i + 2,
       valores: Object.fromEntries(colunas.map((coluna, k) => [coluna, (celulas[k] ?? '').trim()])),
+      sobra: celulas.slice(colunas.length).some((c) => c.trim() !== ''),
     })
   })
   return { colunas, linhas }

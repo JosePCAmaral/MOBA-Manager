@@ -84,6 +84,14 @@ export const PARTIDA = {
   ouroPorMinion: 21,
   ouroAbate: 300,
   ouroAssistencias: 150,
+  assistencia: {
+    /** Chance de quem já estava na jogada. */
+    presente: 0.8,
+    /** Chance de quem chega de outro lugar do mapa: cresce do começo até `minutoAgrupado`. */
+    chegada: { topo: 0.42, cacador: 0.6, meio: 0.5, atirador: 0.45, suporte: 0.7 } as Record<Posicao, number>,
+    inicio: 0.3,
+    minutoAgrupado: 20,
+  },
   ouroTorre: 550,
 
   /** Chance por minuto de um abate comum e de uma torre comum. */
@@ -117,6 +125,10 @@ export const DECISOES = {
   /** Quanto o posicionamento varia de um ponto de ação para outro, em fração da força. */
   desvioSituacao: 0.18,
   ouroCeder: 700,
+  /** Valor de destruir o Núcleo, em ouro, para comparar opções. */
+  premioNucleo: 6000,
+  /** Quem evita a luta com a base aberta ainda defende o Núcleo, mas pior. */
+  penalidadeDefesaVazia: -0.12,
   bonusTroca: 0.3,
   /** Ouro que acompanha a torre quando a troca dá certo. */
   ouroTrocaTorre: 900,

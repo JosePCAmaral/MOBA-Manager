@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { politicaIA, politicaOtima } from '../../src/motor/decisoesIA'
+import { montarDecisao } from '../../src/motor/decisoes'
 import { avancar, criarPartida, decidir, simularPartida, type EstadoPartida } from '../../src/motor/partida'
 import type { Lado } from '../../src/tipos'
 import { criarConfig, criarMundoTeste, funcoesIguais } from '../fabricas'
@@ -70,8 +71,48 @@ describe('partida', () => {
       expect(soma('vermelho', 'abates')).toBe(soma('azul', 'mortes'))
       expect(soma('azul', 'ouro')).toBeCloseTo(e.ouro.azul, 3)
       expect(e.historicoOuro).toHaveLength(e.minuto)
+      expect(e.historicoOuro.at(-1)).toBe(Math.round(e.ouro.azul - e.ouro.vermelho))
     }
     expect(dentro / 300).toBeGreaterThanOrEqual(0.95)
+  })
+
+  it.each([['azul', 'vermelho'], ['vermelho', 'azul']] as const)(
+    'luta decisiva: o Núcleo do %s aberto ainda é defendido quando ele evita a luta',
+    (dono, rival) => {
+      for (const evitar of ['esperarErro', 'jogarOMapa']) {
+        let quedas = 0
+        for (let i = 0; i < 200; i++) {
+          const e = criarPartida(criarConfig(`nucleo${i}`, 75, 75, mundo))
+          e.minuto = 30
+          e.torres[dono].meio = 0
+          e.pendente = montarDecisao(e, 'lutaDecisiva', 'azul')
+          const depois = decidir(e, { [dono]: evitar, [rival]: 'forcarLuta' } as Record<Lado, string>)
+          if (depois.vencedor) quedas++
+          else expect(depois.eventos.some((x) => x.lado === dono && x.texto.includes('segurou o Núcleo'))).toBe(true)
+        }
+        expect(quedas / 200).toBeGreaterThan(0.4)
+        expect(quedas / 200).toBeLessThan(0.85)
+      }
+    },
+  )
+
+  it('cerca de duas assistências por abate, com o suporte na frente', () => {
+    const soma = { abates: 0, porPosicao: [0, 0, 0, 0, 0] }
+    for (let i = 0; i < 150; i++) {
+      const e = simularPartida(criarConfig(`assist${i}`), { azul: politicaIA('medio', 50), vermelho: politicaIA('medio', 50) })
+      for (const time of [e.stats.slice(0, 5), e.stats.slice(5)]) {
+        const abates = time.reduce((n, s) => n + s.abates, 0)
+        soma.abates += abates
+        time.forEach((s, p) => {
+          soma.porPosicao[p]! += s.assistencias
+          expect(s.abates + s.assistencias).toBeLessThanOrEqual(abates)
+        })
+      }
+    }
+    const media = soma.porPosicao.reduce((a, b) => a + b) / soma.abates
+    expect(media).toBeGreaterThan(1.8)
+    expect(media).toBeLessThan(2.5)
+    expect(Math.max(...soma.porPosicao)).toBe(soma.porPosicao[4])
   })
 
   it('decisões ficam a pelo menos 2 minutos uma da outra', () => {

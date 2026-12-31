@@ -45,6 +45,17 @@ describe('pontos de ação', () => {
     expect(resolverPosturas({ azul, vermelho })).toEqual(esperado)
   })
 
+  it('luta decisiva com a base aberta: o prêmio é o Núcleo e quem pode perder é avisado', () => {
+    const e = criarPartida(criarConfig('a', 75, 75, mundo))
+    e.torres.azul.topo = 0
+    const d = montarDecisao(e, 'lutaDecisiva', 'azul')
+    expect(d.valores.vermelho.premio).toBe(6000)
+    expect(d.valores.azul.premio).toBe(1500)
+    const dicas = (l: 'azul' | 'vermelho') => d.opcoes[l].filter((o) => o.postura !== 'disputar').map((o) => o.dica)
+    for (const dica of dicas('azul')) expect(dica).toContain('sua base está aberta')
+    for (const dica of dicas('vermelho')) expect(dica).not.toContain('sua base está aberta')
+  })
+
   it('a situação muda de uma decisão para outra e favorece os dois lados por igual', () => {
     const chances = Array.from({ length: 400 }, (_, i) =>
       montarDecisao(criarPartida(criarConfig(`s${i}`, 75, 75, mundo)), 'dragao', 'azul').opcoes.azul[0]!.chance)

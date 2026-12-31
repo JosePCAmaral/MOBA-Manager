@@ -198,21 +198,25 @@ export function bonusDefesa(tipo: TipoDecisao, lado: Lado, iniciativa: Lado): nu
   return DEFINICOES[tipo].bonusDefesa ?? 0
 }
 
+/** Com uma rota já aberta, levar o cerco ou a luta decisiva é destruir o Núcleo. */
+export function valeNucleo(e: EstadoPartida, tipo: TipoDecisao, lado: Lado, iniciativa: Lado): boolean {
+  const pode = tipo === 'lutaDecisiva' || (tipo === 'cerco' && lado === iniciativa)
+  return pode && e.torres[outroLado(lado)][rotaMaisAberta(e, lado)] === 0
+}
+
 export function montarDecisao(e: EstadoPartida, tipo: Exclude<TipoDecisao, 'defesa'>, iniciativa: Lado): Decisao {
   const def = DEFINICOES[tipo]
   const id = e.totalDecisoes + 1
   const rival = outroLado(iniciativa)
   const visao = { [iniciativa]: tipo, [rival]: tipo === 'cerco' ? 'defesa' : tipo } as Record<Lado, TipoDecisao>
-  // Com a rota aberta, o prêmio do cerco é o próprio Núcleo.
-  const nucleo = tipo === 'cerco' && e.torres[rival][rotaMaisAberta(e, iniciativa)] === 0
-  const premio = nucleo ? 6000 : def.premio
+  const premio = (l: Lado) => (valeNucleo(e, tipo, l, iniciativa) ? DECISOES.premioNucleo : def.premio)
   // Quem só defende uma jogada do rival ganha tempo, não o prêmio.
   const compensacao = trocaPorTorre(tipo)
     ? PARTIDA.ouroTorre + DECISOES.ouroTrocaTorre
     : def.compensacao * DECISOES.escalaCompensacao
   const valores = {
-    [iniciativa]: { premio, compensacao },
-    [rival]: { premio: def.resposta ? 400 : premio, compensacao },
+    [iniciativa]: { premio: premio(iniciativa), compensacao },
+    [rival]: { premio: def.resposta ? 400 : premio(rival), compensacao },
   } as Decisao['valores']
 
   const sorteio = sortearNormal(criarRng(`${e.config.semente}:situacao:${id}`), 0, DECISOES.desvioSituacao)
@@ -220,6 +224,7 @@ export function montarDecisao(e: EstadoPartida, tipo: Exclude<TipoDecisao, 'defe
 
   const opcoesDe = (lado: Lado): Opcao[] => {
     const lista = lado !== iniciativa && def.resposta ? def.resposta : def.opcoes
+    const exposto = tipo === 'lutaDecisiva' && valeNucleo(e, tipo, outroLado(lado), iniciativa)
     const { analista } = e.config.escalacoes[lado]
     return lista.map((d) => {
       const posicoes = d.posicoes ?? TODOS
@@ -236,7 +241,7 @@ export function montarDecisao(e: EstadoPartida, tipo: Exclude<TipoDecisao, 'defe
               )
       const r = criarRng(`${e.config.semente}:risco:${id}:${lado}:${d.id}`)
       const estimada = chance + sortearNormal(r, 0, DECISOES.erroRisco * (1 - analista / 100))
-      return { id: d.id, texto: d.texto, dica: d.dica, postura: d.postura, posicoes, chance, risco: classificarRisco(estimada) }
+      return { id: d.id, texto: d.texto, dica: exposto && d.postura !== 'disputar' ? 'Perigoso: sua base está aberta e eles podem encerrar o jogo' : d.dica, postura: d.postura, posicoes, chance, risco: classificarRisco(estimada) }
     })
   }
 

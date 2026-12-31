@@ -104,7 +104,14 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
       erro(arquivo, 'A planilha não está no pack.')
       return []
     }
+    if (texto.includes('\uFFFD')) {
+      erro(arquivo, 'Os acentos desta planilha não puderam ser lidos. No Excel, salve como "CSV UTF-8".')
+      return []
+    }
     const { colunas, linhas } = lerCsv(texto)
+    for (const { linha } of linhas.filter((l) => l.sobra)) {
+      erro(arquivo, 'A linha tem mais valores do que colunas. Se algum valor usa vírgula, como 0,02, escreva com ponto ou entre aspas.', { linha })
+    }
     const ausentes = obrigatorias.filter((c) => !colunas.includes(c))
     for (const coluna of ausentes) erro(arquivo, `Falta a coluna "${coluna}".`, { linha: 1, coluna })
     for (const coluna of colunas) {
