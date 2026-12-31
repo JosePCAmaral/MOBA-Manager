@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOBA Manager: transmissão, celular deitado</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--deep:#0d2636;--base:#123247;--up:#1a4059;--blue:#1f7ae0;--red:#d93a45;--gold:#ffc93c;--ink:#15242e;--mut:#a9c0ce}
+body{background:#d5d9de;color:#1d2530;font:16px/1.45 Saira,system-ui,sans-serif;padding:32px 20px 64px}
+main{width:862px;max-width:100%;margin:auto}
+main>h1{font:800 32px/1.15 "Saira Condensed"}
+main>p{max-width:70ch;margin:6px 0 10px}
+main>h2{font:800 24px "Saira Condensed";margin:26px 0 8px}
+.wrap{overflow-x:auto}
+.ph{width:862px;height:408px;border:9px solid #15191f;border-radius:34px;overflow:hidden;background:var(--base);color:#f3f7f9;font-size:14px;line-height:1.35;display:flex}
+.cd,.ph h3,.ph strong{font-family:"Saira Condensed",sans-serif}
+.ph h3{font-size:19px;font-weight:600;margin-bottom:5px}
+.rail{width:88px;background:var(--deep);display:flex;flex-direction:column;justify-content:space-evenly;padding:8px 0;flex:none}
+.rail span{padding:12px 0 12px 16px;color:var(--mut);font:600 17px "Saira Condensed"}
+.rail .on{color:var(--ink);background:var(--gold);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:20px;padding:9px 18px;background:var(--deep);height:46px;flex:none}
+.bar b{font:800 23px "Saira Condensed"}
+.bar .m{margin-left:auto;background:var(--gold);color:var(--ink);font:600 17px "Saira Condensed";padding:2px 14px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+/* início */
+.home{display:grid;grid-template-columns:416px 1fr;flex:1}
+.vs{position:relative;height:232px;font-family:"Saira Condensed"}
+.vs>div{position:absolute;inset:0;padding:20px 18px}
+.vs .l{background:var(--blue);clip-path:polygon(0 0,60% 0,40% 100%,0 100%)}
+.vs .r{background:var(--red);clip-path:polygon(60% 0,100% 0,100% 100%,40% 100%);text-align:right}
+.vs strong{display:block;font-size:40px;font-weight:800;line-height:.92}
+.vs span{position:absolute;bottom:16px;font-size:18px;font-weight:500}.vs .r span{right:18px}
+.btn{background:var(--gold);color:var(--ink);font:800 23px "Saira Condensed";text-align:center;padding:11px}
+.note{padding:11px 18px}
+.side{padding:12px 16px}
+.tr{display:grid;grid-template-columns:22px 1fr 40px 32px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.tr:nth-child(odd){background:var(--up)}.tr.me{background:var(--blue);font-weight:600}
+/* figurinhas */
+.sq{display:grid;grid-template-columns:1fr 206px;flex:1}
+.figs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:18px 16px;align-content:start}
+.fig{background:#fff;color:var(--ink);padding:5px;border-radius:7px;text-align:center}
+.fig svg{display:block;width:100%;border-radius:4px}
+.fig em{font:800 34px/1 "Saira Condensed";display:block;margin-top:5px}
+.fig strong{font-size:19px;display:block;line-height:1.1}
+.fig small{font-size:13px;display:block}
+.fig.on{outline:4px solid var(--gold);transform:rotate(-2.5deg) translateY(-3px)}
+.res{padding:0 16px;grid-column:1}
+.tp{background:var(--up);padding:12px 14px}
+.at{display:grid;grid-template-columns:92px 1fr 20px;gap:8px;align-items:center;margin-top:3px}
+.at i{height:7px;background:#0d2636;display:block}.at i:after{content:"";display:block;height:100%;width:var(--v);background:var(--gold)}
+.sm{background:var(--gold);color:var(--ink);font:600 17px "Saira Condensed";text-align:center;padding:6px;margin-top:9px}
+/* draft */
+.dr{display:grid;grid-template-columns:168px 1fr 168px;flex:1}
+.team{display:flex;flex-direction:column}
+.team h3{padding:9px 12px;margin:0;font-weight:800;font-size:21px;height:46px}
+.bl h3{background:var(--blue)}.rd h3{background:var(--red);text-align:right}
+.pk{flex:1;padding:5px 12px;background:var(--up);margin-top:3px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.pk strong{font-size:19px}.pk small{font-size:13px;color:#c6d7e1}
+.rd .pk{text-align:right}
+.pk.now{background:var(--gold);color:var(--ink)}.pk.now small{color:var(--ink)}
+.mid{padding:0 14px;display:flex;flex-direction:column}
+.turn{display:flex;justify-content:space-between;align-items:center;height:46px;font:800 21px "Saira Condensed"}
+.ban{display:flex;justify-content:space-between;font-size:13px;color:#c6d7e1;margin-bottom:7px}
+.ban s{margin-right:7px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ch{height:61px;padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font:600 16px/1 "Saira Condensed";clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.ch small{font:500 12.5px Saira}
+.ch.sel{outline:4px solid var(--gold);outline-offset:-4px}
+.ch.off{background:#29485b!important;color:#a9c0ce;text-decoration:line-through}
+.say{margin-top:9px}
+.say p{padding:3px 0}
+.say b{color:var(--gold)}
+/* partida */
+.game{display:flex;flex-direction:column;flex:1}
+.score{display:grid;grid-template-columns:1fr 96px 1fr;font:800 23px "Saira Condensed";height:42px}
+.score div{display:flex;justify-content:space-between;align-items:center;padding:0 18px}
+.score .t{background:var(--deep);justify-content:center;font-weight:600}
+.gm{display:grid;grid-template-columns:392px 1fr;flex:1}
+.map{display:block;height:348px;width:392px}
+.gold{display:flex;font-size:13px;height:23px;line-height:23px}.gold i{font-style:normal;padding:0 10px}
+.call{padding:12px 18px}
+.call h3{font-size:25px;font-weight:800;line-height:1.1}
+.opt{display:grid;grid-template-columns:1fr auto;background:var(--up);border-left:6px solid var(--gold);padding:8px 14px;margin-top:7px}
+.opt strong{font-size:19px}.opt small{grid-column:1/3;font-size:13px;color:#c6d7e1}
+</style>
+</head>
+<body><main>
+<h1>Transmissão com figurinhas, celular deitado</h1>
+<p>Quatro telas principais em tamanho real de celular. Repare no menu à esquerda, perto do polegar, e no mapa sempre inteiro ao lado das decisões.</p>
+
+<h2>Início</h2>
+<div class="wrap"><div class="ph"><nav class="rail" data-on="0"></nav><div class="main">
+<div class="bar"><b>Panteras</b><span>Semana 9, 1ª etapa</span><span class="m">R$ 1,2 mi</span></div>
+<div class="home"><div><div class="vs"><div class="l"><strong>Panteras</strong><span>2º, 7 vitórias</span></div><div class="r"><strong>Matilha<br>Rubra</strong><span>3º, 6 vitórias</span></div></div><div class="btn">Jogar sábado, MD3</div><p class="note">Trovão quer renovar o contrato.</p></div>
+<div class="side"><h3>Liga Brasileira</h3><div><div class="tr"><span>1</span><span>Agonia</span><span>8-1</span><span>+11</span></div><div class="tr me"><span>2</span><span>Panteras</span><span>7-2</span><span>+8</span></div><div class="tr"><span>3</span><span>Matilha Rubra</span><span>6-3</span><span>+5</span></div><div class="tr"><span>4</span><span>Volume Máximo</span><span>5-4</span><span>+1</span></div></div>
+<h3 style="margin-top:14px">Esta semana</h3><p>Treino: Kaze aprende Nyvra</p><p>Segunda: patch novo</p><p>Quinta: academy joga a semifinal</p></div></div>
+</div></div></div>
+
+<h2>Time</h2>
+<div class="wrap"><div class="ph"><nav class="rail" data-on="1"></nav><div class="main">
+<div class="bar"><b>Elenco</b><span>Treino</span><span>Staff</span><span class="m">R$ 1,2 mi</span></div>
+<div class="sq"><div><div class="figs">
+<div class="fig"><em>80</em><strong>Rocha</strong><small>Topo, 24</small></div>
+<div class="fig on"><em>84</em><strong>Trovão</strong><small>Caçador, 22</small></div>
+<div class="fig"><em>81</em><strong>Kaze</strong><small>Meio, 19</small></div>
+<div class="fig"><em>78</em><strong>Miragem</strong><small>Atirador, 21</small></div>
+<div class="fig"><em>76</em><strong>Âncora</strong><small>Suporte, 26</small></div></div>
+<div class="res"><h3>Reservas</h3><p>Fagulha, Meio, 71. Potencial de 78 a 88.</p><p>Bastião, Topo, 69. Potencial de 70 a 76.</p></div></div>
+<div class="tp"><h3 style="font-size:23px;font-weight:800">Trovão</h3><div id="at"></div><h3 style="margin:9px 0 1px">Melhores campeões</h3><p>Bragor 96, Orvak 88</p><div class="sm">Definir treino</div></div></div>
+</div></div></div>
+
+<h2>Draft</h2>
+<div class="wrap"><div class="ph"><div class="dr">
+<div class="team bl"><h3>Panteras</h3><div class="pk"><strong>Bragor</strong><small>Trovão, main</small></div><div class="pk now"><strong>Escolhendo</strong><small>Kaze, meio</small></div><div class="pk"><small>Miragem, atirador</small></div><div class="pk"><small>Rocha, topo</small></div><div class="pk"><small>Âncora, suporte</small></div></div>
+<div class="mid"><div class="turn"><span>Sua vez: escolha 2 de 5</span><span style="color:var(--gold)">0:24</span></div>
+<div class="ban"><span>Bans: <s>Ilyth</s><s>Corvane</s><s>Dromo</s></span><span>Bans: <s>Orvak</s><s>Sefira</s><s>Tunn</s></span></div>
+<div class="grid" id="grid"></div>
+<div class="say"><p><b>Kaze:</b> "Nyvra! Treinei a semana toda com ela."</p><p><b>Analista:</b> "Falta dano mágico. Maelis encaixa melhor."</p></div></div>
+<div class="team rd"><h3>Matilha Rubra</h3><div class="pk"><strong>Tessel</strong><small>Atirador</small></div><div class="pk"><strong>Hark</strong><small>Caçador</small></div><div class="pk"><small>Meio</small></div><div class="pk"><small>Topo</small></div><div class="pk"><small>Suporte</small></div></div>
+</div></div></div>
+
+<h2>Partida</h2>
+<div class="wrap"><div class="ph"><div class="game">
+<div class="score"><div style="background:var(--blue)"><span>Panteras</span><span>9</span></div><div class="t">24:10</div><div style="background:var(--red)"><span>11</span><span>Matilha Rubra</span></div></div>
+<div class="gm"><div id="map"></div><div><div class="gold"><i style="background:#1862b6;width:48%">41,2 mil de ouro</i><i style="background:#ad2c36;width:52%;text-align:right">43,0 mil de ouro</i></div>
+<div class="call"><h3>Dragão em 0:30. Seria o 3º deles.</h3><p>Trovão: "Tô sem ultimate, é arriscado."</p>
+<div class="opt"><strong>Lutar pelo dragão</strong><span>Risco alto</span><small>Impede o 3º dragão se vocês vencerem a luta</small></div>
+<div class="opt"><strong>Trocar por torre</strong><span>Risco médio</span><small>Rocha já está sozinho no topo</small></div>
+<div class="opt"><strong>Ceder e farmar</strong><span>Risco baixo</span><small>Kaze fica perto do próximo item</small></div></div></div></div>
+</div></div></div>
+</main>
+<script>
+document.querySelectorAll('.rail').forEach(r=>r.innerHTML=['Início','Time','Mercado','Base','Mundo'].map((n,i)=>`<span class="${i==r.dataset.on?'on':''}">${n}</span>`).join(''));
+document.getElementById('at').innerHTML=[['Rota',79],['Farm',77],['Mecânica',86],['Teamfight',85],['Macro',88],['Comunicação',83],['Consistência',74],['Pressão',81]].map(([n,v])=>`<div class="at"><span>${n}</span><i style="--v:${v}%"></i><span>${v}</span></div>`).join('');
+document.getElementById('grid').innerHTML=[['Nyvra','Treinado','#7a3b9c','sel'],['Maelis','Confortável','#1b7f86',''],['Vorn','Main','#a8541d',''],['Ozrik','Confortável','#4b57a8',''],['Lume','Treinado','#9a3a63',''],['Pyra','Improvisado','#a23a2c',''],['Sefira','Banido','','off'],['Quill','Treinado','#3c7a42',''],['Ilyth','Banido','','off'],['Astor','Improvisado','#5c6470',''],['Kell','Main','#2f6d9e',''],['Dromo','Banido','','off'],['Rhea','Improvisado','#8a4a78',''],['Umbor','Treinado','#75602a',''],['Zuri','Confortável','#356f63','']].map(([n,m,c,k])=>`<div class="ch ${k}" style="background:${c}"><span>${n}</span><small>${m}</small></div>`).join('');
+const face=[['#7fc4f2','#3a2a20','#c98f68','M22 32q-1-22 18-22t18 22q-6-10-18-10T22 32Z'],['#ffc93c','#5b3218','#e9b088','M23 34q-2-24 18-23 18 0 15 22-5-12-15-11-12 0-18 12Z'],['#8fd694','#17181c','#f0c39c','M22 40Q19 10 41 11q21 0 17 28l-5-15-10 2-4-3-12 2Z'],['#f7a1c4','#b5652b','#efbe98','M22 30q4-22 22-19 14 2 12 20-8-8-18-6-8 0-16 5Z'],['#c4b5f0','#241a17','#8d5a3b','M23 31q0-20 17-20t17 20q-3-8-17-8t-17 8Z']];
+document.querySelectorAll('.fig').forEach((e,i)=>{const [bg,h,s,p]=face[i];e.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 80 78" aria-hidden="true"><rect width="80" height="78" fill="${bg}"/><path d="M8 78q2-24 32-24t32 24Z" fill="#1f7ae0"/><path d="M31 55l9 11 9-11" fill="#0d2636"/><rect x="33" y="44" width="14" height="14" fill="${s}"/><ellipse cx="40" cy="35" rx="15" ry="18" fill="${s}"/><path d="${p}" fill="${h}"/><circle cx="34" cy="37" r="1.8" fill="#15242e"/><circle cx="46" cy="37" r="1.8" fill="#15242e"/><path d="M35 45q5 ${i==1?5:3} 10 0" stroke="#15242e" stroke-width="1.8" fill="none"/></svg>`)});
+let s=`<svg class="map" viewBox="0 0 300 266" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa da partida"><rect width="300" height="268" fill="#24584f"/><path d="M42 41Q110 96 150 134T259 228" fill="none" stroke="#2f8fb3" stroke-width="25"/>`;
+[[82,92],[72,158],[130,196],[172,70],[226,108],[218,176],[122,62],[178,212]].forEach(([x,y],i)=>{const r=17+i%3*3;s+=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.72}" fill="#17443f"/>`});
+s+='<g fill="none" stroke="#6f9c84" stroke-width="15" stroke-linejoin="round"><path d="M24 244V24H276"/><path d="M24 244H276V24"/><path d="M24 244 276 24"/></g>';
+const B='#1f7ae0',R='#d93a45',tw=(x,y,c,d)=>s+=d?`<path d="M${x-5} ${y-5}l10 10m0-10l-10 10" stroke="${c}" stroke-width="3"/>`:`<rect x="${x-5.5}" y="${y-5.5}" width="11" height="11" transform="rotate(45 ${x} ${y})" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+[[24,172],[24,104,1],[74,200],[112,167],[104,244],[176,244,1]].forEach(p=>tw(p[0],p[1],B,p[2]));
+[[128,24],[196,24],[226,68],[188,101,1],[276,92],[276,160]].forEach(p=>tw(p[0],p[1],R,p[2]));
+[[24,244,B],[276,24,R]].forEach(([x,y,c])=>s+=`<circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="#fff" stroke-width="3"/>`);
+[[24,74,B],[24,66,B],[24,58,B],[146,137,B],[153,131,B],[24,46,R],[32,40,R],[164,121,R],[171,115,R]].forEach(([x,y,c])=>s+=`<circle cx="${x}" cy="${y}" r="3" fill="${c}" stroke="#fff"/>`);
+s+='<circle cx="216" cy="194" r="17" fill="#0d2636" stroke="#ffc93c" stroke-width="3"/><path d="M207 200q0-13 9-13 9 0 9 13l-5-4-4 5-4-5Z" fill="#ffc93c"/>';
+[[42,86,'T',B],[156,186,'C',B],[134,150,'M',B],[178,220,'A',B],[153,212,'S',B],[44,24,'T',R],[262,196,'C',R],[186,118,'M',R],[262,222,'A',R],[240,172,'S',R]].forEach(([x,y,l,c])=>s+=`<circle cx="${x}" cy="${y}" r="10.5" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+4.6}" text-anchor="middle" font-family="Saira Condensed" font-size="13" font-weight="600" fill="#fff">${l}</text>`);
+document.getElementById('map').innerHTML=s+'</svg>';
+</script>
+</body></html>
