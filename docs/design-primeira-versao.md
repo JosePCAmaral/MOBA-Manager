@@ -70,7 +70,7 @@ São **58 times**. Cada um tem 5 titulares, 2 reservas, 5 jogadores de academy e
 | 35 a 39 | Mundial (Worlds) |
 | 40 a 48 | Pré-temporada: contratos, janela principal, novos talentos |
 
-Um time joga no máximo duas séries por semana.
+Na fase regular, um time joga no máximo duas séries por semana. Em playoffs e torneios, pode jogar mais.
 
 ### Formatos **[C]**
 
@@ -79,9 +79,13 @@ Os formatos são simplificações dos reais. **O jogador nunca escolhe formato, 
 - **Fase regular:** todos contra todos em turno único, MD3. Na Liga Chinesa, dois grupos de 7.
 - **Playoffs:** MD5 com dupla eliminação. Classificam 6 times; na Liga Chinesa, 8. Com 6 times, os quatro primeiros começam na chave superior, e o 5º e o 6º, na inferior.
 - **Copa de Abertura, 8 times:** campeões da 1ª etapa, mais os vices da Coreia e da China. Dois grupos de 4 com dupla eliminação, semifinais e final, tudo MD5.
-- **Copa do Meio do Ano, 11 times:** os dois finalistas da 2ª etapa de cada região; do Brasil, só o campeão. Os 6 campeões e o vice da região que venceu a Copa de Abertura vão direto à chave de 8. Se essa região for o Brasil, a vaga vai para o vice da região mais bem ranqueada. Os outros 4 disputam uma vaga. Dupla eliminação, MD5.
-- **Mundial, 17 times:** 3 vagas para Coreia, China e Europa, e 2 para América do Norte, Brasil e Pacífico. As regiões do campeão e do vice da Copa do Meio do Ano ganham mais uma cada (as duas, se for a mesma região). Os dois piores classificados jogam uma MD5 pela 16ª vaga. Depois, fase suíça em MD3 (3 vitórias classificam, 3 derrotas eliminam) e mata-mata em MD5.
-- **Classificação ao Mundial:** o campeão da 3ª etapa garante vaga. As demais saem da soma de pontos do ano, em que a 2ª etapa vale o dobro da 1ª, e a 3ª, o triplo.
+- **Copa do Meio do Ano, 11 times:** os dois finalistas da 2ª etapa de cada região; do Brasil, só o campeão. Os 6 campeões e um vice vão direto à chave de 8: o vice da região, entre as que têm duas vagas, mais bem colocada na Copa de Abertura. Os outros 4 vices disputam a última vaga em dupla eliminação. Tudo em MD5, e a chave também é de dupla eliminação.
+- **Mundial, 19 times, com as regras da Riot em 2026:** 3 vagas para cada região e 2 para o Brasil. O campeão da Copa do Meio do Ano ganha uma vaga própria, desde que tenha ido aos playoffs da 3ª etapa, e a região do vice ganha mais uma.
+  - **Entrada:** o último classificado de cada uma das 4 regiões mais fracas no ranking. Dupla eliminação em MD5, e só um passa. Em 2026 foram os últimos de Brasil, Pacífico, América do Norte e Europa.
+  - **Fase suíça, 16 times:** 3 vitórias classificam, 3 derrotas eliminam. Séries que podem classificar ou eliminar são MD3; as outras, MD1. Na primeira rodada, times da mesma região não se enfrentam.
+  - **Mata-mata, 8 times:** eliminação simples em MD5. Quem fez 3 a 0 enfrenta quem fez 3 a 2.
+  - **Se o campeão da Copa do Meio do Ano não for aos playoffs [C]:** a vaga vai para o próximo da região dele em pontos. A Riot não publicou o que acontece nesse caso.
+- **Classificação ao Mundial:** o campeão da 3ª etapa garante vaga. As demais saem da soma de pontos do ano, em que a 2ª etapa vale o dobro da 1ª, e a 3ª, o triplo. É uma simplificação: na realidade, cada região usa um método próprio.
 - **Desempate:** confronto direto, saldo de jogos, tempo médio de vitória.
 - **Academy e trainee:** cada região tem uma liga academy e uma copa trainee por etapa, em MD1 e sempre simuladas.
 - Tier 1 não tem rebaixamento nesta versão, porque não há tier 2. O formato de dados já prevê acesso e rebaixamento.
@@ -427,4 +431,6 @@ Bibliotecas auxiliares, estrutura interna dos arquivos, valores finais de balanc
 
 - [Guia oficial da temporada](https://lolesports.com/en-US/season/115547545029543948/handbook): regiões, etapas e classificação para os torneios.
 - [Abertura da temporada 2026](https://lolesports.com/en-US/news/season-start-2026-lol-esports): datas e vagas do First Stand.
-- As fontes divergem sobre a Liga Europeia (10 ou 12 times, por causa de convidados) e o Mundial (17 ou 18). Usamos 10 e 17.
+- [Mudanças no MSI e no Mundial de 2026](https://lolesports.com/en-US/news/msi-and-worlds-updates): 19 times no Mundial, vagas por região e fase de entrada.
+- [Mundial de 2026](https://en.wikipedia.org/wiki/2026_League_of_Legends_World_Championship): quem jogou cada fase e o formato da suíça.
+- As fontes divergem sobre a Liga Europeia, 10 ou 12 times, por causa de convidados. Usamos 10.

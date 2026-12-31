@@ -1,8 +1,8 @@
 import { POSICOES, type Campeao, type Escalacao, type Lado, type Posicao } from '../tipos'
-import { efeitoParcial } from './composicao'
+import { efeitoParcial, planoDoTime } from './composicao'
 import { DRAFT_IA, FORCA_FASE } from './constantes'
 import {
-  aplicarAcao, distribuirParcial, jogaNaPosicao, opcoesValidas, outroLado, proximaAcao,
+  distribuirParcial, jogaNaPosicao, opcoesValidas, outroLado, proximaAcao, registrarAcao,
   type ContextoDraft, type EstadoDraft,
 } from './draft'
 import { indexar, obterCampeao } from './indice'
@@ -31,6 +31,7 @@ function avaliar(e: EstadoDraft, ctx: ContextoDraft): { id: string; nota: number
   const rivais = lista(outroLado(dono))
   const ocupadas = distribuirParcial(meus, ctx.escalacoes[dono])
   const abertas = POSICOES.filter((p) => !ocupadas[p])
+  const planoRival = rivais.length > 0 ? planoDoTime(rivais, indice.referencia) : null
 
   return opcoesValidas(e, ctx).map((id) => {
     const c = obterCampeao(indice, id)
@@ -38,7 +39,7 @@ function avaliar(e: EstadoDraft, ctx: ContextoDraft): { id: string; nota: number
       id,
       nota:
         valorIndividual(c, abertas, ctx.escalacoes[dono], ctx) +
-        efeitoParcial([...meus, c], rivais, ctx.mundo.sinergias, indice.referencia),
+        efeitoParcial([...meus, c], rivais, ctx.mundo.sinergias, indice.referencia, planoRival),
     }
   })
 }
@@ -64,6 +65,7 @@ export function escolherIA(e: EstadoDraft, ctx: ContextoDraft, r: Rng): string {
 /** A IA decide todas as ações que faltam, para os dois lados. */
 export function completarDraft(e: EstadoDraft, ctx: ContextoDraft, r: Rng): EstadoDraft {
   let atual = e
-  while (proximaAcao(atual, ctx.mundo.regras)) atual = aplicarAcao(atual, escolherIA(atual, ctx, r), ctx)
+  // A IA só escolhe entre as opções válidas, então não é preciso conferir de novo.
+  while (proximaAcao(atual, ctx.mundo.regras)) atual = registrarAcao(atual, escolherIA(atual, ctx, r), ctx.mundo.regras)
   return atual
 }

@@ -92,9 +92,15 @@ export function opcoesValidas(e: EstadoDraft, ctx: ContextoDraft): string[] {
 }
 
 export function aplicarAcao(e: EstadoDraft, campeaoId: string, ctx: ContextoDraft): EstadoDraft {
-  const acao = proximaAcao(e, ctx.mundo.regras)
-  if (!acao) throw new Error('O draft já terminou.')
+  if (!proximaAcao(e, ctx.mundo.regras)) throw new Error('O draft já terminou.')
   if (!opcoesValidas(e, ctx).includes(campeaoId)) throw new Error(`O campeão "${campeaoId}" não pode ser usado agora.`)
+  return registrarAcao(e, campeaoId, ctx.mundo.regras)
+}
+
+/** Como aplicarAcao, mas para quem já sabe que o campeão é válido. */
+export function registrarAcao(e: EstadoDraft, campeaoId: string, regras: Regras): EstadoDraft {
+  const acao = proximaAcao(e, regras)
+  if (!acao) throw new Error('O draft já terminou.')
   const lista = acao.tipo === 'ban' ? 'bans' : 'picks'
   return {
     ...e,

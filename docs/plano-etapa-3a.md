@@ -24,12 +24,10 @@ Cada parte termina com algo jogável e tem o próprio plano, escrito quando a an
 
 Na 3A os elencos não mudam de um ano para o outro, porque envelhecer e contratar só chegam depois.
 
-## Mudanças no design
+## Decisões do usuário
 
-Para confirmar com o usuário antes de começar:
-
-1. **Vaga extra do Mundial:** o jogo pela 16ª vaga é entre os dois times das vagas de bônus, no lugar de "os dois piores classificados". A regra fica clara e cabe na planilha.
-2. **Duas séries por semana** é o limite da fase regular. Em playoffs e torneios um time pode jogar mais, senão a chave não cabe nas semanas previstas.
+1. **Mundial com as regras da Riot em 2026:** 19 times, com fase de entrada de 4. Detalhes na seção 3 do design.
+2. **Duas séries por semana** é o limite da fase regular. Playoffs e torneios podem passar disso.
 3. **O menu lateral mostra só as abas que já funcionam.** Na 3A, Início e Mundo.
 
 ## Restrições globais
@@ -83,9 +81,11 @@ scripts/temporadas.ts             simula anos seguidos e confere
 
 **`competicoes.csv`**: `id,nome,liga,etapa,pontos`. Uma linha por edição: `coreia-1`, `coreia-2`, `coreia-3`, ..., `copa_abertura`, `copa_meio`, `mundial`. Sem `liga`, é torneio internacional. `pontos` lista quanto vale cada colocação no ano, como `10 8 6 5 4 4`; na 2ª etapa, o dobro; na 3ª, o triplo.
 
-**`fases.csv`**: `competicao,id,nome,tipo,grupos,recebe,avancam,melhor_de,fearless,semana,semanas,dias`.
+**`fases.csv`**: `competicao,id,nome,tipo,grupos,recebe,piores_regioes,avancam,melhor_de,melhor_de_decisivo,fearless,semana,semanas,dias`.
 - `tipo`: `todos_contra_todos`, `suico`, `eliminacao` ou `eliminacao_dupla`.
 - `recebe`: a fase anterior de onde vêm os classificados. Eles entram depois das vagas diretas.
+- `piores_regioes`: esta fase recebe, entre os times da competição, o último classificado de cada uma das N regiões mais fracas. É a entrada do Mundial, com 4.
+- `melhor_de_decisivo`: no suíço, o tamanho das séries que podem classificar ou eliminar.
 - `melhor_de` e `fearless` vazios usam a regra da liga; em torneio, a regra geral.
 - `dias`: os dias em que há jogos, como `qui sex sab dom`.
 - Eliminação dupla com `avancam` 2 para quando restam dois times, sem final. É o formato dos grupos da Copa de Abertura.
@@ -97,9 +97,11 @@ scripts/temporadas.ts             simula anos seguidos e confere
 | `liga` | Todos os times da liga |
 | `classificacao` | O time naquela `posicao` da liga, naquela `etapa` |
 | `pontos` | O time da liga com mais pontos no ano que ainda não está na competição |
+| `torneio` | O próprio time naquela posição de `regiao_de`. Se já está na competição, ou não foi aos playoffs da última etapa, entra o próximo da região dele em pontos |
 
-- No lugar de `liga`, `regiao_de` e `regiao_posicao` usam a região de um time de outro torneio: "a região do campeão da Copa de Abertura". Se ela estiver em `exceto`, vale a região mais bem ranqueada fora dessa lista.
-- As linhas são resolvidas na ordem. Uma linha cujo time já entrou na competição é pulada.
+- No lugar de `liga`, `regiao_de` e `regiao_posicao` usam a região de um time de outro torneio: "a região do campeão da Copa de Abertura". Se ela estiver em `exceto`, vale a do time seguinte na classificação daquele torneio.
+- As linhas são resolvidas na ordem, que também é a ordem dos times de cada região. Uma linha `classificacao` cujo time já entrou é pulada.
+- No Mundial: campeões da 3ª etapa, `torneio` com o campeão da Copa do Meio do Ano, `pontos` de cada região e, por último, `pontos` da região do vice.
 
 **`calendario.csv`**: `inicio,fim,nome,janela`, em semanas. A última semana define o tamanho do ano.
 
@@ -143,7 +145,8 @@ it('as mortes de um time são os abates do outro', …)
 ```ts
 interface Serie { id: string; rodada: number; grupo: number; a: string; b: string; dia: number
   resultado?: ResumoSerie }
-interface ConfigFase { tipo: TipoFase; grupos: number; avancam: number; semente: string }
+interface ConfigFase { tipo: TipoFase; grupos: number; avancam: number; semente: string
+  /** timeId -> região */ regioes: Record<string, string> }
 /** `times` vem na ordem das vagas; o primeiro é o cabeça de chave. */
 interface Formato {
   rodadas(times: string[], c: ConfigFase): number
@@ -201,7 +204,8 @@ desenharChave(times: string[], feitas: Serie[], c: ConfigFase): CasaDaChave[]
 - Eliminação dupla com 6: 1 x 4 e 2 x 3 na superior; quem perde enfrenta o 5º ou o 6º na inferior.
 - Séries por formato: dupla com 8 tem 14; com 6, 8; com 4, 6; com 4 e `avancam` 2, 5.
 - Quem cai na inferior não pega logo o time que acabou de enfrentar, se houver outra opção.
-- Suíço de 16: 3 vitórias classificam e 3 derrotas eliminam, em 5 rodadas e 33 séries. Enfrentam-se times de mesma campanha, sem repetir confronto se houver outra combinação.
+- Suíço de 16: 3 vitórias classificam e 3 derrotas eliminam, em 5 rodadas e 33 séries. Enfrentam-se times de mesma campanha, sem repetir confronto se houver outra combinação. Na primeira rodada, times da mesma região não se enfrentam, se houver outra combinação.
+- `Serie` ganha `decisiva: boolean`: no suíço, quando um dos times pode se classificar ou cair. Com 16 times, são 20 séries não decisivas e 13 decisivas.
 - Classificação: quem cai mais tarde fica à frente. Empate segue a ordem de entrada na fase; no suíço, menos derrotas e depois saldo de jogos.
 
 - [ ] **Passo 1: testes que falham**
@@ -212,6 +216,9 @@ it('com 6 times, o 5º e o 6º começam na inferior', …)
 it('eliminação simples de 8: 7 séries, e cabeças 1 e 2 só se cruzam na final', …)
 it('suíço de 16: 33 séries, 8 classificados com 3 vitórias e 8 eliminados com 3 derrotas', …)
 it('suíço: nenhum confronto repetido em 500 sorteios quando há outra combinação', …)
+it('suíço: a primeira rodada não junta times da mesma região', …)
+it('suíço: rodadas 1 e 2 e os 1 a 1 da terceira não são decisivos; o resto é', …)
+it('depois do suíço, quem fez 3 a 0 enfrenta quem fez 3 a 2', …)
 it('classificar devolve todos os times, uma vez cada', …)
 ```
 - [ ] **Passo 2:** rodar e ver falhar.
@@ -227,9 +234,9 @@ it('classificar devolve todos os times, uma vez cada', …)
 **Produz:** em `src/tipos.ts`, e `Mundo` ganha `competicoes: Competicao[]` e `calendario: Periodo[]`:
 ```ts
 type TipoFase = 'todos_contra_todos' | 'suico' | 'eliminacao' | 'eliminacao_dupla'
-interface Vaga { origem: 'liga' | 'classificacao' | 'pontos'; ligaId?: string; etapa?: number; posicao?: number
+interface Vaga { origem: 'liga' | 'classificacao' | 'pontos' | 'torneio'; ligaId?: string; etapa?: number; posicao?: number
   regiaoDe?: { competicaoId: string; posicao: number }; exceto: string[] }
-interface FaseCompeticao { id: string; nome: string; tipo: TipoFase; grupos: number; recebe?: string; avancam: number
+interface FaseCompeticao { id: string; nome: string; tipo: TipoFase; grupos: number; recebe?: string; pioresRegioes?: number; avancam: number; melhorDeDecisivo?: 1 | 3 | 5
   melhorDe?: 1 | 3 | 5; fearless?: boolean; semana: number; semanas: number; dias: number[]; vagas: Vaga[] }
 interface Competicao { id: string; nome: string; ligaId?: string; etapa?: number; pontos: number[]; fases: FaseCompeticao[] }
 interface Periodo { inicio: number; fim: number; nome: string; janela: boolean }
@@ -245,7 +252,7 @@ it.each(erros)('%s: aponta arquivo, linha e correção', …)
 // rodadas que não cabem nas semanas; mais de 2 séries por semana na fase regular;
 // time com dois torneios nas mesmas semanas; liga sem competição; vaga de competição que acaba depois;
 // posição maior que o número de times
-it('o mundo base cabe em 48 semanas e tem 8, 11 e 17 times nos três torneios', …)
+it('o mundo base cabe em 48 semanas e tem 8, 11 e 19 times nos três torneios', …)
 it('trocar melhor_de em regras.csv muda a fase regular daquela liga', …)
 ```
 - [ ] **Passo 2:** rodar e ver falhar.
@@ -271,14 +278,14 @@ seriesDoDia(t: Temporada, dia: number): { competicaoId: string; faseId: string; 
 configDaSerie(mundo: Mundo, t: Temporada, serieId: string): ConfigSerie
 /** Guarda o resultado e, se for o caso, cria a rodada, a fase ou a competição seguinte. */
 registrarSerie(mundo: Mundo, t: Temporada, serieId: string, r: ResumoSerie, ranking: Ranking): Temporada
-calcularRanking(mundo: Mundo, anteriores: Temporada[]): Ranking
+calcularRanking(mundo: Mundo, temporadas: Temporada[]): Ranking     // da mais antiga à atual
 pontosDoAno(mundo: Mundo, t: Temporada, ligaId: string): { timeId: string; pontos: number }[]
 ```
 
 **Regras**
 - O melhor colocado na fase é o time `a`, e decide lado ou ordem no primeiro jogo.
 - Playoffs e torneios são `decisivo`. A fase regular, não.
-- Ranking das regiões: pontos em torneios nos dois últimos anos, com o mais recente valendo o dobro. No primeiro ano, a média de over dos titulares.
+- Ranking das regiões: pontos em torneios no ano atual e nos dois anteriores; quanto mais recente, maior o peso (3, 2 e 1). É refeito ao fim de cada torneio, então a Copa do Meio do Ano já conta para o Mundial. No primeiro ano, a média de over dos titulares.
 - Empate em pontos do ano: melhor colocação na etapa mais recente.
 - Classificação final da competição: a da última fase, seguida dos eliminados nas anteriores.
 
@@ -287,8 +294,11 @@ pontosDoAno(mundo: Mundo, t: Temporada, ligaId: string): { timeId: string; ponto
 it('um ano inteiro: toda competição termina com campeão e toda série tem resultado', …)
 it('ninguém joga duas vezes no mesmo dia', …)                      // 20 sementes
 it('Copa do Meio do Ano: a região campeã da Abertura põe o vice direto na chave', …)
-it('se essa região for o Brasil, entra o vice da região mais bem ranqueada', …)
-it('Mundial: 17 times, sem repetição, e as vagas de bônus vão às regiões dos finalistas', …)
+it('se essa região for o Brasil, vale a região do próximo colocado na Abertura', …)
+it('Mundial: 19 times, 3 por região e 2 do Brasil, mais as vagas do campeão e da região do vice', …)
+it('campeão do meio do ano que também vence a 3ª etapa: a região não perde a vaga', …)
+it('campeão do meio do ano fora dos playoffs: entra o próximo da região em pontos', …)
+it('a entrada tem o último classificado das quatro regiões mais fracas', …)
 it('o campeão da 3ª etapa vai ao Mundial mesmo com poucos pontos', …)
 it('empate em pontos segue a etapa mais recente', …)
 it('uma liga nova de 8 times, só nas planilhas, joga o ano sem mudar o código', …)
