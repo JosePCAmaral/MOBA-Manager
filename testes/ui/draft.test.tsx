@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { agir } from '../../src/dia/dia'
+import { agir, meuLado } from '../../src/dia/dia'
 import { salvar } from '../../src/dia/save'
 import { jogarAte, novo } from '../dia/apoio'
 import { abrir, botao, esconder, memoria, passar, tocar } from './apoio'
@@ -79,10 +79,10 @@ describe('draft', () => {
   it('campeão indisponível não pode ser selecionado e diz o motivo', () => {
     const d = jogarAte(noDraft(), (x) => x.draft!.passo >= 6)
     abrirEm(d)
-    const banido = cartoes().find((c) => c.textContent!.includes('Banido')) ?? (() => {
+    const banido = cartoes().find((c) => /Seu ban|Ban do rival/.test(c.textContent!)) ?? (() => {
       for (const t of screen.getAllByRole('tab')) {
         fireEvent.click(t)
-        const c = cartoes().find((x) => x.textContent!.includes('Banido'))
+        const c = cartoes().find((x) => /Seu ban|Ban do rival/.test(x.textContent!))
         if (c) return c
       }
       return undefined
@@ -90,6 +90,69 @@ describe('draft', () => {
     expect(banido!.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(banido!)
     expect(screen.queryByRole('button', { name: /^Escolher / })).toBeNull()
+  })
+
+  it('a aba Todos mostra todos os campeões, e cada posição mostra só os dela', () => {
+    abrirEm(noDraft())
+    const abas = within(screen.getByRole('tablist', { name: 'Campeões por posição' })).getAllByRole('tab')
+    expect(abas.map((a) => a.textContent)).toEqual(['Todos', 'Topo', 'Caçador', 'Meio', 'Atirador', 'Suporte'])
+    const campeoes = novo().serie.config.mundo.campeoes
+    const nomes = () => cartoes().map((c) => c.querySelector('span')!.textContent).sort()
+    fireEvent.click(abas[0]!)
+    expect(abas[0]!.getAttribute('aria-selected')).toBe('true')
+    expect(nomes()).toEqual(campeoes.map((c) => c.nome).sort())
+    fireEvent.click(abas[3]!)
+    expect(nomes()).toEqual(campeoes.filter((c) => c.posicao === 'meio' || c.posicao2 === 'meio').map((c) => c.nome).sort())
+  })
+
+  it('a busca acha pelo nome em todas as posições, sem ligar para acento ou maiúscula', () => {
+    abrirEm(noDraft())
+    tocar('Buscar campeão')
+    const campo = screen.getByRole('searchbox', { name: 'Nome do campeão' })
+    fireEvent.change(campo, { target: { value: ' CAMPEAO 7' } })
+    const nomes = () => cartoes().map((c) => c.querySelector('span')!.textContent)
+    expect(nomes().sort()).toEqual(['Campeão 7', ...Array.from({ length: 10 }, (_, i) => `Campeão ${70 + i}`)].sort())
+    fireEvent.change(campo, { target: { value: 'xyz' } })
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
+    expect(screen.getByText('Nenhum campeão com esse nome.')).toBeTruthy()
+    tocar('Fechar busca')
+    expect(cartoes().length).toBeGreaterThan(10)
+    expect(screen.getAllByRole('tab')).toHaveLength(6)
+  })
+
+  it('banir pela busca fecha a busca na próxima vez', () => {
+    const g = abrirEm(noDraft())
+    const antes = acoes(g).length
+    tocar('Buscar campeão')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'campeão 42' } })
+    fireEvent.click(livre())
+    tocar('Banir Campeão 42')
+    expect(acoes(g)[antes]).toEqual({ tipo: 'campeao', id: 'c42' })
+    passar(3000)
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('quem está na aba Todos continua nela depois de escolher', () => {
+    abrirEm(noDraft())
+    fireEvent.click(screen.getByRole('tab', { name: 'Todos' }))
+    fireEvent.click(livre())
+    tocar(/^Banir /)
+    passar(3000)
+    expect(screen.getByRole('tab', { name: 'Todos' }).getAttribute('aria-selected')).toBe('true')
+    expect(cartoes()).toHaveLength(80)
+  })
+
+  it('diz quem baniu cada campeão e o que o rival acabou de banir', () => {
+    const d = jogarAte(noDraft(), (x) => x.draft!.passo >= 2)
+    abrirEm(d)
+    fireEvent.click(screen.getByRole('tab', { name: 'Todos' }))
+    const eu = meuLado(d)
+    const rival = eu === 'azul' ? 'vermelho' : 'azul'
+    const nome = (id: string) => d.serie.config.mundo.campeoes.find((c) => c.id === id)!.nome
+    const com = (texto: string) => cartoes().filter((c) => c.querySelector('small')!.textContent === texto).map((c) => c.querySelector('span')!.textContent).sort()
+    expect(com('Seu ban')).toEqual(d.draft!.bans[eu].map(nome).sort())
+    expect(com('Ban do rival')).toEqual(d.draft!.bans[rival].map(nome).sort())
+    expect(screen.getByText(new RegExp(`^Rival baniu .*${nome(d.draft!.bans[rival].at(-1)!)}`))).toBeTruthy()
   })
 
   it('tocar na opinião seleciona o campeão', () => {

@@ -48,13 +48,23 @@
 .vez { flex: none; display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 6px; min-height: calc(46 * var(--u)); padding-top: 3px; }
 .vez > div { text-align: center; grid-column: 2; }
 .vez h1 { font-size: calc(26 * var(--u)); white-space: nowrap; text-shadow: 0 2px 10px #000; }
-.vez p { font-size: max(13px, calc(13 * var(--u))); line-height: 1.15; }
+.vez p { font: 600 max(14px, calc(15 * var(--u)))/1.1 var(--titulo); white-space: nowrap; }
 .vez .bans:last-child { grid-column: 4; justify-self: end; }
 .relogio { font: italic 800 calc(30 * var(--u))/1 var(--titulo); color: var(--amarelo); min-width: 1.2em; text-align: center; }
 .bans { list-style: none; display: flex; padding: 0; }
-.bans li { width: calc(27 * var(--u)); margin-right: calc(-5 * var(--u)); }
+.bans li { width: calc(29 * var(--u)); margin-right: calc(-6 * var(--u)); }
+.bans .retrato .apagado { filter: none; }
 .risco { stroke-dasharray: 92; animation: riscar .35s backwards; }
 @keyframes riscar { from { stroke-dashoffset: 92; } }
+
+.abas { flex: none; display: flex; gap: 2px; border-radius: 24px; background: #07131cd9; }
+.abas > div { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(6, auto); }
+.abas input { flex: 1; min-width: 0; height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: #f3f8fb; color: #0c2230; font: 600 16px Barlow, sans-serif; }
+.abas input::-webkit-search-cancel-button { display: none; }
+.grade > p { grid-column: 1 / -1; padding-top: 14px; text-align: center; }
+.abas button { min-height: 44px; padding: 0 4px; border-radius: 24px; background: none; font: 700 max(14px, calc(16 * var(--u)))/1 var(--titulo); }
+.abas .lupa { flex: none; width: 44px; padding: 0; display: grid; place-items: center; } .lupa svg { width: 21px; }
+.abas [aria-selected='true'] { background: var(--amarelo); color: var(--tinta); }
 
 /* Colmeia: 5 por linha e 4 na seguinte, encaixados. */
 .grade { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: calc(21.6cqw - 13 * var(--u)); align-content: start; padding: calc(4 * var(--u)) 0 calc(18 * var(--u)); -webkit-mask: linear-gradient(#000 calc(100% - 20px), #0000); mask: linear-gradient(#000 calc(100% - 20px), #0000); }
@@ -73,6 +83,8 @@
 .painel { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--u)); height: calc(76 * var(--u)); padding: 0 calc(12 * var(--u)) 0 calc(20 * var(--u)); border-radius: calc(38 * var(--u)); background: #0c2230d0; font-size: max(13px, calc(14 * var(--u))); line-height: 1.25; }
 .painel:empty { visibility: hidden; }
 .painel > button { flex: none; }
+.painel > .simular { width: min-content; padding-inline: 14px; line-height: 1.1; }
+.painel:has(> .opinioes) { padding: 0; gap: 6px; background: none; }
 .painel.aberto { background: #0c2230f5; box-shadow: inset 0 0 0 2px var(--amarelo); border-radius: calc(20 * var(--u)) calc(38 * var(--u)) calc(38 * var(--u)) calc(20 * var(--u)); padding-left: calc(8 * var(--u)); }
 .painel > .retrato { flex: none; width: calc(72 * var(--u)); margin-top: calc(-6 * var(--u)); animation: surgir .25s cubic-bezier(.2, .9, .3, 1.4); }
 @keyframes surgir { from { transform: translateY(16px) scale(.8); opacity: 0; } }
@@ -85,9 +97,9 @@
 .etiqueta::first-letter { text-transform: uppercase; }
 .detalhe h2 .etiqueta { margin: 0 0 0 4px; padding: 0 6px; vertical-align: 25%; font: 600 max(13px, calc(13 * var(--u)))/1.25 var(--titulo); background: none; box-shadow: inset 0 0 0 1.5px #3f7694; }
 
-.opinioes { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: max(46px, calc(48 * var(--u))); }
+.opinioes { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 100%; }
 .opinioes button { display: flex; align-items: center; gap: 7px; height: 100%; padding: 2px 10px 2px 4px; text-align: left; background: #0c2230f0; border-radius: 26px 26px 26px 6px; font: 500 max(13px, calc(13 * var(--u)))/1.12 Barlow, sans-serif; animation: surgir .3s backwards; }
-.opinioes button > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.opinioes button > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .opinioes svg { flex: none; width: calc(38 * var(--u)); border-radius: 50%; }
 .opinioes b { color: var(--amarelo); }
 

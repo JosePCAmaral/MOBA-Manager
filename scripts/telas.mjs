@@ -67,7 +67,7 @@ try {
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
       const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
-      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .abas button, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
       if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }
@@ -97,7 +97,15 @@ try {
     await js(`document.querySelector('.escolhas button').click()`)
     for (let i = 0; i < 10; i++) {
       await esperar(achar('Simular o resto'))
-      if (i === 5) await foto('draft')
+      if (i === 5) {
+        await foto('draft')
+        await js(`document.querySelector('[role=tab]').click()`)
+        await foto('draft-todos')
+        await js(`document.querySelector('.lupa').click()`)
+        await foto('draft-busca')
+        await js(`document.querySelector('.lupa').click()`)
+        await js(`document.querySelectorAll('[role=tab]')[1].click()`)
+      }
       await js(`document.querySelector('.opinioes button')?.click()`)
       await dormir(50)
       if (!(await js(`!!document.querySelector('.painel .principal')`))) await js(`document.querySelector('.grade button:not(.fora)').click()`)
@@ -106,7 +114,7 @@ try {
       if (i === 5) {
         const estouram = await js(`(async () => {
           const nomes = new Set()
-          for (let t = 0; t < 5; t++) {
+          for (let t = 1; t < 6; t++) {
             document.querySelectorAll('[role=tab]')[t].click(); await new Promise(r => setTimeout(r, 30))
             for (let k = 0; k < document.querySelectorAll('.grade button').length; k++) {
               const b = document.querySelectorAll('.grade button')[k]
