@@ -3,7 +3,7 @@ import { distribuirPosicoes, iniciarDraft } from '../motor/draft'
 import { completarDraft } from '../motor/draftIA'
 import { escalarTitulares } from '../motor/escalar'
 import { resumirPartida, type ResumoPartida } from '../motor/fatores'
-import { simularPartida, type EventoPartida, type StatsJogador } from '../motor/partida'
+import { simularPartida, type EstadoPartida, type EventoPartida, type StatsJogador } from '../motor/partida'
 import { criarRng } from '../motor/rng'
 import type { Lado, Mundo } from '../tipos'
 
@@ -58,13 +58,18 @@ export function simularJogo(mundo: Mundo, p: Pedido): ResultadoJogo {
     },
     { azul: politicaIA(p.estilos.azul, QUALIDADE_IA), vermelho: politicaIA(p.estilos.vermelho, QUALIDADE_IA) },
   )
+  return montarResultado(e, draft.bans)
+}
+
+/** Junta o que as telas mostram de uma partida encerrada. */
+export function montarResultado(e: EstadoPartida, bans: Record<Lado, string[]>): ResultadoJogo {
   const abates = (s: StatsJogador[]) => s.reduce((n, x) => n + x.abates, 0)
   return {
-    times: p.times,
+    times: { azul: e.config.escalacoes.azul.timeId, vermelho: e.config.escalacoes.vermelho.timeId },
     vencedor: e.vencedor!,
     minutos: e.minuto,
     abates: { azul: abates(e.stats.slice(0, 5)), vermelho: abates(e.stats.slice(5)) },
-    bans: draft.bans,
+    bans,
     stats: e.stats,
     historicoOuro: e.historicoOuro,
     eventos: e.eventos,

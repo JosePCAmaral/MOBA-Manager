@@ -1,0 +1,41 @@
+.confronto-times { display: grid; grid-template-columns: 1fr 1fr; background: linear-gradient(100deg, var(--azul) 50%, var(--vermelho) 50.1%); }
+.confronto-times > div { padding: 8px 14px 10px; min-width: 0; }
+.confronto-times .meu { padding-right: 30px; }
+.confronto-times .rival { padding-left: 30px; text-align: right; }
+.confronto-times h2 { font-size: 27px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campos-time { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 5px 0 7px; }
+.campos-time select { background: var(--escuro); min-width: 0; text-overflow: ellipsis; }
+.figurinhas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 460px; }
+.rival .figurinhas { margin-left: auto; }
+
+.opcoes { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; padding: 8px 14px 10px; }
+.grupo { border: 0; padding: 0; }
+.grupo legend, .campo { font-size: 13px; color: var(--suave); padding: 0; }
+.grupo div { display: flex; }
+.grupo label { position: relative; }
+.grupo input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; min-height: 0; cursor: pointer; }
+.grupo span { display: grid; place-items: center; min-height: 44px; padding: 0 13px; background: var(--claro); font: 600 17px var(--titulo); }
+.grupo input:checked + span { background: #fff; color: #15242e; }
+.grupo input:focus-visible + span { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.campo { display: grid; }
+.campo select { color: var(--texto); font-size: 15px; }
+.caixa { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.caixa input { width: 22px; height: 22px; min-height: 0; accent-color: var(--amarelo); }
+
+.preparo footer { display: flex; align-items: center; gap: 16px; background: var(--escuro); }
+.preparo footer p { padding-left: 14px; }
+.preparo footer .principal { flex: 1; min-height: 48px; font-size: 23px; }
+
+.retomada { place-content: center; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.retomada h1 { font-size: 34px; font-weight: 800; }
+.retomada div { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-height: 360px) {
+  .confronto-times > div { padding-block: 4px 7px; }
+  .confronto-times .figurinha small { display: none; }
+  .confronto-times .figurinha svg { height: 44px; background: #e4ebef; }
+  .confronto-times h2 { font-size: 23px; }
+  .opcoes { padding-block: 4px 6px; gap: 4px 12px; }
+  .grupo span { padding-inline: 10px; }
+  .caixa { font-size: 14px; }
+}

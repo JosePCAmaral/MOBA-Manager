@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { agir, contextoDraft, meuLado, politicaMinha, type Dia } from '../../src/dia/dia'
+import { proximaAcao } from '../../src/motor/draft'
+import { escolherIA } from '../../src/motor/draftIA'
+import { criarRng } from '../../src/motor/rng'
+import { POSICOES } from '../../src/tipos'
+import { jogarAte, mundo, naPartida, novo } from './apoio'
+
+const semConfig = (d: Dia) => { const { config: _, ...resto } = d.partida!; return resto }
+
+describe('dia de jogo', () => {
+  it('uma MD5 inteira, com tudo jogado, chega ao fim com 3 vitórias e sem repetir campeão', () => {
+    const d = jogarAte(novo(), (x) => x.fase === 'fim')
+    expect(Math.max(d.serie.placar.a, d.serie.placar.b)).toBe(3)
+    const usados = d.serie.jogos.flatMap((j) => [...Object.values(j.campeoes.azul), ...Object.values(j.campeoes.vermelho)])
+    expect(new Set(usados).size).toBe(usados.length)
+    expect(usados).toHaveLength(d.serie.jogos.length * 10)
+  })
+
+  it('no draft, para sempre na minha vez', () => {
+    let vezes = 0
+    jogarAte(novo({ melhorDe: 1 }), (x) => x.fase === 'posicoes', (x) => {
+      if (x.fase !== 'draft') return
+      vezes++
+      expect(proximaAcao(x.draft!, mundo.regras)!.lado).toBe(meuLado(x))
+    })
+    expect(vezes).toBe(10)
+  })
+
+  it('direta e assistida com o mesmo estilo dão a mesma partida', () => {
+    for (const estilo of ['agressivo', 'passivo'] as const) {
+      const direta = agir(naPartida({ melhorDe: 3 }), { tipo: 'irAoFim', estilo })
+      let assistida = naPartida({ melhorDe: 3 })
+      while (assistida.fase === 'partida') assistida = agir(assistida, { tipo: 'decidirPeloEstilo', estilo })
+      expect(semConfig(assistida)).toEqual(semConfig(direta))
+    }
+  })
+
+  it('jogada com as escolhas que a IA faria dá a mesma partida', () => {
+    const direta = agir(naPartida(), { tipo: 'irAoFim', estilo: 'medio' })
+    let d = naPartida()
+    while (d.fase === 'partida') d = agir(d, { tipo: 'decidir', opcaoId: politicaMinha(d, 'medio')(d.partida!.pendente!, meuLado(d), d.partida!) })
+    expect(semConfig(d)).toEqual(semConfig(direta))
+  })
+
+  it('no modo direto, vai do draft simulado ao resultado', () => {
+    const d = jogarAte(novo({ modoDraft: 'simulado', modoPartida: 'direta' }), (x) => x.fase !== 'lados')
+    expect(d.fase).toBe('resultado')
+    expect(d.partida!.vencedor).not.toBeNull()
+  })
+
+  it('simular o resto a partir de qualquer passo, se até ali escolhi como a IA, dá o mesmo draft', () => {
+    const inicio = jogarAte(novo(), (x) => x.fase === 'draft')
+    const completo = agir(inicio, { tipo: 'simularDraft' })
+    let d = inicio
+    while (d.fase === 'draft') {
+      expect(agir(d, { tipo: 'simularDraft' }).draft).toEqual(completo.draft)
+      const semente = `${d.sementeJogo}:draft:${d.draft!.passo}`
+      d = agir(d, { tipo: 'campeao', id: escolherIA(d.draft!, contextoDraft(d), criarRng(semente)) })
+    }
+    expect(d.draft).toEqual(completo.draft)
+  })
+
+  it('trocar duas posições troca só os meus campeões', () => {
+    const d = jogarAte(novo(), (x) => x.fase === 'posicoes')
+    const [eu, rival] = [meuLado(d), meuLado(d) === 'azul' ? 'vermelho' : 'azul'] as const
+    const t = agir(d, { tipo: 'trocarPosicoes', de: 'topo', para: 'meio' })
+    expect(t.posicoes![eu]).toEqual({ ...d.posicoes![eu], topo: d.posicoes![eu].meio, meio: d.posicoes![eu].topo })
+    expect(t.posicoes![rival]).toEqual(d.posicoes![rival])
+    const p = agir(t, { tipo: 'confirmarPosicoes' }).partida!
+    expect(p.config.campeoes[eu]).toEqual(t.posicoes![eu])
+    expect(new Set(POSICOES.map((x) => p.config.campeoes[eu][x])).size).toBe(5)
+  })
+
+  it('ação fora da fase e campeão inválido lançam erro e não mudam o dia', () => {
+    const d = jogarAte(novo(), (x) => x.fase === 'draft')
+    const antes = JSON.stringify({ ...d, mundo: null })
+    expect(() => agir(d, { tipo: 'confirmarPosicoes' })).toThrow()
+    expect(() => agir(d, { tipo: 'decidir', opcaoId: 'x' })).toThrow()
+    expect(() => agir(d, { tipo: 'campeao', id: 'nada' })).toThrow()
+    expect(JSON.stringify({ ...d, mundo: null })).toBe(antes)
+  })
+
+  it('o modo escolhido antes do próximo jogo vale para ele', () => {
+    let d = agir(naPartida(), { tipo: 'irAoFim', estilo: 'medio' })
+    d = agir(d, { tipo: 'proximoJogo', modoDraft: 'jogado', modoPartida: 'direta' })
+    expect(d.fase).toBe('lados')
+    d = jogarAte(d, (x) => x.fase !== 'lados')
+    expect(d.fase).toBe('draft')
+    expect(d.modoPartida).toBe('direta')
+  })
+
+  it('o rival escolhe os lados em parte das séries, e as minhas opções respondem ao que sobrou', () => {
+    const quem = Array.from({ length: 40 }, (_, i) => novo({ semente: `q${i}` }).escolhaRival !== null)
+    expect(quem.filter(Boolean).length).toBeGreaterThan(8)
+    expect(quem.filter(Boolean).length).toBeLessThan(32)
+  })
+})

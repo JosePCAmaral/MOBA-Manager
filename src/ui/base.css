@@ -1,0 +1,39 @@
+:root {
+  --escuro: #0d2636; --fundo: #123247; --claro: #1a4059;
+  --azul: #1f7ae0; --vermelho: #d93a45; --amarelo: #ffc93c;
+  --texto: #f3f7f9; --suave: #b9ccd8;
+  --titulo: 'Saira Condensed', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fundo); color: var(--texto); font: 15px/1.4 Saira, sans-serif; }
+h1, h2, h3 { font-family: var(--titulo); line-height: 1.1; }
+button, select, input { font: inherit; color: inherit; min-height: 44px; border: 0; padding: 0 12px; background: var(--claro); }
+button { font: 600 18px var(--titulo); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+button, input[type='checkbox'], input[type='radio'] { touch-action: manipulation; }
+.principal { background: var(--amarelo); color: #15242e; font-weight: 800; padding-inline: 24px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Telas do jogo: ocupam a altura visível e respeitam a câmera e a barra do sistema. */
+.tela {
+  height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--fundo); user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.tela-rolavel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.aviso { padding: 6px 18px; background: var(--claro); border-left: 6px solid var(--amarelo); font-size: 14px; }
+.voce { font: 600 13px Saira, sans-serif; background: #fff; color: #15242e; padding: 1px 7px; border-radius: 3px; vertical-align: middle; }
+
+.figurinha { background: #fff; color: #15242e; padding: 4px; border-radius: 6px; text-align: center; min-width: 0; }
+.figurinha svg { display: block; width: 100%; border-radius: 3px; }
+.figurinha em { display: block; font: 800 24px/1 var(--titulo); margin-top: 3px; }
+.figurinha strong { display: block; font: 600 14px/1.15 var(--titulo); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.figurinha small { display: block; font-size: 13px; line-height: 1.1; }
+.figurinha.destaque { outline: 4px solid var(--amarelo); }
+
+.vire { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .vire { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; background: var(--fundo); }
+  .vire svg { width: 96px; }
+}

@@ -26,7 +26,7 @@ const FUNCOES_DO_PLANO: Record<Plano, Funcao[]> = {
 }
 const PLANOS = Object.keys(FUNCOES_DO_PLANO) as Plano[]
 
-const VENCE: Record<Plano, Plano> = {
+export const VENCE: Record<Plano, Plano> = {
   luta: 'cerco',
   cerco: 'protecao',
   protecao: 'captura',
@@ -69,7 +69,7 @@ export function identificarPlano(c: Composicao, r: ReferenciaPlanos): Plano {
   return planoDoTime(POSICOES.map((p) => c[p]), r)
 }
 
-function planoDoTime(time: Campeao[], r: ReferenciaPlanos): Plano {
+export function planoDoTime(time: Campeao[], r: ReferenciaPlanos): Plano {
   const nota = (p: Plano) => (media(time.map((x) => notaPlano(x, p))) - r.media[p]) / r.desvio[p]
   return PLANOS.reduce((melhor, p) => (nota(p) > nota(melhor) ? p : melhor))
 }

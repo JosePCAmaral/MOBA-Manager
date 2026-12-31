@@ -4,12 +4,13 @@ import { calcularOver } from '../motor/jogador'
 import { escalarTitulares } from '../motor/escalar'
 import type { Lado, Mundo } from '../tipos'
 import type { Motor, Pedido, ResultadoJogo, ResultadoMuitos } from './confrontar'
-import { GraficoOuro } from './GraficoOuro'
+import { Jogo } from './resultado/DetalheJogo'
+import './base.css'
+import './confronto.css'
 
 const JOGOS = 1000
 const LADOS: Lado[] = ['azul', 'vermelho']
 const ESTILOS: [Estilo, string][] = [['agressivo', 'Estilo agressivo'], ['medio', 'Estilo médio'], ['passivo', 'Estilo passivo']]
-const POSICAO = ['Topo', 'Caçador', 'Meio', 'Atirador', 'Suporte']
 
 const timesDa = (mundo: Mundo, ligaId: string) => mundo.times.filter((t) => t.ligaId === ligaId)
 const novaSemente = () => Math.random().toString(36).slice(2, 8)
@@ -104,52 +105,6 @@ function Muitos({ r, nome }: { r: ResultadoMuitos; nome: (id: string) => string 
       <p>
         {nome(r.times.azul)} {r.vitoriasAzul}, {nome(r.times.vermelho)} {r.jogos - r.vitoriasAzul}. Duração média de {Math.round(r.minutos)} minutos.
       </p>
-    </section>
-  )
-}
-
-function Jogo({ r, mundo }: { r: ResultadoJogo; mundo: Mundo }) {
-  const nomes = { azul: '', vermelho: '' }
-  for (const l of LADOS) nomes[l] = mundo.times.find((t) => t.id === r.times[l])!.nome
-  const jogador = (id: string) => mundo.jogadores.find((j) => j.id === id)!
-  const campeao = (id: string) => mundo.campeoes.find((c) => c.id === id)!.nome
-  return (
-    <section data-resultado className="resultado">
-      <header className={r.vencedor}>
-        <h1>{nomes[r.vencedor]} venceu</h1>
-        <p>{r.abates.azul} a {r.abates.vermelho} em abates, {r.minutos} minutos. Destaque: {jogador(r.resumo.destaqueId).nick}.</p>
-      </header>
-      <div className="colunas">
-        <div>
-          <h3 id="fatores">O que mais pesou</h3>
-          <ol aria-labelledby="fatores" className="fatores">
-            {r.resumo.fatores.map((f) => <li key={f.fator} className={f.favorece}>{f.texto}</li>)}
-          </ol>
-          {r.resumo.zebra && <p>{r.resumo.zebra}</p>}
-          <GraficoOuro historico={r.historicoOuro} nomes={nomes} />
-          <table aria-label="Estatísticas dos jogadores">
-            <thead><tr><th>Jogador</th><th>Campeão</th><th title="Abates, mortes e assistências">A/M/A</th><th>Farm</th><th>Ouro</th></tr></thead>
-            <tbody>
-              {r.stats.map((s, i) => (
-                <tr key={s.jogadorId} className={i < 5 ? 'azul' : 'vermelho'}>
-                  <td><strong>{jogador(s.jogadorId).nick}</strong> <small>{POSICAO[i % 5]}</small></td>
-                  <td>{campeao(s.campeaoId)}</td>
-                  <td>{s.abates}/{s.mortes}/{s.assistencias}</td>
-                  <td>{s.farm}</td>
-                  <td>{(s.ouro / 1000).toFixed(1).replace('.', ',')} mil</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {LADOS.map((l) => <p key={l} className="bans">Bans de {nomes[l]}: {r.bans[l].map(campeao).join(', ')}</p>)}
-        </div>
-        <div>
-          <h3>Como foi o jogo</h3>
-          <ol className="eventos">
-            {r.eventos.map((e, i) => <li key={i} className={`${e.lado} ${e.tipo}`}><b>{e.minuto}</b>{e.texto}</li>)}
-          </ol>
-        </div>
-      </div>
     </section>
   )
 }

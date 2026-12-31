@@ -50,6 +50,25 @@ export const DRAFT_IA = {
   desempateMaestria: 0.03,
 } as const
 
+/** Conselhos no draft. */
+export const OPINIOES = {
+  /** Chance de um conselho bom, com nota 1 e com nota 99. */
+  acertoPior: 0.3,
+  acertoMelhor: 0.9,
+  /** Um conselho bom está entre os primeiros do ranking; um ruim, dentro desta faixa. */
+  bons: 3,
+  inicioRuins: 10,
+  fimRuins: 25,
+  maestriaMinima: 40,
+  maestriaPerigosa: 70,
+} as const
+
+export const SERIE = {
+  recusasSeguidas: 2,
+  perdaMoral: 0.01,
+  limiteMoral: 0.03,
+} as const
+
 export const RENDIMENTO = {
   /** Primeiro minuto do meio e do fim de jogo. */
   inicioDoMeio: 14,
@@ -153,4 +172,9 @@ export const TRACOS_JOGADA = {
   sobrevivente: 0.7,
   executor: 0.35,
   guardiao: 0.75,
+} as const
+
+export const DIA = {
+  /** Aumentar quando uma mudança no motor puder fazer uma série salva terminar diferente. */
+  versaoSave: 1,
 } as const

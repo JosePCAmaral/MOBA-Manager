@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { retomar, salvar, type Guarda } from '../../src/dia/save'
+import { jogarAte, mundo, novo } from './apoio'
+
+function memoria(inicial: string | null = null): Guarda & { valor: string | null } {
+  return {
+    valor: inicial,
+    ler() { return this.valor },
+    gravar(t) { this.valor = t },
+    apagar() { this.valor = null },
+  }
+}
+const AVISO = 'A série salva não pôde ser retomada.'
+
+describe('retomar a série', () => {
+  it('salvar e retomar em cada ação de uma MD3 devolve o mesmo estado', () => {
+    const g = memoria()
+    jogarAte(novo({ melhorDe: 3 }), (d) => d.fase === 'fim', (d) => {
+      if (d.fase === 'fim') return
+      expect(salvar(g, d)).toBe(true)
+      const { dia, aviso } = retomar(g, mundo)
+      expect(aviso).toBeNull()
+      expect(dia).toEqual(d)
+    })
+  })
+
+  it('sem nada salvo, não há dia nem aviso', () => {
+    expect(retomar(memoria(), mundo)).toEqual({ dia: null, aviso: null })
+  })
+
+  it('save estragado, de outra versão ou com dados que não existem: avisa e apaga', () => {
+    const g = memoria()
+    salvar(g, jogarAte(novo(), (d) => d.fase === 'draft' && d.draft!.passo > 3))
+    const bom = JSON.parse(g.valor!)
+    const ruins = [
+      '{"vers', 'null', '[]', '{}',
+      JSON.stringify({ ...bom, versao: 999 }),
+      JSON.stringify({ ...bom, preparo: { ...bom.preparo, rival: 'sumiu' } }),
+      JSON.stringify({ ...bom, preparo: { ...bom.preparo, melhorDe: 2 } }),
+      JSON.stringify({ ...bom, acoes: [...bom.acoes, { tipo: 'campeao', id: 'sumiu' }] }),
+      JSON.stringify({ ...bom, acoes: [{ tipo: 'inventada' }] }),
+      JSON.stringify({ ...bom, acoes: 5 }),
+    ]
+    for (const texto of ruins) {
+      const x = memoria(texto)
+      expect(retomar(x, mundo), texto.slice(0, 60)).toEqual({ dia: null, aviso: AVISO })
+      expect(x.valor).toBeNull()
+    }
+  })
+
+  it('série terminada não é guardada nem retomada', () => {
+    const g = memoria('antigo')
+    salvar(g, jogarAte(novo({ melhorDe: 1, modoDraft: 'simulado', modoPartida: 'direta' }), (d) => d.fase === 'fim'))
+    expect(g.valor).toBeNull()
+  })
+
+  it('aparelho sem espaço ou bloqueado não derruba o jogo', () => {
+    const falha = () => { throw new Error('QuotaExceededError') }
+    const g: Guarda = { ler: falha, gravar: falha, apagar: falha }
+    expect(salvar(g, novo())).toBe(false)
+    expect(retomar(g, mundo)).toEqual({ dia: null, aviso: null })
+  })
+
+  it('retomar uma MD5 quase no fim leva até 200 ms', () => {
+    const g = memoria()
+    const d = jogarAte(novo(), (x) => x.fase === 'fim' || x.serie.jogos.length === 4)
+    salvar(g, d.fase === 'fim' ? jogarAte(novo(), (x) => x.serie.jogos.length === 2 && x.fase === 'resultado') : d)
+    retomar(g, mundo)
+    const t = performance.now()
+    retomar(g, mundo)
+    expect(performance.now() - t).toBeLessThan(200)
+  })
+})

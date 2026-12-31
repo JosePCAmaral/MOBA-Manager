@@ -1,0 +1,117 @@
+// Fotografa as telas do build nos tamanhos de celular e acusa o que não cabe.
+// Uso: npm run telas [pasta]. Precisa do Chrome instalado (ou CHROME=caminho).
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { preview } from 'vite'
+
+const TAMANHOS = [['celular', 844, 390], ['pequeno', 740, 330], ['pc', 1280, 800]]
+const CANDIDATOS = [
+  process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome',
+]
+const caminho = CANDIDATOS.find((c) => c && existsSync(c))
+if (!caminho) throw new Error('Chrome não encontrado. Informe o caminho em CHROME.')
+const pasta = resolve(process.argv[2] ?? 'telas')
+mkdirSync(pasta, { recursive: true })
+
+const servidor = await preview({ preview: { port: 4199, strictPort: true }, logLevel: 'error' })
+const perfil = mkdtempSync(join(tmpdir(), 'moba-telas-'))
+const chrome = spawn(caminho, ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${perfil}`, 'about:blank'], { stdio: 'ignore' })
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
+let problemas = 0
+const reclamar = (texto) => { problemas++; console.log(`PROBLEMA  ${texto}`) }
+
+try {
+  let alvo
+  for (let i = 0; i < 60 && !alvo; i++) {
+    await dormir(250)
+    alvo = await fetch('http://127.0.0.1:9333/json').then((r) => r.json()).then((l) => l.find((t) => t.type === 'page')).catch(() => undefined)
+  }
+  const ws = new WebSocket(alvo.webSocketDebuggerUrl)
+  await new Promise((r) => { ws.onopen = r })
+  let n = 0
+  const esperas = new Map()
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data)
+    if (m.id) esperas.get(m.id)?.(m.result ?? m.error)
+    else if (m.method === 'Runtime.exceptionThrown') reclamar(`erro na página: ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`)
+  }
+  const cmd = (method, params = {}) => new Promise((r) => { esperas.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })) })
+  const js = async (expression) => (await cmd('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.value
+  const esperar = async (cond) => {
+    for (let i = 0; i < 200; i++) { if (await js(`!!(${cond})`)) return; await dormir(50) }
+    throw new Error(`Não aconteceu: ${cond}`)
+  }
+  const achar = (texto) => `[...document.querySelectorAll('button')].find(b => b.textContent.startsWith(${JSON.stringify(texto)}))`
+  const tocar = async (texto) => { await esperar(achar(texto)); await js(`${achar(texto)}.click()`) }
+
+  await cmd('Runtime.enable')
+  await cmd('Page.enable')
+  // Mesma série em todas as fotos.
+  await cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647' })
+
+  for (const [nome, width, height] of TAMANHOS) {
+    await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+    const foto = async (tela) => {
+      await dormir(150)
+      const { data } = await cmd('Page.captureScreenshot')
+      writeFileSync(join(pasta, `${tela}-${nome}.png`), Buffer.from(data, 'base64'))
+      const onde = `${tela} em ${width}x${height}`
+      if (await js('document.documentElement.scrollWidth > innerWidth')) reclamar(`${onde}: rolagem lateral`)
+      const fora = await js(`[...document.querySelectorAll('.principal')].filter(b => { const r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 }).map(b => b.textContent).join(', ')`)
+      if (fora) reclamar(`${onde}: botão fora da tela: ${fora}`)
+      const baixos = await js(`[...new Set([...document.querySelectorAll('button, select')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 24)))].join(', ')`)
+      if (baixos) reclamar(`${onde}: toque menor que 44 px: ${baixos}`)
+      const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
+      const cortado = await js(`(() => { const t = document.querySelector('.tela-rolavel'); return !!t && ${JSON.stringify(tela)} === 'preparo' && t.scrollHeight > t.clientHeight + 1 })()`)
+      if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
+      if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
+    }
+
+    await cmd('Page.navigate', { url: 'http://localhost:4199/' })
+    await esperar(`document.querySelector('main')`)
+    await js('localStorage.clear()')
+    await cmd('Page.reload')
+    await dormir(300)
+    await esperar(achar('Jogar'))
+    await foto('preparo')
+    await tocar('Jogar')
+    await foto('lados')
+    await esperar(`document.querySelector('.lados button')`)
+    await js(`document.querySelector('.lados button').click()`)
+    for (let i = 0; i < 10; i++) {
+      await esperar(achar('Simular o resto'))
+      if (i === 5) await foto('draft')
+      await js(`document.querySelector('.opinioes button')?.click()`)
+      await dormir(50)
+      if (!(await js(`!!document.querySelector('.vez .principal')`))) await js(`document.querySelector('.grade button:not(.fora)').click()`)
+      await esperar(`document.querySelector('.vez .principal')`)
+      if (i === 5) await foto('draft-selecao')
+      if (i === 5 && (await js(`(() => { const g = document.querySelector('.grade').getBoundingClientRect(); return g.bottom <= innerHeight && g.height >= 121 })()`)) !== true) reclamar(`draft em ${width}x${height}: menos de duas linhas da grade visíveis`)
+      await js(`document.querySelector('.vez .principal').click()`)
+      await dormir(100)
+    }
+    await esperar(achar('Começar partida'))
+    await foto('posicoes')
+    await cmd('Page.reload')
+    await esperar(achar('Continuar série'))
+    await foto('retomada')
+  }
+  await cmd('Page.navigate', { url: 'http://localhost:4199/#confronto' })
+  await dormir(500)
+  await cmd('Page.reload')
+  await esperar(achar('Simular jogo'))
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false })
+  await cmd('Page.navigate', { url: 'http://localhost:4199/?em-pe' })
+  await esperar(`getComputedStyle(document.querySelector('.vire')).display !== 'none'`)
+  ws.close()
+} finally {
+  chrome.kill()
+  await servidor.close()
+  await dormir(500)
+  try { rmSync(perfil, { recursive: true, force: true }) } catch { /* o Chrome ainda pode segurar arquivos */ }
+}
+console.log(problemas ? `${problemas} problema(s). Fotos em ${pasta}` : `Tudo cabe. Fotos em ${pasta}`)
+process.exit(problemas ? 1 : 0)

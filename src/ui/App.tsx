@@ -1,0 +1,103 @@
+import { useMemo, useRef, useState } from 'react'
+import { agir, criarDia, type Acao, type Dia } from '../dia/dia'
+import { retomar, salvar, type Guarda } from '../dia/save'
+import type { Mundo } from '../tipos'
+import './base.css'
+import { VireOCelular } from './comum/VireOCelular'
+import { Draft } from './draft/Draft'
+import { Lados } from './draft/Lados'
+import { PartidaProvisoria } from './partida/PartidaProvisoria'
+import { Preparo } from './preparo/Preparo'
+import { gravarPreferencias, lerPreferencias } from './preparo/preferencias'
+
+const SEM_GUARDA = 'Este aparelho não está guardando a série. Se fechar o jogo, ela se perde.'
+
+export interface AppProps {
+  mundo: Mundo
+  /** A série em andamento. */
+  guarda: Guarda
+  /** As escolhas da última vez. */
+  preferencias: Guarda
+  criarSemente: () => string
+}
+
+export function App({ mundo, guarda, preferencias, criarSemente }: AppProps) {
+  const inicio = useMemo(() => retomar(guarda, mundo), [guarda, mundo])
+  const [salva, setSalva] = useState(inicio.dia)
+  const [aviso, setAviso] = useState(inicio.aviso)
+  const [dia, setDia] = useState<Dia | null>(null)
+  const atual = useRef<Dia | null>(null)
+
+  function trocar(novo: Dia | null) {
+    atual.current = novo
+    setDia(novo)
+  }
+  function guardar(novo: Dia) {
+    setAviso(salvar(guarda, novo) ? null : SEM_GUARDA)
+    trocar(novo)
+  }
+  /** Só vale para o dia que está na tela: um segundo toque antes de redesenhar é ignorado. */
+  const enviar = (a: Acao) => {
+    if (dia && atual.current === dia) guardar(agir(dia, a))
+  }
+
+  return (
+    <>
+      {aviso && <p className="aviso" role="status">{aviso}</p>}
+      {dia ? (
+        <Tela dia={dia} enviar={enviar} sair={() => { setSalva(dia.fase === 'fim' ? null : dia); trocar(null) }} />
+      ) : salva ? (
+        <Retomada dia={salva} continuar={() => { trocar(salva) }} apagar={() => { setSalva(null); try { guarda.apagar() } catch { /* nada a limpar */ } }} />
+      ) : (
+        <Preparo
+          mundo={mundo}
+          inicial={lerPreferencias(preferencias, mundo)}
+          jogar={(p) => { gravarPreferencias(preferencias, p); guardar(criarDia(mundo, { ...p, semente: criarSemente() })) }}
+        />
+      )}
+      <VireOCelular />
+    </>
+  )
+}
+
+function Tela({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair: () => void }) {
+  const chave = dia.serie.config.semente + dia.sementeJogo
+  switch (dia.fase) {
+    case 'lados':
+      return <Lados dia={dia} enviar={enviar} />
+    case 'draft':
+    case 'posicoes':
+      return <Draft key={chave} dia={dia} enviar={enviar} />
+    default:
+      return <PartidaProvisoria key={chave} dia={dia} enviar={enviar} sair={sair} />
+  }
+}
+
+function Retomada({ dia, continuar, apagar }: { dia: Dia; continuar: () => void; apagar: () => void }) {
+  const [confirmando, setConfirmando] = useState(false)
+  const { mundo, melhorDe } = dia.serie.config
+  const nome = (id: string) => mundo.times.find((t) => t.id === id)!.nome
+  const { a, b } = dia.serie.placar
+  return (
+    <main className="tela retomada">
+      <h1>{nome(dia.preparo.meuTime)} {a} a {b} {nome(dia.preparo.rival)}</h1>
+      {confirmando ? (
+        <>
+          <p>A série em andamento será apagada.</p>
+          <div>
+            <button onClick={() => setConfirmando(false)}>Cancelar</button>
+            <button className="principal" onClick={apagar}>Apagar e começar outra</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Série em andamento, MD{melhorDe}, jogo {a + b + (dia.fase === 'resultado' ? 0 : 1)}.</p>
+          <div>
+            <button onClick={() => setConfirmando(true)}>Começar outra</button>
+            <button className="principal" onClick={continuar}>Continuar série</button>
+          </div>
+        </>
+      )}
+    </main>
+  )
+}

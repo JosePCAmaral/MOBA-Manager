@@ -1,18 +1,3 @@
-:root {
-  --escuro: #0d2636; --fundo: #123247; --claro: #1a4059;
-  --azul: #1f7ae0; --vermelho: #d93a45; --amarelo: #ffc93c;
-  --texto: #f3f7f9; --suave: #b9ccd8;
-  --titulo: 'Saira Condensed', sans-serif;
-  color-scheme: dark;
-}
-* { box-sizing: border-box; margin: 0; }
-body { background: var(--fundo); color: var(--texto); font: 15px/1.4 Saira, sans-serif; }
-h1, h2, h3 { font-family: var(--titulo); line-height: 1.1; }
-button, select, input { font: inherit; color: inherit; min-height: 44px; border: 0; padding: 0 12px; background: var(--claro); }
-button { font: 600 18px var(--titulo); cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
-
 .confronto { max-width: 1160px; margin: auto; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 .placar { display: grid; grid-template-columns: 1fr 1fr; background: linear-gradient(100deg, var(--azul) 50%, var(--vermelho) 50.1%); }
 .lado { padding: 14px 18px; min-width: 0; }
@@ -25,7 +10,6 @@ button:disabled { opacity: .5; cursor: default; }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px; background: var(--escuro); }
 .acoes label { display: flex; align-items: center; gap: 8px; }
 .acoes input { width: 108px; }
-.principal { background: var(--amarelo); color: #15242e; font-weight: 800; padding-inline: 24px; }
 progress { accent-color: var(--amarelo); }
 
 .vazio, .erro, .muitos { padding: 20px 18px; }
@@ -35,44 +19,6 @@ progress { accent-color: var(--amarelo); }
 .barra i { flex-basis: 0; }
 .barra .azul { background: var(--azul); } .barra .vermelho { background: var(--vermelho); }
 
-.resultado > header { padding: 12px 18px; }
-.resultado > header.azul { background: var(--azul); } .resultado > header.vermelho { background: var(--vermelho); }
-.resultado h1 { font-size: 28px; font-weight: 800; }
-.resultado h3 { font-size: 20px; margin-bottom: 6px; }
-.colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 22px; padding: 16px 18px 40px; }
-.fatores { padding: 0; list-style: none; }
-.fatores li, .eventos li { border-left: 5px solid; padding: 5px 10px; background: var(--claro); margin-bottom: 4px; }
-li.azul { border-color: var(--azul); } li.vermelho { border-color: var(--vermelho); }
-
-.grafico { margin: 16px 0; background: var(--escuro); padding: 10px 12px; }
-.grafico figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
-.grafico svg { display: block; width: 100%; touch-action: pan-y; }
-.grafico text { fill: var(--suave); font-size: 13px; }
-.grafico .grade { stroke: var(--claro); } .grafico .zero { stroke: var(--suave); }
-.grafico .linha { fill: none; stroke-width: 2; } .grafico .area { fill-opacity: .25; }
-.grafico .azul .linha { stroke: var(--azul); } .grafico .azul .area { fill: var(--azul); }
-.grafico .vermelho .linha { stroke: var(--vermelho); } .grafico .vermelho .area { fill: var(--vermelho); }
-.grafico .cursor { stroke: var(--texto); } .grafico .ponto { fill: var(--texto); stroke: var(--escuro); stroke-width: 2; }
-
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th { text-align: left; font-weight: 600; color: var(--suave); }
-th, td { padding: 6px 8px; }
-th:nth-child(n + 3), td:nth-child(n + 3) { text-align: right; white-space: nowrap; }
-tbody tr { background: var(--claro); border-bottom: 2px solid var(--fundo); }
-tbody td:first-child { border-left: 5px solid; }
-tr.azul td:first-child { border-color: var(--azul); } tr.vermelho td:first-child { border-color: var(--vermelho); }
-td small { color: var(--suave); font-size: 13px; }
-.bans { margin-top: 8px; color: var(--suave); font-size: 14px; }
-
-.eventos { list-style: none; padding: 0; max-height: 680px; overflow-y: auto; }
-.eventos li { display: flex; align-items: baseline; }
-.eventos b { flex: 0 0 28px; font-family: var(--titulo); font-size: 17px; }
-.eventos .abate { background: none; padding-block: 1px; }
-.eventos .fim { font-weight: 600; }
-
 @media (max-width: 720px) {
-  .colunas { grid-template-columns: minmax(0, 1fr); }
   .lado h2 { font-size: 24px; }
-  th, td { padding-inline: 5px; }
-  .eventos { max-height: none; }
 }

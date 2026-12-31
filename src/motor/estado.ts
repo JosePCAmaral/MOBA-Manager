@@ -12,6 +12,9 @@ import { chanceDisputa, forcaTime, rendimento, type ParteRendimento } from './re
 export type Rota = 'topo' | 'meio' | 'baixo'
 export const ROTAS: Rota[] = ['topo', 'meio', 'baixo']
 
+/** Onde algo acontece no mapa. */
+export type Local = Rota | 'dragao' | 'batedor' | 'colosso' | 'baseAzul' | 'baseVermelho'
+
 export interface ConfigPartida {
   semente: string
   mundo: Mundo
@@ -39,6 +42,9 @@ export interface EventoPartida {
   texto: string
   rota?: Rota
   jogadorId?: string
+  vitimaId?: string
+  ajudantesIds?: string[]
+  local?: Local
 }
 
 export interface EstadoPartida {
@@ -47,6 +53,8 @@ export interface EstadoPartida {
   ouro: Record<Lado, number>
   /** Ouro do azul menos o do vermelho, por minuto. */
   historicoOuro: number[]
+  /** Ouro total de cada lado, por minuto. */
+  ouroPorMinuto: Record<Lado, number[]>
   /** Torres de pé de cada lado. */
   torres: Record<Lado, Record<Rota, number>>
   dragoes: Record<Lado, number>

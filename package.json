@@ -9,7 +9,8 @@
     "test": "node scripts/testar.mjs --exclude \"testes/balanceamento/**\"",
     "test:balanceamento": "node scripts/testar.mjs testes/balanceamento",
     "balancear": "tsx scripts/balancear.ts",
-    "pack": "tsx scripts/empacotar.ts"
+    "pack": "tsx scripts/empacotar.ts",
+    "telas": "npm run build && node scripts/telas.mjs"
   },
   "dependencies": {
     "@fontsource/saira": "^6.0.2",

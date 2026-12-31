@@ -18,13 +18,11 @@ function valorIndividual(c: Campeao, abertas: Posicao[], escalacao: Escalacao, c
   return multiplicadorMaestria(maestria) * (1 + (ctx.patch[c.id] ?? 0)) * forca + (maestria / 100) * DRAFT_IA.desempateMaestria
 }
 
-export function escolherIA(e: EstadoDraft, ctx: ContextoDraft, r: Rng): string {
+/** Nota de cada opção válida para o time da vez, sem erro de avaliação. */
+function avaliar(e: EstadoDraft, ctx: ContextoDraft): { id: string; nota: number }[] {
   const acao = proximaAcao(e, ctx.mundo.regras)
   if (!acao) throw new Error('O draft já terminou.')
   const indice = indexar(ctx.mundo)
-  const { tecnico, analista } = ctx.escalacoes[acao.lado]
-  const qualidade = (DRAFT_IA.pesoTecnico * tecnico + (1 - DRAFT_IA.pesoTecnico) * analista - 1) / 98
-  const erro = DRAFT_IA.erroPior + (DRAFT_IA.erroMelhor - DRAFT_IA.erroPior) * qualidade
 
   // Um ban vale o que a escolha renderia para o rival.
   const dono: Lado = acao.tipo === 'pick' ? acao.lado : outroLado(acao.lado)
@@ -34,14 +32,31 @@ export function escolherIA(e: EstadoDraft, ctx: ContextoDraft, r: Rng): string {
   const ocupadas = distribuirParcial(meus, ctx.escalacoes[dono])
   const abertas = POSICOES.filter((p) => !ocupadas[p])
 
-  let melhor = { id: '', nota: -Infinity }
-  for (const id of opcoesValidas(e, ctx)) {
+  return opcoesValidas(e, ctx).map((id) => {
     const c = obterCampeao(indice, id)
-    const nota =
-      valorIndividual(c, abertas, ctx.escalacoes[dono], ctx) +
-      efeitoParcial([...meus, c], rivais, ctx.mundo.sinergias, indice.referencia) +
-      sortearNormal(r, 0, erro)
-    if (nota > melhor.nota) melhor = { id, nota }
+    return {
+      id,
+      nota:
+        valorIndividual(c, abertas, ctx.escalacoes[dono], ctx) +
+        efeitoParcial([...meus, c], rivais, ctx.mundo.sinergias, indice.referencia),
+    }
+  })
+}
+
+/** As opções da melhor para a pior, na visão de um avaliador perfeito. */
+export function pontuarOpcoes(e: EstadoDraft, ctx: ContextoDraft): { id: string; nota: number }[] {
+  return avaliar(e, ctx).sort((a, b) => b.nota - a.nota)
+}
+
+export function escolherIA(e: EstadoDraft, ctx: ContextoDraft, r: Rng): string {
+  const opcoes = avaliar(e, ctx)
+  const { tecnico, analista } = ctx.escalacoes[proximaAcao(e, ctx.mundo.regras)!.lado]
+  const qualidade = (DRAFT_IA.pesoTecnico * tecnico + (1 - DRAFT_IA.pesoTecnico) * analista - 1) / 98
+  const erro = DRAFT_IA.erroPior + (DRAFT_IA.erroMelhor - DRAFT_IA.erroPior) * qualidade
+  let melhor = { id: '', nota: -Infinity }
+  for (const o of opcoes) {
+    const nota = o.nota + sortearNormal(r, 0, erro)
+    if (nota > melhor.nota) melhor = { id: o.id, nota }
   }
   return melhor.id
 }

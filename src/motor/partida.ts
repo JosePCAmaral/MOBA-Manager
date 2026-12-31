@@ -6,7 +6,7 @@ import type { Politica } from './decisoesIA'
 import { outroLado } from './draft'
 import {
   campeaoDe, chanceJogada, forcaJogada, jogadorDe, ROTAS, rotaMaisAberta, TODOS,
-  type ConfigPartida, type EstadoPartida, type EventoPartida, type Jogada, type Rota, type StatsJogador,
+  type ConfigPartida, type EstadoPartida, type EventoPartida, type Jogada, type Local, type Rota, type StatsJogador,
 } from './estado'
 import { criarRegistro, registrarDecisao, registrarDisputa } from './fatores'
 import { indexar, obterCampeao } from './indice'
@@ -14,7 +14,7 @@ import { multiplicadorMaestria } from './jogador'
 import { chanceDisputa, sortearVariacao } from './rendimento'
 import { criarRng, escolherPeso, sortear, sortearEntre, type Rng } from './rng'
 
-export type { ConfigPartida, EstadoPartida, EventoPartida, StatsJogador } from './estado'
+export type { ConfigPartida, EstadoPartida, EventoPartida, Local, StatsJogador } from './estado'
 
 const LADOS: Lado[] = ['azul', 'vermelho']
 const POSICOES_DA_ROTA: Record<Rota, Posicao[]> = { topo: ['topo'], meio: ['meio'], baixo: ['atirador', 'suporte'] }
@@ -42,6 +42,7 @@ export function criarPartida(config: ConfigPartida): EstadoPartida {
     minuto: 0,
     ouro: { azul: 0, vermelho: 0 },
     historicoOuro: [],
+    ouroPorMinuto: { azul: [], vermelho: [] },
     torres: { azul: criarTorres(), vermelho: criarTorres() },
     dragoes: { azul: 0, vermelho: 0 },
     proximoDragao: PARTIDA.dragao.inicio,
@@ -93,7 +94,9 @@ const darOuroTime = (e: EstadoPartida, l: Lado, valor: number) => {
   for (const p of POSICOES) darOuro(e, l, p, valor / POSICOES.length)
 }
 
-function abater(e: EstadoPartida, lado: Lado, r: Rng, atacantes: readonly Posicao[], alvos: readonly Posicao[]): Posicao {
+const baseDe = (l: Lado): Local => (l === 'azul' ? 'baseAzul' : 'baseVermelho')
+
+function abater(e: EstadoPartida, lado: Lado, r: Rng, atacantes: readonly Posicao[], alvos: readonly Posicao[], local: Local): Posicao {
   const rival = outroLado(lado)
   const autor = escolherPeso(r, [...atacantes], (p) => PESO_ABATE[p])
   const maisRico = POSICOES.reduce((a, b) => (statsDe(e, rival, b).ouro > statsDe(e, rival, a).ouro ? b : a))
@@ -116,12 +119,15 @@ function abater(e: EstadoPartida, lado: Lado, r: Rng, atacantes: readonly Posica
     darOuro(e, lado, p, PARTIDA.ouroAssistencias / ajudantes.length)
   }
   const [a, v] = [jogadorDe(e, lado, autor), jogadorDe(e, rival, vitima)]
-  anotar(e, { tipo: 'abate', lado, texto: `${a.nick} abateu ${v.nick}.`, jogadorId: a.id })
+  anotar(e, {
+    tipo: 'abate', lado, local, texto: `${a.nick} abateu ${v.nick}.`, jogadorId: a.id, vitimaId: v.id,
+    ajudantesIds: ajudantes.map((p) => jogadorDe(e, lado, p).id),
+  })
   return vitima
 }
 
 /** Troca de abates em uma luta. Quem vence sempre sai com mais. */
-function lutar(e: EstadoPartida, vencedor: Lado, r: Rng, pv: readonly Posicao[], pp: readonly Posicao[], maximo = 4) {
+function lutar(e: EstadoPartida, vencedor: Lado, r: Rng, pv: readonly Posicao[], pp: readonly Posicao[], local: Local, maximo = 4) {
   const rival = outroLado(vencedor)
   const executores = pv.filter((p) => campeaoDe(e, vencedor, p).traco === 'executor').length
   let ganhos = 1 + Math.floor(sortear(r) * maximo)
@@ -131,16 +137,16 @@ function lutar(e: EstadoPartida, vencedor: Lado, r: Rng, pv: readonly Posicao[],
 
   let alvos = [...pp]
   for (let i = 0; i < ganhos; i++) {
-    const v = abater(e, vencedor, r, pv, alvos)
+    const v = abater(e, vencedor, r, pv, alvos, local)
     alvos = alvos.filter((p) => p !== v)
   }
   alvos = [...pv]
   for (let i = 0; i < perdas; i++) {
-    const v = abater(e, rival, r, pp, alvos)
+    const v = abater(e, rival, r, pp, alvos, local)
     alvos = alvos.filter((p) => p !== v)
   }
   if (ganhos >= 2) {
-    anotar(e, { tipo: 'luta', lado: vencedor, texto: `${nomeTime(e, vencedor)} venceu a luta por ${ganhos} a ${perdas}.` })
+    anotar(e, { tipo: 'luta', lado: vencedor, local, texto: `${nomeTime(e, vencedor)} venceu a luta por ${ganhos} a ${perdas}.` })
   }
   if (ganhos - perdas >= 3) e.aposLuta = { lado: vencedor, minuto: e.minuto + DECISOES.espacoMinimo }
   if (e.minuto >= PARTIDA.inicioInvestidas && ganhos - perdas >= 2 && sortear(r) < PARTIDA.avancoAposLuta) avancarBase(e, vencedor)
@@ -151,7 +157,7 @@ function derrubarTorre(e: EstadoPartida, lado: Lado, rota: Rota) {
   if (e.torres[rival][rota] === 0) return
   e.torres[rival][rota]--
   darOuroTime(e, lado, PARTIDA.ouroTorre)
-  anotar(e, { tipo: 'torre', lado, rota, texto: `${nomeTime(e, lado)} derrubou uma torre na rota ${NOME_ROTA[rota]}.` })
+  anotar(e, { tipo: 'torre', lado, rota, local: rota, texto: `${nomeTime(e, lado)} derrubou uma torre na rota ${NOME_ROTA[rota]}.` })
 }
 
 /** Avança na rota mais aberta: derruba a próxima torre ou, sem torres, o Núcleo. */
@@ -160,24 +166,25 @@ function avancarBase(e: EstadoPartida, lado: Lado) {
   const rota = rotaMaisAberta(e, lado)
   if (e.torres[outroLado(lado)][rota] > 0) return derrubarTorre(e, lado, rota)
   e.vencedor = lado
-  anotar(e, { tipo: 'fim', lado, texto: `${nomeTime(e, lado)} destruiu o Núcleo e venceu a partida!` })
+  anotar(e, { tipo: 'fim', lado, local: baseDe(outroLado(lado)), texto: `${nomeTime(e, lado)} destruiu o Núcleo e venceu a partida!` })
 }
 
-/** Derruba na rota com mais torres de pé, para abrir o mapa. */
-function torreLateral(e: EstadoPartida, lado: Lado) {
+/** A rota com mais torres de pé, para abrir o mapa. */
+function rotaLateral(e: EstadoPartida, lado: Lado): Rota {
   const t = e.torres[outroLado(lado)]
-  derrubarTorre(e, lado, ROTAS.reduce((a, b) => (t[b] > t[a] ? b : a)))
+  return ROTAS.reduce((a, b) => (t[b] > t[a] ? b : a))
 }
+const torreLateral = (e: EstadoPartida, lado: Lado) => derrubarTorre(e, lado, rotaLateral(e, lado))
 
 function pegarDragao(e: EstadoPartida, lado: Lado) {
   e.dragoes[lado]++
   e.proximoDragao = e.minuto + PARTIDA.dragao.intervalo
-  anotar(e, { tipo: 'dragao', lado, texto: `${nomeTime(e, lado)} fez o ${e.dragoes[lado]}º dragão.` })
+  anotar(e, { tipo: 'dragao', lado, local: 'dragao', texto: `${nomeTime(e, lado)} fez o ${e.dragoes[lado]}º dragão.` })
 }
 
 function pegarBatedor(e: EstadoPartida, lado: Lado) {
   e.batedorFeito = true
-  anotar(e, { tipo: 'batedor', lado, texto: `${nomeTime(e, lado)} fez o Batedor.` })
+  anotar(e, { tipo: 'batedor', lado, local: 'batedor', texto: `${nomeTime(e, lado)} fez o Batedor.` })
   torreLateral(e, lado)
 }
 
@@ -185,7 +192,7 @@ function pegarColosso(e: EstadoPartida, lado: Lado) {
   e.proximoColosso = e.minuto + PARTIDA.colosso.intervalo
   e.colossoAte[lado] = e.minuto + PARTIDA.colosso.duracao
   darOuroTime(e, lado, PARTIDA.colosso.ouro)
-  anotar(e, { tipo: 'colosso', lado, texto: `${nomeTime(e, lado)} derrotou o Colosso.` })
+  anotar(e, { tipo: 'colosso', lado, local: 'colosso', texto: `${nomeTime(e, lado)} derrotou o Colosso.` })
 }
 
 // ---------- ciclo de um minuto ----------
@@ -213,7 +220,7 @@ function eventosComuns(e: EstadoPartida, r: Rng) {
   if (sortear(r) < PARTIDA.chanceAbate) {
     const rota = ROTAS[Math.floor(sortear(r) * ROTAS.length)]!
     const posicoes = sortear(r) < 0.5 ? POSICOES_DA_ROTA[rota] : [...POSICOES_DA_ROTA[rota], 'cacador' as const]
-    abater(e, disputar(e, r, { posicoes }, { posicoes }, 450), r, posicoes, posicoes)
+    abater(e, disputar(e, r, { posicoes }, { posicoes }, 450), r, posicoes, posicoes, rota)
   }
 
   if (e.minuto >= PARTIDA.inicioTorres) {
@@ -327,7 +334,7 @@ function premiar(e: EstadoPartida, lado: Lado, d: Decisao, r: Rng) {
 
 function compensar(e: EstadoPartida, lado: Lado, d: Decisao, r: Rng) {
   if (sortear(r) >= chanceTroca(e, lado)) {
-    abater(e, outroLado(lado), r, TODOS, TODOS)
+    abater(e, outroLado(lado), r, TODOS, TODOS, rotaLateral(e, lado))
     return
   }
   if (!trocaPorTorre(d.tipo)) return darOuroTime(e, lado, d.valores[lado].compensacao)
@@ -342,6 +349,16 @@ function falhaExecucao(e: EstadoPartida, lado: Lado, r: Rng): number {
   const falhou = sortear(r) < Math.max(0, (comunicacaoMinima - media) / comunicacaoMinima) * chanceMaxima
   if (falhou) anotar(e, { tipo: 'execucao', lado, texto: `Faltou comunicação: ${nomeTime(e, lado)} demorou para executar a jogada.` })
   return falhou ? -perda : 0
+}
+
+function localDaLuta(e: EstadoPartida, d: Decisao, vencedora: Opcao): Local {
+  switch (d.tipo) {
+    case 'dragao': case 'batedor': case 'colosso': return d.tipo
+    case 'emboscada': return vencedora.posicoes.includes('topo') ? 'topo' : 'baixo'
+    case 'mergulho': case 'pressaoLateral': return rotaLateral(e, d.iniciativa)
+    case 'cerco': case 'defesa': return baseDe(outroLado(d.iniciativa))
+    default: return 'meio'
+  }
 }
 
 function resolver(e: EstadoPartida, d: Decisao, escolhas: Record<Lado, Opcao>) {
@@ -360,7 +377,7 @@ function resolver(e: EstadoPartida, d: Decisao, escolhas: Record<Lado, Opcao>) {
     const vermelho = forcaJogada(e, 'vermelho', jogada('vermelho'))
     const vencedor: Lado = sortear(r) < chanceDisputa(azul, vermelho) ? 'azul' : 'vermelho'
     const curta = d.tipo === 'planoInicial' || d.tipo === 'emboscada'
-    lutar(e, vencedor, r, escolhas[vencedor].posicoes, escolhas[outroLado(vencedor)].posicoes, curta ? 1 : 4)
+    lutar(e, vencedor, r, escolhas[vencedor].posicoes, escolhas[outroLado(vencedor)].posicoes, localDaLuta(e, d, escolhas[vencedor]), curta ? 1 : 4)
     if (!e.vencedor) premiar(e, vencedor, d, r)
   } else if (res.premio) {
     const atacante = res.premio
@@ -369,7 +386,7 @@ function resolver(e: EstadoPartida, d: Decisao, escolhas: Record<Lado, Opcao>) {
     const defesa: Jogada = { ...jogada(rival, DECISOES.penalidadeDefesaVazia), posicoes: TODOS }
     const segurou =
       valeNucleo(e, d.tipo, atacante, d.iniciativa) && sortear(r) >= chanceJogada(e, atacante, jogada(atacante), defesa)
-    if (segurou) anotar(e, { tipo: 'luta', lado: rival, texto: `${nomeTime(e, rival)} segurou o Núcleo.` })
+    if (segurou) anotar(e, { tipo: 'luta', lado: rival, local: baseDe(rival), texto: `${nomeTime(e, rival)} segurou o Núcleo.` })
     else premiar(e, atacante, d, r)
   }
   for (const l of res.compensa) if (!e.vencedor) compensar(e, l, d, r)
@@ -378,6 +395,14 @@ function resolver(e: EstadoPartida, d: Decisao, escolhas: Record<Lado, Opcao>) {
 
 // ---------- interface pública ----------
 
+/** Atualiza o último ponto dos históricos de ouro. */
+function anotarOuro(e: EstadoPartida) {
+  const i = e.historicoOuro.length - 1
+  if (i < 0) return
+  e.historicoOuro[i] = Math.round(e.ouro.azul - e.ouro.vermelho)
+  for (const l of LADOS) e.ouroPorMinuto[l][i] = Math.round(e.ouro[l])
+}
+
 /** Muda o próprio estado: anda até a próxima decisão ou até o fim. */
 function andar(e: EstadoPartida) {
   while (!e.vencedor && !e.pendente) {
@@ -385,7 +410,9 @@ function andar(e: EstadoPartida) {
     const r = criarRng(`${e.config.semente}:minuto:${e.minuto}`)
     renda(e, r)
     eventosComuns(e, r)
-    e.historicoOuro.push(Math.round(e.ouro.azul - e.ouro.vermelho))
+    e.historicoOuro.push(0)
+    for (const l of LADOS) e.ouroPorMinuto[l].push(0)
+    anotarOuro(e)
     if (!e.vencedor) e.pendente = escolherDecisao(e, r)
   }
 }
@@ -406,7 +433,7 @@ function aplicar(e: EstadoPartida, escolhas: Record<Lado, string>) {
   registrarDecisao(e, d, escolhas)
   resolver(e, d, escolhidas)
   // A decisão acontece no mesmo minuto, então o último ponto do gráfico precisa incluí-la.
-  if (e.historicoOuro.length > 0) e.historicoOuro[e.historicoOuro.length - 1] = Math.round(e.ouro.azul - e.ouro.vermelho)
+  anotarOuro(e)
 }
 
 export function avancar(e: EstadoPartida): EstadoPartida {
