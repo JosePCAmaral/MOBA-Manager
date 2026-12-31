@@ -6,7 +6,7 @@ import { lerCarreira, MIGRACOES, refazerSerie, salvarSerie, serieDeHoje, VersaoN
 
 export const VAGAS = [1, 2, 3] as const
 
-export interface ResumoCarreira { vaga: number; manager: string; time: Time; temporada: number; dia: number }
+export interface ResumoCarreira { vaga: number; manager: string; time: Time; temporada: number; dia: number; /** Muda a cada gravação na vaga. */ revisao: number }
 export type Gravacao = 'ok' | 'cheio' | 'outraAba'
 export type Abertura =
   | { ok: true; carreira: Carreira; serie: Dia | null; aviso: string | null }
@@ -19,11 +19,12 @@ export interface Carreiras {
   guardar(vaga: number, c: Carreira): Promise<Gravacao>
   /** Nulo descarta a série. Ela some sozinha quando `guardar` recebe a carreira com o resultado. */
   guardarSerie(vaga: number, d: Dia | null): Promise<Gravacao>
-  apagar(vaga: number): Promise<void>
+  /** `revisao`: a que a lista mostrou, ou nula em uma vaga vazia. Se a vaga mudou desde então, nada acontece. */
+  apagar(vaga: number, revisao: number | null): Promise<'ok' | 'outraAba'>
   /** Funciona mesmo com uma carreira que não abre. */
   exportar(vaga: number): Promise<Blob>
-  /** Troca o que houver na vaga. Quem chama confirma antes com o jogador. */
-  importar(vaga: number, arquivo: Blob): Promise<{ ok: true } | { ok: false; motivo: string }>
+  /** Troca o que houver na vaga, se ela ainda é a da lista. Quem chama confirma antes com o jogador. */
+  importar(vaga: number, arquivo: Blob, revisao: number | null): Promise<{ ok: true } | { ok: false; motivo: string }>
 }
 
 type Lugar = 0 | 1
@@ -31,7 +32,7 @@ type Lugar = 0 | 1
  * A carreira tem dois lugares, usados em alternância: gravar em um deixa o estado anterior inteiro no outro.
  * `revisao` nunca se repete no aparelho: é por ela que uma aba percebe que outra gravou.
  */
-interface Registro extends ResumoCarreira { revisao: number; atual: Lugar }
+interface Registro extends ResumoCarreira { atual: Lugar }
 interface Arquivo { tipo: string; carreira: unknown; serie: SaveSerie | null }
 
 const TIPO = 'moba-manager:carreira'
@@ -41,6 +42,7 @@ const MOTIVOS = {
   estragada: 'Não foi possível abrir esta carreira. Ela continua guardada e pode ser exportada.',
   arquivo: 'Este arquivo não é uma carreira do MOBA Manager, ou está incompleto.',
   cheio: 'Não há espaço no aparelho para esta carreira.',
+  mudou: 'Esta vaga mudou em outra aba. Confira as carreiras e tente de novo.',
 }
 const AVISOS = {
   anterior: 'O último salvamento não abriu. Você voltou ao anterior.',
@@ -60,7 +62,7 @@ async function novaRevisao(l: Loja): Promise<number> {
   return revisao
 }
 
-const resumir = (vaga: number, c: Carreira): ResumoCarreira =>
+const resumir = (vaga: number, c: Carreira): Omit<ResumoCarreira, 'revisao'> =>
   ({ vaga, manager: c.manager, time: c.mundo.times.find((t) => t.id === c.timeId)!, temporada: c.temporada.numero, dia: c.dia })
 
 export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: { banco?: Banco; migracoes?: Migracoes } = {}): Carreiras {
@@ -107,7 +109,7 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
     listar: () => naVez(() => banco.transacao('readonly', async (l) => {
       const registros: (Registro | undefined)[] = []
       for (const vaga of VAGAS) registros.push(await lerRegistro(l, vaga))
-      return registros.flatMap((r) => (r ? [{ vaga: r.vaga, manager: r.manager, time: r.time, temporada: r.temporada, dia: r.dia }] : []))
+      return registros.flatMap((r) => (r ? [{ vaga: r.vaga, manager: r.manager, time: r.time, temporada: r.temporada, dia: r.dia, revisao: r.revisao }] : []))
     })),
 
     abrir: (vaga) => naVez(async (): Promise<Abertura> => {
@@ -156,11 +158,15 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
       return { ...r, revisao, atual: abertas.get(vaga)!.atual }
     }),
 
-    apagar: (vaga) => naVez(async () => {
-      await banco.transacao('readwrite', async (l) => {
+    apagar: (vaga, revisao) => naVez(async () => {
+      const apagou = await banco.transacao('readwrite', async (l) => {
+        if (((await lerRegistro(l, vaga))?.revisao ?? null) !== revisao) return false
         for (const parte of ['resumo', '0', '1', 'serie']) await l.tirar(`${vaga}:${parte}`)
+        return true
       })
+      if (!apagou) return 'outraAba'
       abertas.delete(vaga)
+      return 'ok'
     }),
 
     exportar: (vaga) => naVez(async () => {
@@ -176,7 +182,7 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
       return paraArquivo(arquivo)
     }),
 
-    importar: async (vaga, arquivo) => {
+    importar: async (vaga, arquivo, vista) => {
       let carreira: Carreira
       let serie: SaveSerie | null
       try {
@@ -190,6 +196,7 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
       return naVez(async () => {
         try {
           const revisao = await banco.transacao('readwrite', async (l) => {
+            if (((await lerRegistro(l, vaga))?.revisao ?? null) !== vista) return null
             const n = await novaRevisao(l)
             await l.por(`${vaga}:0`, carreira)
             await l.tirar(`${vaga}:1`)
@@ -198,6 +205,7 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
             await l.por(`${vaga}:resumo`, { ...resumir(vaga, carreira), revisao: n, atual: 0 } satisfies Registro)
             return n
           })
+          if (revisao === null) return { ok: false, motivo: MOTIVOS.mudou }
           abertas.set(vaga, { revisao, atual: 0 })
           return { ok: true }
         } catch (e) {

@@ -184,6 +184,20 @@ const recebidos = (c: Competicao, f: FaseCompeticao) => c.fases.find((x) => x.id
 /** Os times que entram na competição, sem contar duas vezes quem passa de fase. */
 const timesDe = (c: Competicao) => c.fases.reduce((n, f) => n + f.times - recebidos(c, f), 0)
 
+/** As ligas que com certeza têm time na fase que cede os seus. Com `liga_de`, a liga pode repetir outra. */
+function ligasCertas(c: Competicao, cedidos: number, timesDaLiga: (id: string) => number): Set<string> {
+  const origem = c.fases.find((f) => f.vagas.length > 0)!
+  // Com `times` preenchido, as últimas vagas podem ficar de fora.
+  let lugares = origem.times ? origem.times - recebidos(c, origem) + cedidos : Infinity
+  const certas = new Set<string>()
+  for (const v of origem.vagas) {
+    if (lugares <= 0) break
+    if (v.ligaId !== undefined) certas.add(v.ligaId)
+    lugares -= v.origem === 'liga' ? timesDaLiga(v.ligaId!) : 1
+  }
+  return certas
+}
+
 /** Descobre quantos times a fase tem e confere formato, vagas e semanas. As fases anteriores já foram conferidas. */
 function conferirFase({ l, fase: f, competicao: c }: FaseLida, timesDaLiga: (id: string) => number, fimDoAno: number) {
   const indice = c.fases.indexOf(f)
@@ -198,6 +212,12 @@ function conferirFase({ l, fase: f, competicao: c }: FaseLida, timesDaLiga: (id:
   const cedidas = diretas > 0 ? c.fases.reduce((n, x) => n + (x === f ? 0 : x.pioresLigas ?? 0), 0) : 0
   if (f.pioresLigas !== undefined && c.fases.filter((x) => x !== f && x.vagas.length > 0).length !== 1) {
     return l.problema('piores_ligas', 'Para usar esta coluna, todas as vagas da competição precisam estar em uma só outra fase.')
+  }
+  if (f.pioresLigas !== undefined) {
+    const certas = ligasCertas(c, f.pioresLigas, timesDaLiga).size
+    if (f.pioresLigas > certas) {
+      return l.problema('piores_ligas', `Cada liga cede um time, e só ${certas} ${certas === 1 ? 'tem' : 'têm'} vaga certa em "${c.nome}" pela coluna "liga". Use no máximo ${certas}.`)
+    }
   }
   const entram = diretas - cedidas + (f.pioresLigas ?? 0) + recebidos(c, f)
   if (f.times > entram) return l.problema('times', `A fase pede ${f.times} times, mas só entram ${entram}.`)

@@ -1,6 +1,6 @@
 # MOBA Manager
 
-Jogo de gerenciar um time de MOBA: monte o draft, tome as decisões da partida e vença a série. Funciona no navegador, no Android e no iPhone, inclusive sem internet depois da primeira abertura.
+Jogo de gerenciar um time de MOBA: escolha um time, dispute ligas e torneios o ano inteiro, monte o draft e tome as decisões de cada partida. Funciona no navegador, no Android e no iPhone, inclusive sem internet depois da primeira abertura.
 
 ## Rodar no computador
 
@@ -17,7 +17,22 @@ npm run dev
 | `npm run celular` | Abre o jogo na rede de casa e mostra o endereço para o celular. Feche o `npm run dev` antes |
 | `npm test` | Roda os testes |
 | `npm run balancear` | Mede o equilíbrio do jogo (leva alguns minutos) |
+| `npm run test:balanceamento` | Confere se o equilíbrio continua dentro das metas (leva alguns minutos) |
+| `npm run temporadas -- 5` | Simula 5 anos e mostra os campeões, o tempo e o tamanho de cada ano |
 | `npm run telas` | Fotografa as telas em `telas/` e aponta o que não cabe |
+
+## Carreira
+
+- **Três vagas.** Cada carreira tem um manager e um time de qualquer liga.
+- **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Dá para parar antes.
+- **Sua série.** O draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
+- **Mundo.** Tabelas, chaves, jogos e estatísticas de todas as ligas e torneios. As estatísticas zeram na virada do ano.
+
+O jogo salva sozinho, só no aparelho. Ao fechar enquanto os dias passam, você volta ao último dia guardado: nada fica pela metade, e refazer os dias dá os mesmos resultados. No meio da sua série, você continua de onde parou.
+
+**Exportar** gera um arquivo com a carreira, para guardar ou passar a outro aparelho com **Importar**. Apagar os dados do navegador apaga as carreiras: exporte uma cópia de vez em quando.
+
+A carreira guarda as planilhas com que começou. Mudanças em `packs/base` valem só para carreiras novas.
 
 ## Publicar no GitHub Pages
 

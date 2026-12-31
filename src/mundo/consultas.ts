@@ -47,6 +47,17 @@ export function colocacao(t: Temporada, competicaoId: string, timeId: string): n
   return lugar < 0 ? null : lugar + 1
 }
 
+/** Em que lugar o time terminou uma fase encerrada. Com grupos, vale o lugar no grupo dele, a partir do 0. */
+export function lugarNaFase(mundo: Mundo, t: Temporada, e: EnderecoFase, timeId: string): { lugar: number; grupo: number | null } | null {
+  const { grupos } = mundo.competicoes.find((c) => c.id === e.competicaoId)!.fases.find((f) => f.id === e.faseId)!
+  const { times, classificacao } = estadoDaFase(t, e)!
+  if (!classificacao?.includes(timeId)) return null
+  if (grupos === 1) return { lugar: classificacao.indexOf(timeId) + 1, grupo: null }
+  const divididos = dividirEmGrupos(times, grupos)
+  const grupo = divididos.findIndex((g) => g.includes(timeId))
+  return { lugar: classificacao.filter((x) => divididos[grupo]!.includes(x)).indexOf(timeId) + 1, grupo }
+}
+
 /** Cada casa da chave com a série dela, se já existe. Antes de a fase começar, os times são nulos. Vazia em fases por pontos. */
 export function chaveDaFase(mundo: Mundo, t: Temporada, e: EnderecoFase): (CasaDaChave & { serie?: Serie })[] {
   const competicao = mundo.competicoes.find((c) => c.id === e.competicaoId)!

@@ -36,6 +36,9 @@ const abrir = async (vaga: number, x = outra()) => {
 const tudo = () => banco.transacao('readonly', async (l) => ({ chaves: await l.chaves(), valores: await l.todos() }))
 const mudar = (chave: string, valor: unknown) => banco.transacao('readwrite', async (l) => { await l.por(chave, valor) })
 
+/** O que a lista mostra agora em uma vaga. */
+const vista = async (x: Carreiras, vaga: number) => (await x.listar()).find((r) => r.vaga === vaga)?.revisao ?? null
+
 beforeEach(() => {
   fabrica = new IDBFactory()
   banco = criarBanco(fabrica)
@@ -55,9 +58,9 @@ describe('carreiras salvas', () => {
     for (const [i, c] of lista.entries()) expect(await carreiras.guardar(i + 1, c)).toBe('ok')
     for (const [i, c] of lista.entries()) expect(await abrir(i + 1)).toMatchObject({ carreira: c, serie: null, aviso: null })
     expect(await outra().listar()).toEqual(lista.map((c, i) => ({
-      vaga: i + 1, manager: c.manager, time: mundo.times.find((t) => t.id === c.timeId), temporada: 1, dia: c.dia,
+      vaga: i + 1, manager: c.manager, time: mundo.times.find((t) => t.id === c.timeId), temporada: 1, dia: c.dia, revisao: i + 1,
     })))
-    await carreiras.apagar(2)
+    expect(await carreiras.apagar(2, await vista(carreiras, 2))).toBe('ok')
     expect((await carreiras.listar()).map((r) => r.vaga)).toEqual([1, 3])
     expect((await abrir(3)).carreira).toEqual(lista[2])
     expect((await tudo()).chaves.some((k) => k.startsWith('2:'))).toBe(false)
@@ -198,12 +201,27 @@ describe('duas abas', () => {
   it('carreira apagada ou trocada em uma aba não volta pela outra', async () => {
     await carreiras.guardar(1, nova())
     const b = outra()
-    await b.apagar(1)
+    await b.apagar(1, await vista(b, 1))
     expect(await carreiras.guardar(1, avancar(nova()))).toBe('outraAba')
     expect(await b.listar()).toEqual([])
     await b.guardar(1, nova('t2'))
     expect(await carreiras.guardar(1, avancar(nova()))).toBe('outraAba')
     expect((await abrir(1)).carreira.timeId).toBe('t2')
+  })
+
+  it('apagar e importar não tocam em uma vaga que mudou depois de listada', async () => {
+    const b = outra()
+    await b.guardar(2, nova('t2'))
+    const arquivo = await b.exportar(2)
+    const vazia = await vista(b, 1)
+    await carreiras.guardar(1, nova())
+    expect(await b.importar(1, arquivo, vazia)).toMatchObject({ ok: false, motivo: expect.stringMatching(/mudou em outra aba/) })
+    const antiga = await vista(b, 1)
+    await carreiras.guardar(1, avancar(nova()))
+    expect(await b.apagar(1, antiga)).toBe('outraAba')
+    expect(await b.importar(1, arquivo, antiga)).toMatchObject({ ok: false })
+    expect((await abrir(1)).carreira).toEqual(avancar(nova()))
+    expect(await b.apagar(1, await vista(b, 1))).toBe('ok')
   })
 
   it('não cria uma carreira por cima de outra que não foi aberta', async () => {
@@ -263,7 +281,7 @@ describe('exportar e importar', () => {
     const arquivo = await carreiras.exportar(1)
     fabrica = new IDBFactory()
     const longe = outra()
-    expect(await longe.importar(3, arquivo)).toEqual({ ok: true })
+    expect(await longe.importar(3, arquivo, null)).toEqual({ ok: true })
     const r = await abrir(3)
     expect(r).toMatchObject({ carreira: JSON.parse(JSON.stringify(c)), aviso: null })
     expect(r.serie!.partida!.minuto).toBe(d.partida!.minuto)
@@ -277,7 +295,7 @@ describe('exportar e importar', () => {
     await carreiras.guardarSerie(1, noMeio(c))
     const b = outra()
     await b.guardar(2, nova('t2'))
-    expect(await b.importar(1, await b.exportar(2))).toEqual({ ok: true })
+    expect(await b.importar(1, await b.exportar(2), await vista(b, 1))).toEqual({ ok: true })
     expect((await abrir(1)).carreira.timeId).toBe('t2')
     expect((await tudo()).chaves.filter((k) => k.startsWith('1:'))).toEqual(['1:0', '1:resumo'])
     expect(await carreiras.guardar(1, c)).toBe('outraAba')
@@ -294,10 +312,10 @@ describe('exportar e importar', () => {
       JSON.stringify({ ...bom, carreira: { ...bom.carreira, versao: 99 } }),
     ]
     for (const texto of ruins) {
-      const r = await carreiras.importar(1, new Blob([texto]))
+      const r = await carreiras.importar(1, new Blob([texto]), await vista(carreiras, 1))
       expect(r, texto.slice(0, 40)).toMatchObject({ ok: false, motivo: expect.any(String) })
     }
-    expect(await carreiras.importar(1, new Blob([ruins.at(-1)!]))).toMatchObject({ motivo: expect.stringMatching(/versão mais nova/) })
+    expect(await carreiras.importar(1, new Blob([ruins.at(-1)!]), await vista(carreiras, 1))).toMatchObject({ motivo: expect.stringMatching(/versão mais nova/) })
     expect(await tudo()).toEqual(antes)
   })
 
@@ -307,7 +325,7 @@ describe('exportar e importar', () => {
     await carreiras.guardar(1, avancar(c))
     await mudar('1:1', { versao: 1 })
     const longe = outra()
-    expect(await longe.importar(2, await outra().exportar(1))).toEqual({ ok: true })
+    expect(await longe.importar(2, await outra().exportar(1), null)).toEqual({ ok: true })
     expect((await abrir(2)).carreira).toEqual(JSON.parse(JSON.stringify(c)))
   })
 

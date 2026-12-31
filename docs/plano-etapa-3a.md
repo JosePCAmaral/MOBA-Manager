@@ -386,7 +386,7 @@ interface Carreiras {
 MIGRACOES: Record<number, (antiga: unknown) => unknown>   // versão -> versão seguinte
 ```
 
-- Guarda ao parar de avançar, a cada 7 dias durante o avanço e depois da minha série. Cada ação na minha série guarda só a série.
+- Guarda ao parar de avançar, a cada 7 dias durante o avanço, ao minimizar ou fechar o jogo e depois da minha série. Cada ação na minha série guarda só a série.
 - A série da carreira é refeita com o mundo da própria carreira. A do amistoso leva a sua cópia, como já é hoje.
 - Mantém o estado anterior. Se o atual não abrir, usa o anterior e avisa.
 - Registrar o resultado e apagar a série é uma só transação: nunca fica uma sem a outra.
@@ -479,11 +479,11 @@ it('campeão com menos de 5 jogos não lidera a taxa de vitória', …)
 
 ### Tarefa 10: Conferência final
 
-- [ ] **Passo 1:** `npm run temporadas -- 20`. Esperado: 20 anos sem erro, sem time jogando duas vezes no dia e com o save abaixo de 5 MB no último ano.
-- [ ] **Passo 2:** medir uma semana cheia no Chrome com a CPU 4x mais lenta. Esperado: até 2 segundos, sem a tela travar.
-- [ ] **Passo 3:** rodar `npm test`, `npm run test:balanceamento`, `npm run build` e `npm run telas`.
-- [ ] **Passo 4:** atualizar o `README.md` com as planilhas novas e a carreira.
-- [ ] **Passo 5: revisor independente**, e correção do que for importante.
+- [x] **Passo 1:** `npm run temporadas -- 20`. Esperado: 20 anos sem erro, sem time jogando duas vezes no dia e com o save abaixo de 5 MB no último ano.
+- [x] **Passo 2:** medir uma semana cheia no Chrome com a CPU 4x mais lenta. Esperado: até 2 segundos, sem a tela travar.
+- [x] **Passo 3:** rodar `npm test`, `npm run test:balanceamento`, `npm run build` e `npm run telas`.
+- [x] **Passo 4:** atualizar o `README.md` com as planilhas novas e a carreira.
+- [x] **Passo 5: revisor independente**, e correção do que for importante.
 - [ ] **Passo 6: revisão do usuário.** Jogar uma etapa inteira no celular e simular o resto do ano.
 
 ## Parte pronta quando

@@ -18,7 +18,7 @@ import { LinhaDeSerie } from './Placares'
 const timeDe = (mundo: Mundo, id: string) => mundo.times.find((t) => t.id === id)!
 
 export function Inicio({ carreira: c, serie, erro, menu, modos, mudarModos, avancar, jogar, continuar }: {
-  carreira: Carreira; serie: Dia | null; erro: boolean; menu: ReactNode; modos: ModosDaSerie; mudarModos: (m: Partial<ModosDaSerie>) => void
+  carreira: Carreira; serie: Dia | null; erro: 'avanco' | 'resultado' | null; menu: ReactNode; modos: ModosDaSerie; mudarModos: (m: Partial<ModosDaSerie>) => void
   avancar: () => void; jogar: () => void; continuar: () => void
 }) {
   const hoje = minhaSerieDeHoje(c)
@@ -43,7 +43,10 @@ export function Inicio({ carreira: c, serie, erro, menu, modos, mudarModos, avan
           : hoje ? <><ModosDaSerie modos={modos} mudar={mudarModos} /><button className="principal" onClick={jogar}>Jogar</button></>
           : <button className="principal" onClick={avancar}>Avançar</button>}
       </footer>
-      {erro && <p className="aviso" role="alert">A simulação falhou e parou neste dia. Toque em Avançar para tentar de novo.</p>}
+      {erro && <p className="aviso" role="alert">{
+        erro === 'avanco' ? 'A simulação falhou e parou neste dia. Toque em Avançar para tentar de novo.'
+        : 'O resultado da série não entrou na carreira. Ele continua guardado: abra o resultado para tentar de novo.'
+      }</p>}
     </main>
   )
 }

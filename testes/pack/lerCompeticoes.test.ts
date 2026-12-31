@@ -50,6 +50,8 @@ describe('planilhas de competições', () => {
       'fases.csv', 8, 'avancam', 'Na fase suíça passa metade dos times: use 4.'],
     ['eliminação simples com duas vagas por grupo', trocar(['fases.csv', 6, 'avancam', '2']),
       'fases.csv', 6, 'avancam', 'Na eliminação simples passa 1 time por grupo: use 1.'],
+    ['mais ligas cedendo times do que ligas com vaga', trocar(['fases.csv', 7, 'piores_ligas', '4'], ['fases.csv', 7, 'tipo', 'eliminacao_dupla']),
+      'fases.csv', 7, 'piores_ligas', 'Cada liga cede um time, e só 2 têm vaga certa em "Mundial" pela coluna "liga". Use no máximo 2.'],
     ['rodadas que não cabem', trocar(['fases.csv', 3, 'semanas', '2']),
       'fases.csv', 3, 'semanas', '5 rodadas não cabem em 4 dias de jogo.'],
     ['mais de duas séries por semana na fase regular', trocar(['fases.csv', 2, 'semanas', '3'], ['fases.csv', 2, 'dias', 'qui sex sab dom']),

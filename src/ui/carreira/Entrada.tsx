@@ -48,8 +48,12 @@ export function Entrada({ carreiras, abrir, nova, amistoso }: {
     else falhou('A carreira não abriu', r.motivo)
   })
   const importar = (vaga: number, arquivo: Blob) => fazer('A carreira não foi importada', async () => {
-    const r = await carreiras.importar(vaga, arquivo)
-    if (!r.ok) return falhou('A carreira não foi importada', r.motivo)
+    // Vale a vaga que o jogador viu, e não a de agora: outra aba pode ter mexido nela.
+    const r = await carreiras.importar(vaga, arquivo, daVaga(vaga)?.revisao ?? null)
+    if (!r.ok) {
+      falhou('A carreira não foi importada', r.motivo)
+      return void listar()
+    }
     setJanela(null)
     await listar()
   })
@@ -122,8 +126,8 @@ export function Entrada({ carreiras, abrir, nova, amistoso }: {
             exportar={() => void fazer('A carreira não foi exportada', async () => entregar(await carreiras.exportar(janela.r.vaga), nomeDoArquivo(janela.r.manager, janela.r.temporada)))}
             importar={() => pedirArquivo(janela.r.vaga)}
             apagar={() => void fazer('A carreira não foi apagada', async () => {
-              await carreiras.apagar(janela.r.vaga)
-              setJanela(null)
+              if ((await carreiras.apagar(janela.r.vaga, janela.r.revisao)) === 'ok') setJanela(null)
+              else falhou('A carreira não foi apagada', 'Ela mudou em outra aba. Confira as carreiras e tente de novo.')
               await listar()
             })}
           />

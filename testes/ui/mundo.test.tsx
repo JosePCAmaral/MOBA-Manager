@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { avancarDia, criarCarreira, virarAno, type Carreira } from '../../src/mundo/carreira'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
+import { tabelaDaFase } from '../../src/mundo/consultas'
+import { Novidades } from '../../src/ui/carreira/Novidades'
 import { TelaMundo } from '../../src/ui/mundo/Mundo'
 import { POSICOES } from '../../src/tipos'
 import { placar } from '../mundo/apoio'
@@ -49,6 +51,27 @@ it('a tabela marca quem se classifica, conforme a planilha', () => {
   cleanup()
   abrir(criar('t1', 10, trocarCelula(packComTorneio(), 'fases.csv', 2, 'avancam', '4')))
   expect(marcados()).toBe(4)
+})
+
+it('só diz que o tempo desempata onde ele desempata', () => {
+  abrir(criar('t16', 84))
+  aba('Tabela')
+  expect(screen.getByText(/Tempo é a duração média das vitórias, usada no desempate/)).toBeTruthy()
+  escolher(/^Mundial/)
+  aba('Tabela')
+  expect(screen.queryByText(/usada no desempate/)).toBeNull()
+})
+
+it('fase com grupos: o fim da fase diz o lugar no grupo', () => {
+  const pack = trocarCelula(packComTorneio(), 'fases.csv', 2, 'grupos', '2')
+  const c = criar('t1', 28, pack)
+  const endereco = { competicaoId: 'l1-1', faseId: 'regular' }
+  const grupos = tabelaDaFase(c.mundo, c.temporada, endereco)!
+  for (const [g, linhas] of grupos.entries()) for (const [i, l] of linhas.entries()) {
+    render(<Novidades carreira={{ ...c, timeId: l.timeId }} fases={[endereco]} fechar={() => {}} />)
+    expect(screen.getByRole('dialog').textContent).toContain(`terminou em ${i + 1}º no Grupo ${'AB'[g]}`)
+    cleanup()
+  }
 })
 
 it('antes do primeiro jogo, ninguém tem lugar nem está marcado', () => {

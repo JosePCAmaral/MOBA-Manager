@@ -57,7 +57,7 @@ export function Tabela({ carreira: c, competicao, fase }: { carreira: Carreira; 
           {!iguais ? `Avançam ${fase.avancam} times` : n === 1 ? `O primeiro${separados ? ' de cada grupo' : ''} avança` : `Os ${n} primeiros${separados ? ' de cada grupo' : ''} avançam`} para a próxima fase: {seguinte.nome}.
         </p>
       )}
-      {!separados && <p className="legenda">Tempo é a duração média das vitórias, usada no desempate.</p>}
+      {!separados && <p className="legenda">Tempo é a duração média das vitórias{fase.tipo === 'todosContraTodos' && ', usada no desempate'}.</p>}
     </>
   )
 }

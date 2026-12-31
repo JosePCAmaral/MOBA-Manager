@@ -12,19 +12,34 @@ export interface Avancador {
 /** Avança fora da tela, para ela não travar. */
 export function criarAvancador(): Avancador {
   let worker: Worker | null = null
+  /** Encerra o avanço em andamento. */
+  let largar: (() => void) | null = null
   const enviar = (p: PedidoCarreira) => worker?.postMessage(p)
   return {
     avancar: (carreira, passo) => new Promise((ok, falha) => {
+      // Um avanço que ainda não terminou é de uma tela que já saiu: nada dele pode chegar a esta.
+      largar?.()
       const w = (worker ??= new Worker(new URL('./carreira.worker.ts', import.meta.url), { type: 'module' }))
       const falhar = (mensagem: string) => {
         // Um worker que falhou não é reaproveitado.
         w.terminate()
         worker = null
+        largar = null
         falha(new Error(mensagem))
+      }
+      largar = () => {
+        w.onmessage = w.onerror = null
+        w.terminate()
+        worker = null
+        largar = null
+        ok()
       }
       w.onmessage = ({ data }: MessageEvent<RespostaCarreira>) => {
         if (data.tipo === 'passo') passo(data.passo)
-        else if (data.tipo === 'fim') ok()
+        else if (data.tipo === 'fim') {
+          largar = null
+          ok()
+        }
         else falhar(data.mensagem)
       }
       w.onerror = () => falhar('A simulação parou de responder.')

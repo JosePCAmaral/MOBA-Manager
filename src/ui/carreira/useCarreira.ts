@@ -19,8 +19,8 @@ interface Estado {
   /** As fases que acabaram no último dia, até o jogador ler. */
   novidades: EnderecoFase[]
   gravacao: Gravacao | 'falha'
-  /** O avanço parou por um erro. */
-  erro: boolean
+  /** O que falhou por um erro inesperado: o avanço dos dias ou a entrada do resultado da minha série. */
+  erro: 'avanco' | 'resultado' | null
 }
 
 /** Uma carreira aberta: o que está na tela, o que muda e o que fica guardado. */
@@ -28,13 +28,22 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
   carreiras: Carreiras; vaga: number; inicial: { carreira: Carreira; serie: Dia | null }; avancador: Avancador
 }) {
   // O estado vive em uma referência: os dias chegam mais rápido do que a tela redesenha.
-  const atual = useRef<Estado>({ ...inicial, jogando: false, avancando: null, novidades: [], gravacao: 'ok', erro: false })
+  const atual = useRef<Estado>({ ...inicial, jogando: false, avancando: null, novidades: [], gravacao: 'ok', erro: null })
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   const mudar = (parte: Partial<Estado>) => {
     atual.current = { ...atual.current, ...parte }
     redesenhar()
   }
-  useEffect(() => () => avancador.parar(), [avancador])
+  const saiu = useRef(false)
+  useEffect(() => {
+    saiu.current = false
+    return () => {
+      saiu.current = true
+      avancador.parar()
+    }
+  }, [avancador])
+  /** Esta tela já não manda na vaga. Gravar cobriria o que foi feito depois. */
+  const perdeuAVaga = () => saiu.current || atual.current.gravacao === 'outraAba'
 
   const guardada = useRef(inicial.carreira)
   const anotar = (r: Estado['gravacao']) => {
@@ -42,6 +51,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     if (atual.current.gravacao !== 'outraAba') mudar({ gravacao: r })
   }
   async function gravarCarreira(): Promise<boolean> {
+    if (perdeuAVaga()) return false
     const { carreira } = atual.current
     const r = await carreiras.guardar(vaga, carreira).catch(() => 'falha' as const)
     if (r === 'ok') guardada.current = carreira
@@ -49,7 +59,18 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     if (r !== 'ok' || atual.current.carreira === carreira) anotar(r)
     return r === 'ok'
   }
+  // Ao minimizar ou fechar no meio do avanço, guarda o último dia concluído sem esperar a próxima gravação.
+  const aoSair = useRef(() => {})
+  aoSair.current = () => {
+    if (document.visibilityState === 'hidden' && atual.current.avancando && guardada.current !== atual.current.carreira) void gravarCarreira()
+  }
+  useEffect(() => {
+    const ouvir = () => aoSair.current()
+    document.addEventListener('visibilitychange', ouvir)
+    return () => document.removeEventListener('visibilitychange', ouvir)
+  }, [])
   async function gravarSerie(d: Dia) {
+    if (perdeuAVaga()) return
     // Uma série só vale junto da carreira do dia dela.
     if (guardada.current !== atual.current.carreira && !(await gravarCarreira())) return
     const r = await carreiras.guardarSerie(vaga, d).catch(() => 'falha' as const)
@@ -63,7 +84,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     async avancar() {
       if (atual.current.avancando || minhaSerieDeHoje(atual.current.carreira)) return
       const inicio = atual.current.carreira
-      mudar({ avancando: { dia: null, parando: false }, novidades: [], erro: false })
+      mudar({ avancando: { dia: null, parando: false }, novidades: [], erro: null })
       try {
         await avancador.avancar(inicio, (p) => {
           const { avancando } = atual.current
@@ -75,7 +96,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
           if (p.dia % DIAS_ENTRE_GRAVACOES === 0) void gravarCarreira()
         })
       } catch {
-        mudar({ erro: true })
+        mudar({ erro: 'avanco' })
       }
       mudar({ avancando: null })
       if (guardada.current !== atual.current.carreira) await gravarCarreira()
@@ -107,10 +128,15 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     concluirSerie() {
       const { carreira: c, serie: d } = atual.current
       if (!d || !minhaSerieDeHoje(c)) return
-      mudar({ carreira: registrarMinhaSerie(c, d) })
+      try {
+        mudar({ carreira: registrarMinhaSerie(c, d), erro: null })
+      } catch {
+        // A série continua guardada, com o resultado.
+        return mudar({ erro: 'resultado' })
+      }
       void gravarCarreira()
     },
-    sairDaSerie: () => mudar({ serie: null, jogando: false }),
+    sairDaSerie: () => mudar({ serie: atual.current.erro === 'resultado' ? atual.current.serie : null, jogando: false }),
 
     virarAno() {
       mudar({ carreira: virarAno(atual.current.carreira), novidades: [] })

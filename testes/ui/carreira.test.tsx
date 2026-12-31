@@ -4,6 +4,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarRng, sortear } from '../../src/motor/rng'
 import type { ConfigSerie } from '../../src/motor/serie'
+import * as modulo from '../../src/mundo/carreira'
 import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { lerPack } from '../../src/pack/lerPack'
@@ -17,6 +18,8 @@ import { jogarAte } from '../dia/apoio'
 import { placar } from '../mundo/apoio'
 import { packComTorneio } from '../pack/packTeste'
 import { botao, memoria, tocar } from './apoio'
+
+vi.mock('../../src/mundo/carreira', { spy: true })
 
 const mundo = lerPack(packComTorneio()).mundo!
 const RAPIDO = { modoDraft: 'simulado', modoPartida: 'direta', estilo: 'medio', relogio: false } as const
@@ -131,6 +134,22 @@ it('Parar interrompe no fim do dia, e o Início mostra esse dia', async () => {
   await waitFor(async () => expect((await guardada()).carreira.dia).toBe(2))
 })
 
+it('minimizar ou fechar enquanto os dias passam guarda até o último dia concluído', async () => {
+  await carreiras.guardar(1, nova())
+  passoAPasso = true
+  abrirJogo()
+  await abrirCarreira()
+  tocar('Avançar')
+  await screen.findByRole('heading', { name: nomeDoDia(0) })
+  await act(async () => liberar())
+  await screen.findByRole('heading', { name: nomeDoDia(1) })
+  expect((await guardada()).carreira.dia).toBe(0)
+  const tela = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  await waitFor(async () => expect((await guardada()).carreira.dia).toBe(2))
+  tela.mockRestore()
+})
+
 it('reabrir no meio da minha série continua a série', async () => {
   await carreiras.guardar(1, ateMinha(nova()))
   abrirJogo({ modoPartida: 'jogada' })
@@ -235,6 +254,47 @@ describe('problemas ao guardar', () => {
     expect((await guardada()).carreira).toEqual(deLa)
   })
 
+  it('depois de perder a carreira para outra aba, um avanço que ainda termina não grava', async () => {
+    await carreiras.guardar(1, nova())
+    passoAPasso = true
+    abrirJogo()
+    await abrirCarreira()
+    tocar('Avançar')
+    await screen.findByRole('heading', { name: nomeDoDia(0) })
+    const b = outraAba()
+    await b.abrir(1)
+    const deLa = ateMinha(nova())
+    await b.guardar(1, deLa)
+    const tela = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    tela.mockRestore()
+    expect(await screen.findByRole('dialog', { name: 'Carreira aberta em outro lugar' })).toBeTruthy()
+    tocar('Voltar à entrada')
+    // Reabrir devolve o controle da vaga a esta aba.
+    await abrirCarreira()
+    await act(async () => { liberar(); await new Promise((ok) => setTimeout(ok, 50)) })
+    expect((await guardada()).carreira).toEqual(deLa)
+  })
+
+  it('resultado que não entra na carreira: avisa, e a série não se perde', async () => {
+    const c = ateMinha(nova())
+    await carreiras.guardar(1, c)
+    abrirJogo()
+    await abrirCarreira()
+    tocar('Jogar')
+    const espiao = vi.spyOn(modulo, 'registrarMinhaSerie').mockImplementation(() => { throw new Error('dados impossíveis') })
+    jogarSerie()
+    tocar('Ver a série')
+    tocar('Voltar à carreira')
+    expect((await screen.findByRole('alert')).textContent).toMatch(/resultado .* não entrou na carreira/)
+    espiao.mockRestore()
+    tocar('Ver resultado')
+    tocar('Ver a série')
+    tocar('Voltar à carreira')
+    expect(await esperarBotao('Avançar')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('aparelho que não guarda nada: explica, e o amistoso funciona', async () => {
     vi.spyOn(carreiras, 'listar').mockRejectedValue(new Error('bloqueado'))
     abrirJogo()
@@ -245,6 +305,19 @@ describe('problemas ao guardar', () => {
 })
 
 describe('vagas', () => {
+  it('importar em uma vaga que outra aba ocupou não apaga a carreira de lá', async () => {
+    await carreiras.guardar(1, nova())
+    const { container } = abrirJogo()
+    await esperarBotao(/^Carreira de Zé/)
+    const deLa = { ...nova('outra'), manager: 'Ana' }
+    await outraAba().guardar(2, deLa)
+    fireEvent.click(screen.getByRole('button', { name: 'Importar na vaga 2' }))
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [await carreiras.exportar(1)] } })
+    expect(await screen.findByText(/mudou em outra aba/)).toBeTruthy()
+    expect((await guardada(2)).carreira.manager).toBe('Ana')
+    expect(await esperarBotao(/^Carreira de Ana/)).toBeTruthy()
+  })
+
   it('apagar pede confirmação', async () => {
     await carreiras.guardar(1, nova())
     abrirJogo()
