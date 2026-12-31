@@ -8,7 +8,11 @@ export function Grupo<T extends string | number>({ nome, valor, opcoes, mudar }:
       <div>
         {opcoes.map(([v, texto]) => (
           <label key={v}>
-            <input type="radio" name={nome} checked={v === valor} onChange={() => mudar(v)} />
+            <input type="radio" name={nome} checked={v === valor} onChange={(e) => {
+              // Em uma lista que rola de lado, a opção pode estar cortada na beirada.
+              e.target.parentElement?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+              mudar(v)
+            }} />
             <span>{texto}</span>
           </label>
         ))}

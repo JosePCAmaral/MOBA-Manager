@@ -2,14 +2,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { salvar } from '../../src/dia/save'
-import { App } from '../../src/ui/App'
 import { Atualizacao } from '../../src/ui/comum/Atualizacao'
 import { naPartida } from '../dia/apoio'
-import { memoria, mundo, tocar } from './apoio'
+import { Amistoso, memoria, mundo, tocar } from './apoio'
 
 function abrir(nova: boolean, guarda = memoria()) {
   const atualizar = vi.fn()
-  render(<App mundo={mundo} guarda={guarda} preferencias={memoria()} criarSemente={() => 'x'} esperaToque={0} faixa={<Atualizacao nova={nova} atualizar={atualizar} />} />)
+  render(<Amistoso mundo={mundo} guarda={guarda} preferencias={memoria()} criarSemente={() => 'x'} esperaToque={0} faixa={<Atualizacao nova={nova} atualizar={atualizar} />} />)
   return { atualizar, guarda }
 }
 const AVISO = 'Há uma versão nova do jogo.'

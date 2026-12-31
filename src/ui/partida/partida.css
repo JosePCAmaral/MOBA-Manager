@@ -63,3 +63,4 @@
 .decisao b { font: italic 800 max(17px, calc(20 * var(--u)))/1 var(--titulo); }
 .decisao button span { grid-column: 1 / -1; font: 500 max(13px, calc(13.500 * var(--u)))/1.15 Barlow, sans-serif; color: var(--suave); }
 .decisao i { font: 700 max(14px, calc(15 * var(--u)))/1 var(--titulo); color: #ffd980; } .decisao i.alto { color: #ff9aa4; } .decisao i.baixo { color: #7be3ab; }
+.sigla .voce { padding-inline: 7px; }

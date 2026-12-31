@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import type { ModoDraft, ModoPartida } from '../../dia/dia'
+import type { ModoDraft, ModoPartida, Preparo } from '../../dia/dia'
+import { ESTILOS } from '../nomes'
 import { Folha } from './Folha'
 import { Grupo } from './Grupo'
 
@@ -28,5 +29,19 @@ export function Modos({ modos, mudar, children }: { modos: ModosDoJogo; mudar: (
         </Folha>
       )}
     </>
+  )
+}
+
+export type ModosDaSerie = Pick<Preparo, 'modoDraft' | 'modoPartida' | 'estilo' | 'relogio'>
+
+/** Como jogar a série inteira: além dos modos, o estilo do time e o relógio do draft. */
+export function ModosDaSerie({ modos, mudar }: { modos: ModosDaSerie; mudar: (m: Partial<ModosDaSerie>) => void }) {
+  return (
+    <Modos modos={modos} mudar={mudar}>
+      {modos.modoPartida !== 'jogada' && <Grupo nome="Estilo do time" valor={modos.estilo} opcoes={ESTILOS} mudar={(estilo) => mudar({ estilo })} />}
+      {modos.modoDraft === 'jogado' && (
+        <label className="chave"><input type="checkbox" checked={modos.relogio} onChange={(e) => mudar({ relogio: e.target.checked })} />30 segundos por escolha</label>
+      )}
+    </Modos>
   )
 }

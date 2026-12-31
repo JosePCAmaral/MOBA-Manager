@@ -6,14 +6,15 @@ import type { Mundo, Posicao } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Folha } from '../comum/Folha'
 import { Grupo } from '../comum/Grupo'
-import { Modos } from '../comum/Modos'
+import { ModosDaSerie } from '../comum/Modos'
 import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
-import { ESTILOS, NOME_POSICAO } from '../nomes'
+import { Voltar } from '../comum/Voltar'
+import { NOME_POSICAO } from '../nomes'
 import type { Preferencias } from './preferencias'
 import './preparo.css'
 
-export function Preparo({ mundo, inicial, jogar }: { mundo: Mundo; inicial: Preferencias; jogar: (p: Preferencias) => void }) {
+export function Preparo({ mundo, inicial, jogar, voltar }: { mundo: Mundo; inicial: Preferencias; jogar: (p: Preferencias) => void; voltar: () => void }) {
   const [p, setP] = useState(inicial)
   const [aberta, setAberta] = useState<'meuTime' | 'rival' | null>(null)
   const mudar = (parte: Partial<Preferencias>) => setP((antes) => ({ ...antes, ...parte }))
@@ -29,13 +30,9 @@ export function Preparo({ mundo, inicial, jogar }: { mundo: Mundo; inicial: Pref
         <Equipe mundo={mundo} id={p.rival} lado="vermelho" trocar={() => setAberta('rival')} />
       </div>
       <footer className="doca">
+        <Voltar voltar={voltar} />
         <p className="regras" aria-label="Regras da partida"><small>{liga.nome}</small>MD{melhorDe}{fearless && melhorDe > 1 && ', Fearless'}</p>
-        <Modos modos={p} mudar={mudar}>
-          {p.modoPartida !== 'jogada' && <Grupo nome="Estilo do time" valor={p.estilo} opcoes={ESTILOS} mudar={(estilo) => mudar({ estilo })} />}
-          {p.modoDraft === 'jogado' && (
-            <label className="chave"><input type="checkbox" checked={p.relogio} onChange={(e) => mudar({ relogio: e.target.checked })} />30 segundos por escolha</label>
-          )}
-        </Modos>
+        <ModosDaSerie modos={p} mudar={mudar} />
         <button className="principal" onClick={() => jogar(p)}>Jogar</button>
       </footer>
 

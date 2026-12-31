@@ -276,7 +276,7 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 
 **Time**
 - *Elenco:* figurinhas, titulares e reservas, atributos, maestrias, moral, contrato.
-- *Treino:* foco e intensidade por jogador, com potencial e taxa de evolução.
+- *Treino:* individual, com foco e intensidade por jogador, potencial e taxa de evolução; e em equipe, contra outros times.
 - *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99 e salário.
 
 **Mercado**
@@ -297,6 +297,17 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 - *Outras ligas e torneios*, com as mesmas telas.
 - *Rankings* de organizações e de ligas, por resultados dos últimos dois anos, com mais peso nos torneios internacionais.
 - *Histórico:* campeões, prêmios, recordes e aposentados.
+
+### Treinos em equipe
+
+Pedido do usuário. Além do treino individual, o time treina contra outros times.
+
+- Geralmente acontecem no meio da semana, nos dias sem série.
+- Durante as etapas, os adversários são times de tier 1 e tier 2 da **mesma região**.
+- Em torneios internacionais, podem ser de **outras regiões**, conforme o local do torneio: treina-se com quem está lá e com os times da região que recebe o torneio.
+- Exige dois dados novos no pack: o local de cada torneio e os times de tier 2.
+- Não contam para tabela, pontos nem estatísticas oficiais.
+- A definir no plano da 3B: o que se ganha com eles (maestria, entrosamento, forma), quanto cansam e se dá para assistir ou jogar.
 
 ### Finanças **[C]**
 

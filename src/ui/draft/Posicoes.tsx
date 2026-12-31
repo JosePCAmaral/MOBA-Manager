@@ -9,9 +9,10 @@ import { POSICOES, type Lado, type Posicao } from '../../tipos'
 import { RetratoCampeao } from '../comum/Campeao'
 import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
+import { Voltar } from '../comum/Voltar'
 import { COR_NIVEL, NOME_POSICAO } from '../nomes'
 
-export function Posicoes({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) {
+export function Posicoes({ dia, enviar, pausar }: { dia: Dia; enviar: (a: Acao) => void; pausar: () => void }) {
   const [primeira, setPrimeira] = useState<Posicao | null>(null)
   const ctx = useMemo(() => contextoDraft(dia), [dia])
   const { mundo } = ctx
@@ -34,6 +35,7 @@ export function Posicoes({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void 
     <main className="tela posicoes">
       <Palco invertido={eu === 'vermelho'} />
       <header>
+        <Voltar voltar={pausar} nome="Sair da série" />
         <div>
           <h1>Confira as posições</h1>
           <p>{primeira ? `Toque em quem troca com ${meus[primeira].nome}.` : 'Toque em dois campeões para trocá-los de posição.'}</p>

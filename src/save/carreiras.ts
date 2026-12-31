@@ -47,6 +47,10 @@ const AVISOS = {
   serie: 'Não foi possível continuar a série de hoje. Ela recomeça do início, e o resto da carreira segue igual.',
 }
 
+const paraArquivo = (a: Arquivo) => new Blob([JSON.stringify(a)], { type: 'application/json' })
+/** O arquivo de uma carreira aberta, com o que ainda não foi guardado. */
+export const empacotar = (c: Carreira, d: Dia | null) => paraArquivo({ tipo: TIPO, carreira: c, serie: d && salvarSerie(d) })
+
 const outroLugar = (l: Lugar): Lugar => (l === 0 ? 1 : 0)
 const lerRegistro = (l: Loja, vaga: number) => l.ler(`${vaga}:resumo`) as Promise<Registro | undefined>
 
@@ -169,7 +173,7 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
         return { tipo: TIPO, carreira: !abre(atual) && abre(anterior) ? anterior : atual, serie: ((await l.ler(`${vaga}:serie`)) as SaveSerie | undefined) ?? null }
       })
       if (!arquivo) throw new Error(MOTIVOS.vazia)
-      return new Blob([JSON.stringify(arquivo)], { type: 'application/json' })
+      return paraArquivo(arquivo)
     }),
 
     importar: async (vaga, arquivo) => {

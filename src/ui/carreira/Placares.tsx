@@ -1,0 +1,16 @@
+import type { Serie } from '../../mundo/formatos/formato'
+import type { Mundo } from '../../tipos'
+import { Escudo } from '../comum/Escudo'
+
+/** Uma série em uma linha: os dois times e o placar, ou o dia dela. */
+export function LinhaDeSerie({ mundo, serie, eu, dia }: { mundo: Mundo; serie: Serie; eu: string; dia?: string }) {
+  const [a, b] = [serie.a, serie.b].map((id) => mundo.times.find((t) => t.id === id)!) as [Mundo['times'][number], Mundo['times'][number]]
+  const { resultado: r } = serie
+  return (
+    <li className={`serie${eu === serie.a || eu === serie.b ? ' minha' : ''}`}>
+      <span className={r?.vencedor === 'b' ? 'perdeu' : ''}><abbr title={a.nome}>{a.sigla}</abbr><Escudo time={a} /></span>
+      <b>{r ? `${r.placar.a} a ${r.placar.b}` : dia}</b>
+      <span className={r?.vencedor === 'a' ? 'perdeu' : ''}><Escudo time={b} /><abbr title={b.nome}>{b.sigla}</abbr></span>
+    </li>
+  )
+}

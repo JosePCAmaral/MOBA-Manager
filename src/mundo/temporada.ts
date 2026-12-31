@@ -96,7 +96,7 @@ export function registrarSerie(mundo: Mundo, t: Temporada, e: EnderecoSerie, r: 
   return novo.classificacao ? abrirCompeticoes(mundo, depois) : depois
 }
 
-function configDaFase(mundo: Mundo, t: Temporada, c: Competicao, f: FaseCompeticao): ConfigFase {
+export function configDaFase(mundo: Mundo, t: Temporada, c: Competicao, f: FaseCompeticao): ConfigFase {
   const regiao = new Map(mundo.ligas.map((l) => [l.id, l.regiaoId]))
   return {
     tipo: f.tipo, grupos: f.grupos, avancam: f.avancam, semente: `${t.semente}:${c.id}:${f.id}`,

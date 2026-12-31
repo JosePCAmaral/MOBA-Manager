@@ -1,0 +1,52 @@
+import type { Guarda } from '../../dia/save'
+import { diasDoAno } from '../../mundo/temporada'
+import { empacotar, type Abertura, type Carreiras } from '../../save/carreiras'
+import { entregar } from '../baixar'
+import type { Avancador } from '../carreiraWorker'
+import { Folha } from '../comum/Folha'
+import type { ModosDaSerie } from '../comum/Modos'
+import { nomeDoArquivo } from '../nomes'
+import { gravarPreferencias, lerPreferencias } from '../preparo/preferencias'
+import { Serie } from '../Serie'
+import { Avancando } from './Avancando'
+import './carreira.css'
+import { FimDoAno } from './FimDoAno'
+import { Inicio } from './Inicio'
+import { Novidades } from './Novidades'
+import { useCarreira } from './useCarreira'
+
+export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias, sair }: {
+  vaga: number; aberta: Extract<Abertura, { ok: true }>; carreiras: Carreiras; avancador: Avancador; preferencias: Guarda; sair: () => void
+}) {
+  const x = useCarreira({ carreiras, vaga, inicial: aberta, avancador })
+  const { carreira: c, serie } = x
+  const exportar = () => void entregar(empacotar(c, serie), nomeDoArquivo(c.manager, c.temporada.numero)).catch(() => {})
+  const jogar = (modos: ModosDaSerie) => {
+    gravarPreferencias(preferencias, { ...lerPreferencias(preferencias, c.mundo), ...modos })
+    x.comecarSerie(modos)
+  }
+
+  const naSerie = serie && x.jogando
+  const acabou = c.dia >= diasDoAno(c.mundo)
+  return (
+    <>
+      {aberta.aviso && <p className="aviso" role="status">{aberta.aviso}</p>}
+      {naSerie ? <Serie dia={serie} enviar={x.enviar} concluir={x.concluirSerie} pausar={x.pausarSerie} sair={x.sairDaSerie} textoSair="Voltar à carreira" />
+        : x.avancando ? <Avancando carreira={c} avancando={x.avancando} parar={x.parar} />
+        : acabou ? <FimDoAno carreira={c} exportar={exportar} virar={x.virarAno} sair={sair} />
+        : <Inicio carreira={c} serie={serie} erro={x.erro} modosIniciais={lerPreferencias(preferencias, c.mundo)} avancar={() => void x.avancar()} jogar={jogar} continuar={x.continuarSerie} sair={sair} />}
+      {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}
+      {!naSerie && (x.gravacao === 'cheio' || x.gravacao === 'falha') && (
+        <div className="atualizacao sem-espaco" role="alert">
+          <span>{x.gravacao === 'cheio' ? 'Sem espaço no aparelho: a carreira não está sendo guardada.' : 'O aparelho não conseguiu guardar a carreira.'}</span>
+          <button className="agora" onClick={exportar}>Exportar</button>
+        </div>
+      )}
+      {x.gravacao === 'outraAba' && (
+        <Folha titulo="Carreira aberta em outro lugar" botao="Voltar à entrada" fechar={sair}>
+          <p>Ela foi aberta e mudou em outra aba ou janela. Para não apagar o que foi feito lá, o que você fez aqui desde então não foi guardado.</p>
+        </Folha>
+      )}
+    </>
+  )
+}

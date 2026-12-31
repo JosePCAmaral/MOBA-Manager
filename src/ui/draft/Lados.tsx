@@ -3,13 +3,14 @@ import type { EscolhaInicial } from '../../motor/serie'
 import type { Lado } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
+import { Voltar } from '../comum/Voltar'
 import { MapaIlustrado } from '../partida/MapaIlustrado'
 import './draft.css'
 
 const LADOS: [Lado, string, recorte: string][] = [['azul', 'Lado azul', '0 252 250 200'], ['vermelho', 'Lado vermelho', '150 0 250 200']]
 const ORDENS: ['primeiro' | 'segundo', string][] = [['primeiro', 'Escolher primeiro'], ['segundo', 'Escolher depois']]
 
-export function Lados({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) {
+export function Lados({ dia, enviar, pausar }: { dia: Dia; enviar: (a: Acao) => void; pausar: () => void }) {
   const { config, placar, jogos } = dia.serie
   const time = (id: string) => config.mundo.times.find((t) => t.id === id)!
   const [meu, rival] = [time(dia.preparo.meuTime), time(dia.preparo.rival)]
@@ -24,6 +25,7 @@ export function Lados({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) 
   return (
     <main className="tela lados">
       <Palco />
+      <Voltar voltar={pausar} nome="Sair da série" />
       <header>
         <Escudo time={meu} /><p><b>{placar.a} a {placar.b}</b>Jogo {jogos.length + 1} de até {config.melhorDe}</p><Escudo time={rival} />
       </header>

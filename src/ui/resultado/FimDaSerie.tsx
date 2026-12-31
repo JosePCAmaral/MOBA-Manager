@@ -2,9 +2,10 @@ import type { Dia } from '../../dia/dia'
 import { vencedorDaSerie } from '../../motor/serie'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
+import type { SaidasDaSerie } from './Resultado'
 
 /** O placar final e cada jogo da série. */
-export function FimDaSerie({ dia, voltar, sair, jogarDeNovo }: { dia: Dia; voltar: () => void; sair: () => void; jogarDeNovo: () => void }) {
+export function FimDaSerie({ dia, voltar, sair, textoSair, jogarDeNovo }: { dia: Dia; voltar: () => void } & Pick<SaidasDaSerie, 'sair' | 'textoSair' | 'jogarDeNovo'>) {
   const { serie, preparo } = dia
   const time = (e: 'a' | 'b') => serie.config.mundo.times.find((t) => t.id === (e === 'a' ? preparo.meuTime : preparo.rival))!
   const campeao = vencedorDaSerie(serie)!
@@ -31,8 +32,8 @@ export function FimDaSerie({ dia, voltar, sair, jogarDeNovo }: { dia: Dia; volta
       </ol>
       <footer>
         <button onClick={voltar}>Ver o último jogo</button>
-        <button onClick={sair}>Voltar ao início</button>
-        <button className="principal" onClick={jogarDeNovo}>Jogar de novo</button>
+        <button className={jogarDeNovo ? '' : 'principal'} onClick={sair}>{textoSair}</button>
+        {jogarDeNovo && <button className="principal" onClick={jogarDeNovo}>Jogar de novo</button>}
       </footer>
     </main>
   )

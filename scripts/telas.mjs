@@ -54,6 +54,36 @@ try {
   // Mesma série em todas as fotos.
   await cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647' })
 
+  /** Cria uma carreira e fotografa cada tela, até o fim da primeira série. */
+  async function carreira(foto) {
+    const escrever = (texto) => js(`(() => { const i = document.querySelector('.contrato input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(texto)}); i.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+    const cartoes = `document.querySelectorAll('.cartao')`
+    await esperar(`${cartoes}.length === 3`)
+    await clicar(`${cartoes}[0].click()`)
+    await esperar(`document.querySelector('.contrato')`)
+    await foto('nova-carreira-vazia')
+    await escrever('Wanderley Mendonça')
+    await clicar(`document.querySelectorAll('.mural input')[4].click()`)
+    await clicar(`document.querySelector('.times button').click()`)
+    await foto('nova-carreira')
+    await tocar('Começar carreira')
+    await esperar(achar('Avançar'))
+    await foto('inicio-comeco')
+    await tocar('Avançar')
+    await esperar(`document.querySelectorAll('.avancando .serie').length > 3`)
+    await foto('avancando')
+    await esperar(achar('Jogar'))
+    await foto('inicio-jogo')
+    await tocar('Sair')
+    await esperar(`${cartoes}.length === 3`)
+    await dormir(800)
+    await foto('entrada')
+    await clicar(`document.querySelector('.mais').click()`)
+    await dormir(250)
+    await foto('entrada-opcoes')
+    await tocar('Fechar')
+  }
+
   for (const [nome, width, height] of TAMANHOS) {
     await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
     const foto = async (tela) => {
@@ -62,23 +92,27 @@ try {
       writeFileSync(join(pasta, `${tela}-${nome}.png`), Buffer.from(data, 'base64'))
       const onde = `${tela} em ${width}x${height}`
       if (await js('document.documentElement.scrollWidth > innerWidth')) reclamar(`${onde}: rolagem lateral`)
-      const fora = await js(`[...document.querySelectorAll('.principal, .tela > *:not(.palco), .centro > *')].filter(b => { const r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 }).map(b => b.className + ' ' + b.textContent.slice(0, 20)).join(', ')`)
+      const fora = await js(`[...document.querySelectorAll('.principal, .tela > *:not(.palco), .centro > *, .inicio footer > *, .contrato > *, .credenciais button')].filter(b => { const r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 }).map(b => b.className + ' ' + b.textContent.slice(0, 20)).join(', ')`)
       if (fora) reclamar(`${onde}: botão fora da tela: ${fora}`)
       const baixos = await js(`[...new Set([...document.querySelectorAll('button, select')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 24)))].join(', ')`)
       if (baixos) reclamar(`${onde}: toque menor que 44 px: ${baixos}`)
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
       const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
-      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .porque li, .porque p, .resumo-jogo header p, .resumo-jogo h1, .destaque strong, .jogadores td, .jogadores th, .fim-serie h1, .fim-serie li span, .conteudo > *, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .abas button, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .porque li, .porque p, .resumo-jogo header p, .resumo-jogo h1, .destaque strong, .jogadores td, .jogadores th, .fim-serie h1, .fim-serie li span, .conteudo > *, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .cartao strong, .cartao span, .contrato > *, .metade strong, .evento b, .quando, .semana li, .painel-resumo, .painel-resumo h2, .inicio header p, .inicio h1, .serie, .fim-do-ano strong, .abas button, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
       if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }
 
     await cmd('Page.navigate', { url: 'http://localhost:4199/' })
     await esperar(`document.querySelector('main')`)
+    // Apagar o banco espera a conexão da página fechar: a página vazia não tem nenhuma.
     await js('localStorage.clear()')
+    await cmd('Storage.clearDataForOrigin', { origin: 'http://localhost:4199', storageTypes: 'indexeddb' })
     await cmd('Page.reload')
     await dormir(300)
+    await carreira(foto)
+    await tocar('Amistoso')
     await esperar(achar('Jogar'))
     await dormir(600)
     await foto('preparo')
@@ -137,6 +171,7 @@ try {
     await esperar(achar('Começar partida'))
     await foto('posicoes')
     await cmd('Page.reload')
+    await tocar('Amistoso')
     await esperar(achar('Continuar série'))
     await foto('retomada')
     await tocar('Continuar série')
@@ -180,6 +215,7 @@ try {
     await js(`localStorage.clear(); localStorage.setItem('moba:preferencias', JSON.stringify({ modoPartida: 'direta', modoDraft: 'simulado' }))`)
     await cmd('Page.reload')
     await dormir(300)
+    await tocar('Amistoso')
     await tocar('Jogar')
     for (let i = 0; i < 5; i++) {
       await esperar(`document.querySelector('.escolhas button')`)
@@ -194,6 +230,7 @@ try {
     await js(`localStorage.clear(); localStorage.setItem('moba:preferencias', JSON.stringify({ modoPartida: 'assistida', modoDraft: 'simulado' }))`)
     await cmd('Page.reload')
     await dormir(300)
+    await tocar('Amistoso')
     await tocar('Jogar')
     await esperar(`document.querySelector('.escolhas button')`)
     await clicar(`document.querySelector('.escolhas button').click()`)

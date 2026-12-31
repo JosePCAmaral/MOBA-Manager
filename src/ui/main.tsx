@@ -7,16 +7,20 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import imagens from '../gerado/imagens.json'
 import mundoBase from '../gerado/mundoBase.json'
+import { criarCarreiras } from '../save/carreiras'
 import type { Mundo } from '../tipos'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { App } from './App'
 import { guardaLocal } from './armazenamento'
 import { Atualizacao } from './comum/Atualizacao'
+import { criarAvancador } from './carreiraWorker'
 import { ContextoImagens } from './comum/Imagens'
 import { Confronto } from './Confronto'
 import { criarMotorWorker } from './motorWorker'
 
 const mundo = mundoBase as unknown as Mundo
+const carreiras = criarCarreiras()
+const avancador = criarAvancador()
 const semente = () => Math.random().toString(36).slice(2, 10)
 
 /** Guarda o jogo no aparelho e procura versão nova ao abrir e ao voltar para ele. */
@@ -39,7 +43,7 @@ createRoot(document.getElementById('root')!).render(
       {location.hash === '#confronto' ? (
         <Confronto mundo={mundo} motor={criarMotorWorker(mundo)} />
       ) : (
-        <App mundo={mundo} guarda={guardaLocal('moba:serie')} preferencias={guardaLocal('moba:preferencias')} criarSemente={semente} faixa={<VersaoNova />} />
+        <App mundo={mundo} carreiras={carreiras} avancador={avancador} guarda={guardaLocal('moba:serie')} preferencias={guardaLocal('moba:preferencias')} criarSemente={semente} faixa={<VersaoNova />} />
       )}
     </ContextoImagens>
   </StrictMode>,

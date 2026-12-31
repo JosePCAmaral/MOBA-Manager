@@ -3,13 +3,12 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { expect, it } from 'vitest'
 import { carregarPack } from '../../scripts/carregarPack'
 import { lerPack } from '../../src/pack/lerPack'
-import { App } from '../../src/ui/App'
 import { Rosto } from '../../src/ui/comum/Rosto'
-import { abrir, botao, memoria, tocar } from './apoio'
+import { Amistoso, abrir, botao, memoria, tocar } from './apoio'
 
 const base = lerPack(carregarPack('packs/base')).mundo!
 const abrirBase = (prefs = memoria()) =>
-  render(<App mundo={base} guarda={memoria()} preferencias={prefs} criarSemente={() => 'x'} esperaToque={0} />)
+  render(<Amistoso mundo={base} guarda={memoria()} preferencias={prefs} criarSemente={() => 'x'} esperaToque={0} />)
 const janela = () => within(screen.getByRole('dialog'))
 /** Abre a escolha de time, troca de liga e devolve os botões dos times. */
 function times(de: 'Seu time' | 'Rival', liga: string) {
@@ -54,7 +53,7 @@ it('lembra os times, os modos e o relógio da última vez', () => {
 
 it('o formato da série e do draft são os da liga do meu time, sem opção de mudar', () => {
   const m = { ...base, regrasDasLigas: { brasil: { melhorDe: 5 as const, fearless: false } } }
-  render(<App mundo={m} guarda={memoria()} preferencias={memoria()} criarSemente={() => 'x'} esperaToque={0} />)
+  render(<Amistoso mundo={m} guarda={memoria()} preferencias={memoria()} criarSemente={() => 'x'} esperaToque={0} />)
   const regras = () => screen.getByLabelText('Regras da partida').textContent
   expect(regras()).toBe('Liga CoreanaMD3, Fearless')
   fireEvent.click(times('Seu time', 'brasil')[0]!)

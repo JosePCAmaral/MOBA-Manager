@@ -17,7 +17,7 @@ Cada parte termina com algo jogável e tem o próprio plano, escrito quando a an
 | Parte | Entrega |
 |---|---|
 | **3A. Temporada** | Calendário, ligas, torneios, carreiras salvas, telas Início e Mundo |
-| **3B. Elenco e treino** | Aba Time: reservas, trocas entre jogos, forma, moral, energia, treino, evolução, staff, patches |
+| **3B. Elenco e treino** | Aba Time: reservas, trocas entre jogos, forma, moral, energia, treino individual e em equipe contra outros times, evolução, staff, patches |
 | **3C. Base** | SoloQ, academy, trainee, novos talentos e aposentadoria |
 | **3D. Mercado e finanças** | Contratos, compras, vendas, janelas, patrocínios, times da IA negociando |
 | **3E. Manager** | Diretoria, reputação, propostas de emprego, demissão, prêmios e recordes |
@@ -415,14 +415,14 @@ it('arquivo que não é uma carreira: explica e não muda nada', …)
 
 ### Tarefa 8: Telas da carreira
 
-**Arquivos:** criar `src/ui/carreira/{Carreiras,NovaCarreira,Menu,Inicio,useCarreira}` e `carreira.css`, `testes/ui/carreira.test.tsx`; modificar `src/ui/App.tsx`, `src/ui/main.tsx`, `src/ui/resultado/FimDaSerie.tsx`, `scripts/telas.mjs`.
+**Arquivos:** criar `src/ui/carreira/{Entrada,NovaCarreira,TelaCarreira,Menu,Inicio,Avancando,Novidades,FimDoAno,Placares,useCarreira}` e `carreira.css`, `src/ui/{Amistoso,Serie}.tsx`, `src/ui/carreiraWorker.ts`, `src/ui/baixar.ts`, `src/mundo/consultas.ts`, `testes/ui/carreira.test.tsx`; modificar `src/ui/App.tsx`, `src/ui/main.tsx`, `src/ui/resultado/FimDaSerie.tsx`, `scripts/telas.mjs`.
 
 **Telas**
 - **Entrada:** três vagas de carreira, com escudo, manager, temporada e semana, mais **Amistoso**. Apagar pede confirmação. Exportar e importar ficam em cada vaga, e importar por cima de uma carreira também pede confirmação.
 - **Nova carreira:** nome do manager, liga e time, com over médio e orçamento à vista.
 - **Início:** à esquerda, a próxima série com os dois escudos, competição, fase, MD e dia. À direita, resumo da tabela com o meu time em destaque e a agenda da semana. O botão amarelo é **Jogar** no dia da série e **Avançar** nos outros.
 - **Avançando:** os dias passam na tela com os placares do dia, e **Parar** interrompe ao fim do dia.
-- **Durante a série:** um botão **Sair** volta à entrada e guarda a série. Vale também no amistoso, que hoje não tem saída.
+- **Durante a série:** uma seta de sair volta ao Início da carreira, com a série guardada. No amistoso, volta à entrada.
 - **Fim da série:** na carreira, o botão é **Voltar à carreira**.
 - **Fim do ano:** campeões de cada competição, a minha campanha e **Começar a temporada 2**.
 - O dia aparece como "Semana 3, sábado". Não há datas reais.

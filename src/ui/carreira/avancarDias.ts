@@ -18,16 +18,21 @@ interface Opcoes {
   passo: (p: Passo) => void
   parou: () => boolean
   jogar?: (c: ConfigSerie) => ResumoSerie
+  /** A pausa depois de cada dia: `n` conta os dias a partir de 1. Também dá a vez para o pedido de parar chegar. */
+  esperar?: (p: Passo, n: number) => Promise<void>
 }
 
-/** Avança até uma parada ou um pedido para parar. Entre um dia e outro, dá a vez para o pedido chegar. */
-export async function avancarDias(c: Carreira, { passo, parou, jogar }: Opcoes): Promise<void> {
-  while (!parou()) {
+const umaVez = () => new Promise<void>((ok) => { setTimeout(ok, 0) })
+
+/** Avança até uma parada ou um pedido para parar. */
+export async function avancarDias(c: Carreira, { passo, parou, jogar, esperar = umaVez }: Opcoes): Promise<void> {
+  for (let n = 1; !parou(); n++) {
     const { carreira, parada } = avancarDia(c, jogar)
     const mudou = Object.entries(carreira.temporada.competicoes).filter(([id, x]) => x !== c.temporada.competicoes[id])
-    passo({ dia: carreira.dia, competicoes: Object.fromEntries(mudou), parada })
+    const feito: Passo = { dia: carreira.dia, competicoes: Object.fromEntries(mudou), parada }
+    passo(feito)
     if (parada) return
     c = carreira
-    await new Promise((ok) => setTimeout(ok, 0))
+    await esperar(feito, n)
   }
 }

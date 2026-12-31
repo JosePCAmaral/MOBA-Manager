@@ -19,9 +19,10 @@
 /* Draft */
 .draft { display: grid; grid-template-columns: calc(194 * var(--u)) minmax(0, 1fr) calc(194 * var(--u)); grid-template-rows: minmax(0, 1fr); }
 .time { display: flex; flex-direction: column; min-height: 0; padding-bottom: calc(5 * var(--u)); }
-.time h2 { flex: none; display: flex; align-items: center; gap: 6px; height: calc(42 * var(--u)); padding: 0 6px; font-size: max(15px, calc(17 * var(--u))); line-height: .95; }
+.time h2 { flex: none; display: flex; align-items: center; gap: 6px; height: max(44px, calc(42 * var(--u))); padding: 0 6px; font-size: max(15px, calc(17 * var(--u))); line-height: .95; }
 .time h2 .escudo { flex: none; width: calc(29 * var(--u)); }
 .time h2 > span:not(.voce) { max-height: 1.95em; overflow: hidden; padding-right: 3px; }
+.time h2 button { flex: none; display: flex; align-items: center; gap: 3px; height: 100%; padding: 0 2px 0 0; background: none; } .time h2 button > svg:first-child { width: 16px; margin-left: -3px; } .time h2 button .escudo { width: calc(26 * var(--u)); } .time.meu h2 { gap: 4px; } .time.meu .voce { padding-inline: 7px; }
 .time.dele h2 { flex-direction: row-reverse; text-align: right; }
 .time > div { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(4 * var(--u)); }
 .vaga { position: relative; flex: 1; min-height: 44px; padding: 0; border-radius: 0; background: none; text-align: left; }
@@ -104,6 +105,7 @@
 .opinioes b { color: var(--amarelo); }
 
 /* Posições */
+.posicoes header > div { flex: 1; }
 .posicoes header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: calc(10 * var(--u)) calc(18 * var(--u)) 0; }
 .posicoes h1 { font-size: calc(32 * var(--u)); text-shadow: 0 3px 14px #000a; }
 .posicoes header .principal { min-height: max(46px, calc(50 * var(--u))); }

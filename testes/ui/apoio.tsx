@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import type { Guarda } from '../../src/dia/save'
-import { App } from '../../src/ui/App'
+import { Amistoso as TelasDoAmistoso, type AmistosoProps } from '../../src/ui/Amistoso'
+import { ToqueSeguro } from '../../src/ui/comum/ToqueSeguro'
 import { criarMundoTeste } from '../fabricas'
 
 afterEach(() => {
@@ -13,8 +14,12 @@ export const mundo = criarMundoTeste()
 export function memoria(): Guarda & { valor: string | null } {
   return { valor: null, ler() { return this.valor }, gravar(t) { this.valor = t }, apagar() { this.valor = null } }
 }
+/** O amistoso sozinho, com a proteção de toque que o jogo põe em volta. */
+export function Amistoso({ esperaToque, ...p }: Omit<AmistosoProps, 'voltar'> & { voltar?: () => void; esperaToque?: number }) {
+  return <ToqueSeguro espera={esperaToque}><TelasDoAmistoso voltar={() => {}} {...p} /></ToqueSeguro>
+}
 export function abrir(guarda: Guarda = memoria(), preferencias: Guarda = memoria(), semente = 'tela', m = mundo) {
-  return render(<App mundo={m} guarda={guarda} preferencias={preferencias} criarSemente={() => semente} esperaToque={0} />)
+  return render(<Amistoso mundo={m} guarda={guarda} preferencias={preferencias} criarSemente={() => semente} esperaToque={0} />)
 }
 export const botao = (nome: string | RegExp) => screen.getByRole('button', { name: nome }) as HTMLButtonElement
 export const tocar = (nome: string | RegExp) => fireEvent.click(botao(nome))

@@ -3,15 +3,14 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dia } from '../../src/dia/dia'
 import { salvar } from '../../src/dia/save'
-import { App } from '../../src/ui/App'
 import { jogarAte, naPartida, novo } from '../dia/apoio'
-import { botao, memoria, mundo, passar, tocar } from './apoio'
+import { Amistoso, botao, memoria, mundo, passar, tocar } from './apoio'
 
 /** Abre com a proteção ligada, como no celular. O segundo toque de um toque duplo chega uns 150 ms depois. */
 function abrirNaSerie(d: Dia) {
   const g = memoria()
   salvar(g, d)
-  render(<App mundo={mundo} guarda={g} preferencias={memoria()} criarSemente={() => 'x'} />)
+  render(<Amistoso mundo={mundo} guarda={g} preferencias={memoria()} criarSemente={() => 'x'} />)
   passar(500)
   tocar('Continuar série')
   passar(500)

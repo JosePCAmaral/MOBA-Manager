@@ -3,6 +3,7 @@ import { meuLado, type Acao, type Dia } from '../../dia/dia'
 import { Escudo } from '../comum/Escudo'
 import { Modos, type ModosDoJogo } from '../comum/Modos'
 import { Palco } from '../comum/Palco'
+import { Voltar } from '../comum/Voltar'
 import { montarResultado } from '../confrontar'
 import { JogadoresDoJogo, OuroDoJogo, ResumoDoJogo } from './DetalheJogo'
 import { FimDaSerie } from './FimDaSerie'
@@ -12,12 +13,17 @@ const ABAS = ['Resumo', 'Ouro', 'Jogadores'] as const
 export interface SaidasDaSerie {
   /** O fim da série já foi visto: não precisa mais ser guardada. */
   concluir: () => void
+  /** Sai no meio: a série continua guardada. */
+  pausar: () => void
+  /** Depois do placar final. */
   sair: () => void
-  jogarDeNovo: () => void
+  textoSair: string
+  /** Só no amistoso. */
+  jogarDeNovo?: () => void
 }
 
 /** O jogo que acabou de terminar e o caminho para o próximo ou para o fim da série. */
-export function Resultado({ dia, enviar, concluir, sair, jogarDeNovo }: { dia: Dia; enviar: (a: Acao) => void } & SaidasDaSerie) {
+export function Resultado({ dia, enviar, concluir, pausar, ...fim }: { dia: Dia; enviar: (a: Acao) => void } & SaidasDaSerie) {
   const { mundo, melhorDe } = dia.serie.config
   const { a, b } = dia.serie.placar
   const acabou = dia.fase === 'fim'
@@ -27,7 +33,7 @@ export function Resultado({ dia, enviar, concluir, sair, jogarDeNovo }: { dia: D
   const r = useMemo(() => montarResultado(dia.partida!, dia.draft!.bans), [dia])
   useEffect(() => { if (acabou) concluir() }, [])
 
-  if (serie) return <FimDaSerie dia={dia} voltar={() => setSerie(false)} sair={sair} jogarDeNovo={jogarDeNovo} />
+  if (serie) return <FimDaSerie dia={dia} voltar={() => setSerie(false)} {...fim} />
   const time = (id: string) => mundo.times.find((t) => t.id === id)!
   const [meu, rival] = [time(dia.preparo.meuTime), time(dia.preparo.rival)]
   return (
@@ -51,6 +57,7 @@ export function Resultado({ dia, enviar, concluir, sair, jogarDeNovo }: { dia: D
         {acabou
           ? <button className="principal" onClick={() => setSerie(true)}>Ver a série</button>
           : <>
+              <Voltar voltar={pausar} nome="Sair da série" />
               <Modos modos={modos} mudar={(m) => setModos((antes) => ({ ...antes, ...m }))} />
               <button className="principal" onClick={() => enviar({ tipo: 'proximoJogo', ...modos })}>Próximo jogo</button>
             </>}

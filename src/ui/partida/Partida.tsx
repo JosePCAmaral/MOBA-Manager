@@ -8,6 +8,7 @@ import { Escudo } from '../comum/Escudo'
 import { Grupo } from '../comum/Grupo'
 import { Palco } from '../comum/Palco'
 import { useTelaNova } from '../comum/ToqueSeguro'
+import { Voltar } from '../comum/Voltar'
 import { useVisivel } from '../comum/useVisivel'
 import { ESTILOS } from '../nomes'
 import { Resultado, type SaidasDaSerie } from '../resultado/Resultado'
@@ -27,10 +28,10 @@ export function Partida({ dia, enviar, ...saidas }: { dia: Dia; enviar: (a: Acao
   // Quem retoma já no resultado, ou escolheu ver só o resultado, não passa pelo mapa.
   const [resultado, setResultado] = useState(dia.fase !== 'partida')
   if (resultado) return <Resultado dia={dia} enviar={enviar} {...saidas} />
-  return <AoVivo dia={dia} enviar={enviar} verResultado={() => setResultado(true)} />
+  return <AoVivo dia={dia} enviar={enviar} pausar={saidas.pausar} verResultado={() => setResultado(true)} />
 }
 
-function AoVivo({ dia, enviar, verResultado }: { dia: Dia; enviar: (a: Acao) => void; verResultado: () => void }) {
+function AoVivo({ dia, enviar, pausar, verResultado }: { dia: Dia; enviar: (a: Acao) => void; pausar: () => void; verResultado: () => void }) {
   const partida = dia.partida!
   const jogada = dia.modoPartida === 'jogada'
   const [velocidade, setVelocidade] = useState(jogada ? 4 : 1)
@@ -74,6 +75,7 @@ function AoVivo({ dia, enviar, verResultado }: { dia: Dia; enviar: (a: Acao) => 
       <Palco />
       <div className="quadro">
         <Mapa partida={partida} cena={cena} tempo={tempo} />
+        <Voltar voltar={pausar} nome="Sair da série" />
         {momento
           ? <Fala fala={momento.fala} time={time(eu)} jogador={partida.config.mundo.jogadores.find((j) => j.id === momento.fala.jogadorId)!} />
           : <Escolhas key={partida.decisoes.length} partida={partida} tempo={tempo} time={time} />}

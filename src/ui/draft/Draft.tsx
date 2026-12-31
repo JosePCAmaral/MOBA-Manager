@@ -10,6 +10,7 @@ import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
 import { BustoJogador } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
+import { SetaVoltar } from '../comum/Voltar'
 import { useVisivel } from '../comum/useVisivel'
 import { COR_NIVEL, NOME_CLASSE, NOME_DANO, NOME_FASE, NOME_FUNCAO, NOME_POSICAO, NOME_TRACO } from '../nomes'
 import './draft.css'
@@ -23,7 +24,7 @@ const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLower
 const ABAS: [Aba, string][] = [['todos', 'Todos'], ...POSICOES.map((p): [Aba, string] => [p, NOME_POSICAO[p]])]
 
 /** Mostra o draft até o passo `visto`, para as ações do rival aparecerem uma a uma. */
-export function Draft({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) {
+export function Draft({ dia, enviar, pausar }: { dia: Dia; enviar: (a: Acao) => void; pausar: () => void }) {
   const draft = dia.draft!
   const { mundo } = dia.serie.config
   const eu = meuLado(dia)
@@ -69,7 +70,7 @@ export function Draft({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) 
   const minhaVez = dia.fase === 'draft' && mostrado === draft.passo
   useTelaNova(`${draft.passo} ${minhaVez} ${simulando}`)
 
-  if (dia.fase === 'posicoes' && mostrado >= draft.passo) return <Posicoes dia={dia} enviar={enviar} />
+  if (dia.fase === 'posicoes' && mostrado >= draft.passo) return <Posicoes dia={dia} enviar={enviar} pausar={pausar} />
 
   const vez = vezes[mostrado] ?? vezes.at(-1)!
   const banindo = vez.tipo === 'ban'
@@ -119,7 +120,7 @@ export function Draft({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) 
   const escolhido = selecionado ? campeao(selecionado) : null
   const coluna = (lado: Lado) => (
     <Coluna dia={dia} lado={lado} voce={lado === eu} ocupadas={ocupadas(lado)} escalacao={ctx.escalacoes[lado]} campeao={campeao}
-      escolhe={minhaVez && dono === lado} filtro={filtro} filtrar={verAba} />
+      escolhe={minhaVez && dono === lado} filtro={filtro} filtrar={verAba} pausar={pausar} />
   )
 
   const opiniao = (o: Opiniao) => {
@@ -224,16 +225,20 @@ function Bans({ ids, lado, campeao, teste }: { lado: Lado; ids: string[]; campea
   )
 }
 
-function Coluna({ dia, lado, voce = false, ocupadas, escalacao, campeao, escolhe, filtro, filtrar }: {
+function Coluna({ dia, lado, voce = false, ocupadas, escalacao, campeao, escolhe, filtro, filtrar, pausar }: {
   dia: Dia; lado: Lado; voce?: boolean; ocupadas: Partial<Record<Posicao, string>>; escalacao: Escalacao
   campeao: (id: string) => Campeao
   /** Se tocar em um jogador desta coluna mostra os campeões da posição dele. */
   escolhe: boolean; filtro: Aba; filtrar: (p: Posicao) => void
+  /** O nome do meu time é o caminho para sair da série. */
+  pausar: () => void
 }) {
   const time = dia.serie.config.mundo.times.find((t) => t.id === escalacao.timeId)!
   return (
     <section className={`time ${lado} ${voce ? 'meu' : 'dele'}`} aria-label={time.nome}>
-      <h2><Escudo time={time} /><span>{time.nome}</span>{voce && <span className="voce">Você</span>}</h2>
+      {voce
+        ? <h2><button aria-label="Sair da série" title="Sair da série" onClick={pausar}><SetaVoltar /><Escudo time={time} /></button><span>{time.nome}</span><span className="voce">Você</span></h2>
+        : <h2><Escudo time={time} /><span>{time.nome}</span></h2>}
       <div>
         {POSICOES.map((p) => {
           const id = ocupadas[p]

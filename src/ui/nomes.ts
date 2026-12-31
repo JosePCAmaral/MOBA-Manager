@@ -1,4 +1,5 @@
 import type { Estilo } from '../motor/decisoesIA'
+import { DIAS_DA_SEMANA } from '../mundo/agenda'
 import type { Classe, Dano, Fase, Funcao, Posicao, Traco } from '../tipos'
 
 export const NOME_POSICAO: Record<Posicao, string> = {
@@ -20,3 +21,15 @@ export const NOME_TRACO: Record<Traco, string> = {
 /** Borda do retrato conforme a maestria de quem vai jogar. O nome do nível sempre aparece junto. */
 export const COR_NIVEL: Record<string, string> = { Main: '#ffc93c', 'Confortável': '#7fe3f5', Treinado: '#d59a68', Improvisado: '#8499a6' }
 export const ESTILOS: [Estilo, string][] = [['agressivo', 'Agressivo'], ['medio', 'Médio'], ['passivo', 'Passivo']]
+
+export const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
+export const DIAS_CURTOS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
+/** O calendário do jogo não tem datas reais. */
+export const nomeDoDia = (dia: number) => `Semana ${Math.floor(dia / DIAS_DA_SEMANA) + 1}, ${DIAS[dia % DIAS_DA_SEMANA]}`
+export function dinheiro(valor: number): string {
+  const n = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  return valor >= 1e6 ? `R$ ${n(valor / 1e6)} mi` : valor >= 1e3 ? `R$ ${n(valor / 1e3)} mil` : `R$ ${n(valor)}`
+}
+/** Só letras, números e hífens, para servir em qualquer aparelho. */
+export const nomeDoArquivo = (manager: string, temporada: number) =>
+  `carreira-${manager.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'manager'}-temporada-${temporada}.json`

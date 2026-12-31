@@ -1,0 +1,332 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { criarRng, sortear } from '../../src/motor/rng'
+import type { ConfigSerie } from '../../src/motor/serie'
+import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { diasDoAno } from '../../src/mundo/temporada'
+import { lerPack } from '../../src/pack/lerPack'
+import { criarBanco } from '../../src/save/banco'
+import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
+import { App } from '../../src/ui/App'
+import { avancarDias } from '../../src/ui/carreira/avancarDias'
+import type { Avancador } from '../../src/ui/carreiraWorker'
+import { nomeDoDia } from '../../src/ui/nomes'
+import { jogarAte } from '../dia/apoio'
+import { placar } from '../mundo/apoio'
+import { packComTorneio } from '../pack/packTeste'
+import { botao, memoria, tocar } from './apoio'
+
+const mundo = lerPack(packComTorneio()).mundo!
+const RAPIDO = { modoDraft: 'simulado', modoPartida: 'direta', estilo: 'medio', relogio: false } as const
+const jogar = (c: ConfigSerie) => (sortear(criarRng(c.semente)) < 0.5 ? placar((c.melhorDe + 1) / 2, 0) : placar(0, (c.melhorDe + 1) / 2))
+const nova = (semente = 'tela') => criarCarreira(mundo, { id: 'c', manager: 'Zé', timeId: 't16', semente })
+const ateMinha = (c: Carreira): Carreira => {
+  const { carreira, parada } = avancarDia(c, jogar)
+  return parada?.tipo === 'minhaSerie' ? carreira : ateMinha(carreira)
+}
+
+let fabrica: IDBFactory
+let carreiras: Carreiras
+/** Cada passo espera `liberar`, quando `passoAPasso` está ligado. */
+let passoAPasso = false
+let liberar = () => {}
+const chamadas = { avancar: 0 }
+function criarAvancador(): Avancador {
+  let parou = false
+  return {
+    avancar(c, passo) {
+      chamadas.avancar++
+      parou = false
+      return avancarDias(c, { passo, parou: () => parou, jogar, esperar: () => (passoAPasso ? new Promise((ok) => { liberar = ok }) : Promise.resolve()) })
+    },
+    parar: () => { parou = true },
+  }
+}
+function abrirJogo(extra: { guarda?: ReturnType<typeof memoria>; modoPartida?: 'jogada' } = {}) {
+  const preferencias = memoria()
+  preferencias.valor = JSON.stringify({ ...RAPIDO, ...(extra.modoPartida && { modoPartida: extra.modoPartida }) })
+  return render(<App mundo={mundo} carreiras={carreiras} avancador={criarAvancador()} guarda={extra.guarda ?? memoria()} preferencias={preferencias} criarSemente={() => 'tela'} esperaToque={0} />)
+}
+const outraAba = () => criarCarreiras({ banco: criarBanco(fabrica) })
+const esperarBotao = (nome: string | RegExp) => screen.findByRole('button', { name: nome })
+async function abrirCarreira() {
+  fireEvent.click(await esperarBotao(/^Carreira de Zé/))
+  await screen.findByRole('navigation', { name: 'Menu da carreira' })
+}
+const lado = () => fireEvent.click(screen.getAllByRole('button').find((b) => /^Lado|^\d?Escolher/.test(b.textContent!))!)
+const guardada = async (vaga = 1) => {
+  const r = await outraAba().abrir(vaga)
+  if (!r.ok) throw new Error(r.motivo)
+  return r
+}
+const jogarSerie = () => {
+  for (let i = 0; i < 5; i++) {
+    lado()
+    if (screen.queryByRole('button', { name: 'Ver a série' })) return
+    tocar('Próximo jogo')
+  }
+}
+
+beforeEach(() => {
+  fabrica = new IDBFactory()
+  carreiras = outraAba()
+  passoAPasso = false
+  chamadas.avancar = 0
+})
+afterEach(() => { vi.restoreAllMocks() })
+
+it('cria a carreira, avança até o primeiro jogo, joga e vê a tabela mudar', async () => {
+  abrirJogo()
+  fireEvent.click((await screen.findAllByRole('button', { name: /^Nova carreira/ }))[0]!)
+  expect(botao('Começar carreira').disabled).toBe(true)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nome do manager' }), { target: { value: '  Zé ' } })
+  fireEvent.click(screen.getByRole('radio', { name: 'Liga Dois' }))
+  tocar('Time t16')
+  expect(screen.getByRole('region', { name: 'Seu time' }).textContent).toMatch(/Time t16.*85.*R\$/)
+  tocar('Começar carreira')
+  await screen.findByRole('navigation', { name: 'Menu da carreira' })
+  expect((await guardada()).carreira).toMatchObject({ manager: 'Zé', timeId: 't16', dia: 0 })
+
+  const minhaLinha = () => within(screen.getByRole('table')).getAllByRole('row').find((l) => l.textContent!.includes('Time t16'))!.textContent
+  const antes = minhaLinha()
+  tocar('Avançar')
+  await esperarBotao('Jogar')
+  expect(screen.getByText('Hoje')).toBeTruthy()
+  tocar('Jogar')
+  jogarSerie()
+  tocar('Ver a série')
+  expect(screen.queryByRole('button', { name: 'Jogar de novo' })).toBeNull()
+  tocar('Voltar à carreira')
+  await esperarBotao('Avançar')
+  expect(minhaLinha()).not.toBe(antes)
+  await waitFor(async () => expect((await guardada()).carreira.temporada.competicoes['l2-1']!.estatisticas.jogadores['t16-topo']).toBeTruthy())
+})
+
+it('dois toques em Avançar valem um', async () => {
+  await carreiras.guardar(1, nova())
+  passoAPasso = true
+  abrirJogo()
+  await abrirCarreira()
+  const b = botao('Avançar')
+  fireEvent.click(b)
+  fireEvent.click(b)
+  expect(chamadas.avancar).toBe(1)
+})
+
+it('Parar interrompe no fim do dia, e o Início mostra esse dia', async () => {
+  await carreiras.guardar(1, nova())
+  passoAPasso = true
+  abrirJogo()
+  await abrirCarreira()
+  tocar('Avançar')
+  expect(await screen.findByRole('heading', { name: nomeDoDia(0) })).toBeTruthy()
+  await act(async () => liberar())
+  expect(await screen.findByRole('heading', { name: nomeDoDia(1) })).toBeTruthy()
+  tocar('Parar')
+  await act(async () => liberar())
+  await esperarBotao('Avançar')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(2))
+  await waitFor(async () => expect((await guardada()).carreira.dia).toBe(2))
+})
+
+it('reabrir no meio da minha série continua a série', async () => {
+  await carreiras.guardar(1, ateMinha(nova()))
+  abrirJogo({ modoPartida: 'jogada' })
+  await abrirCarreira()
+  tocar('Jogar')
+  lado()
+  expect(screen.getByRole('timer')).toBeTruthy()
+  await waitFor(async () => expect((await guardada()).serie?.fase).toBe('partida'))
+  cleanup()
+  carreiras = outraAba()
+  abrirJogo()
+  await abrirCarreira()
+  tocar('Continuar série')
+  expect(screen.getByRole('timer')).toBeTruthy()
+})
+
+it('Sair no meio da série volta ao Início da carreira, com a série guardada', async () => {
+  await carreiras.guardar(1, ateMinha(nova()))
+  abrirJogo()
+  await abrirCarreira()
+  tocar('Jogar')
+  tocar('Sair da série')
+  expect(await esperarBotao('Continuar série')).toBeTruthy()
+  await waitFor(async () => expect((await guardada()).serie?.fase).toBe('lados'))
+  // E dali até a entrada, sem perder nada.
+  tocar('Sair da carreira')
+  await abrirCarreira()
+  tocar('Continuar série')
+  expect(screen.getAllByRole('button').some((b) => /^Lado|Escolher/.test(b.textContent!))).toBe(true)
+})
+
+it('sair com a série decidida, antes de ver o resultado, não o perde', async () => {
+  const c = ateMinha(nova())
+  await carreiras.guardar(1, c)
+  await carreiras.guardarSerie(1, jogarAte(criarMinhaSerie(c, { ...RAPIDO, modoPartida: 'jogada' }), (d) => d.fase === 'fim'))
+  abrirJogo()
+  await abrirCarreira()
+  tocar('Ver resultado')
+  tocar('Ver a série')
+  tocar('Voltar à carreira')
+  expect(await esperarBotao('Avançar')).toBeTruthy()
+  await waitFor(async () => expect((await guardada()).serie).toBeNull())
+})
+
+describe('amistoso', () => {
+  it('não mexe na carreira, e a sua série fica guardada ao sair', async () => {
+    const c = nova()
+    await carreiras.guardar(1, c)
+    const guarda = memoria()
+    abrirJogo({ guarda })
+    fireEvent.click(await esperarBotao('Amistoso'))
+    tocar('Jogar')
+    tocar('Sair da série')
+    expect(await esperarBotao(/^Carreira de Zé/)).toBeTruthy()
+    expect(guarda.valor).not.toBeNull()
+    tocar('Amistoso')
+    expect(botao('Continuar série')).toBeTruthy()
+    tocar('Voltar')
+    expect(await esperarBotao('Amistoso')).toBeTruthy()
+    expect((await guardada()).carreira).toEqual(c)
+  })
+})
+
+describe('problemas ao guardar', () => {
+  it('sem espaço: avisa, oferece exportar o estado da tela e segue jogando', async () => {
+    await carreiras.guardar(1, nova())
+    abrirJogo()
+    await abrirCarreira()
+    const guardar = vi.spyOn(carreiras, 'guardar').mockResolvedValue('cheio')
+    tocar('Avançar')
+    await esperarBotao('Jogar')
+    expect(await screen.findByText(/Sem espaço no aparelho/)).toBeTruthy()
+    let arquivo: Blob | undefined
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (b: Blob) => { arquivo = b; return 'blob:x' }, revokeObjectURL: () => {} }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    tocar('Exportar')
+    await waitFor(() => expect(arquivo).toBeTruthy())
+    expect(JSON.parse(await arquivo!.text()).carreira.dia).toBeGreaterThan(0)
+    // Guardar só a série não apaga o aviso: a carreira continua sem ser guardada.
+    tocar('Jogar')
+    tocar('Sair da série')
+    expect(await screen.findByText(/Sem espaço no aparelho/)).toBeTruthy()
+    // Com espaço de novo, a próxima ação guarda tudo.
+    guardar.mockRestore()
+    tocar('Continuar série')
+    lado()
+    await waitFor(async () => expect((await guardada()).carreira.temporada.competicoes['l2-1']!.estatisticas.jogadores['t16-topo']).toBeTruthy())
+  })
+
+  it('aberta em outra aba: avisa e só deixa sair', async () => {
+    await carreiras.guardar(1, nova())
+    abrirJogo()
+    await abrirCarreira()
+    const b = outraAba()
+    await b.abrir(1)
+    const deLa = ateMinha(nova())
+    await b.guardar(1, deLa)
+    tocar('Avançar')
+    expect(await screen.findByRole('dialog', { name: 'Carreira aberta em outro lugar' })).toBeTruthy()
+    tocar('Voltar à entrada')
+    expect(await esperarBotao(/^Carreira de Zé/)).toBeTruthy()
+    expect((await guardada()).carreira).toEqual(deLa)
+  })
+
+  it('aparelho que não guarda nada: explica, e o amistoso funciona', async () => {
+    vi.spyOn(carreiras, 'listar').mockRejectedValue(new Error('bloqueado'))
+    abrirJogo()
+    expect(await screen.findByText(/não deixa o jogo guardar/)).toBeTruthy()
+    tocar('Amistoso')
+    expect(botao('Jogar')).toBeTruthy()
+  })
+})
+
+describe('vagas', () => {
+  it('apagar pede confirmação', async () => {
+    await carreiras.guardar(1, nova())
+    abrirJogo()
+    fireEvent.click(await esperarBotao('Opções da carreira de Zé'))
+    tocar('Apagar')
+    tocar('Cancelar')
+    expect(await outraAba().listar()).toHaveLength(1)
+    tocar('Apagar')
+    tocar('Apagar para sempre')
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /^Nova carreira/ })).toHaveLength(3))
+    expect(await outraAba().listar()).toHaveLength(0)
+  })
+
+  it('importar em vaga vazia entra direto; por cima de uma carreira, pede confirmação', async () => {
+    await carreiras.guardar(1, nova())
+    const { container } = abrirJogo()
+    await esperarBotao(/^Carreira de Zé/)
+    const arquivo = await carreiras.exportar(1)
+    const escolher = () => fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [arquivo] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Importar na vaga 2' }))
+    escolher()
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /^Carreira de Zé/ })).toHaveLength(2))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Opções da carreira de Zé' })[0]!)
+    const importar = vi.spyOn(carreiras, 'importar')
+    tocar('Importar')
+    escolher()
+    expect(await screen.findByText(/será substituída/)).toBeTruthy()
+    expect(importar).not.toHaveBeenCalled()
+    tocar('Substituir')
+    await waitFor(() => expect(importar).toHaveBeenCalledTimes(1))
+  })
+
+  it('arquivo errado e carreira que não abre explicam o motivo', async () => {
+    await carreiras.guardar(1, nova())
+    const { container } = abrirJogo()
+    fireEvent.click(await esperarBotao('Importar na vaga 2'))
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new Blob(['x'])] } })
+    expect(await screen.findByText(/não é uma carreira/)).toBeTruthy()
+    tocar('Fechar')
+    vi.spyOn(carreiras, 'abrir').mockResolvedValue({ ok: false, motivo: 'De uma versão mais nova.' })
+    tocar(/^Carreira de Zé/)
+    expect(await screen.findByText('De uma versão mais nova.')).toBeTruthy()
+  })
+})
+
+it('ao fim de uma fase, conta como o meu time terminou', async () => {
+  let c = nova()
+  // Joga até a véspera do fim da fase regular.
+  for (;;) {
+    const r = avancarDia(c, jogar)
+    if (r.parada?.tipo === 'faseEncerrada') break
+    c = r.carreira
+    if (r.parada?.tipo === 'minhaSerie') c = registrarMinhaSerie(c, jogarAte(criarMinhaSerie(c, RAPIDO), (d) => d.fase === 'fim'))
+  }
+  await carreiras.guardar(1, c)
+  abrirJogo()
+  await abrirCarreira()
+  tocar('Avançar')
+  const folha = await screen.findByRole('dialog', { name: 'Fase encerrada' })
+  expect(folha.textContent).toMatch(/Liga Dois etapa 1.*Fase regular.*Time t16 terminou em \dº/)
+  tocar('Continuar')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('fim do ano mostra os campeões e a minha campanha, e começa o próximo', async () => {
+  let c = nova()
+  while (c.dia < diasDoAno(mundo)) {
+    const r = avancarDia(c, jogar)
+    c = r.carreira
+    if (r.parada?.tipo === 'minhaSerie') c = registrarMinhaSerie(c, jogarAte(criarMinhaSerie(c, RAPIDO), (d) => d.fase === 'fim'))
+  }
+  await carreiras.guardar(1, c)
+  abrirJogo()
+  fireEvent.click(await esperarBotao(/^Carreira de Zé/))
+  expect(await screen.findByRole('heading', { name: 'Fim da temporada 1' })).toBeTruthy()
+  const texto = document.body.textContent!
+  for (const x of mundo.competicoes) {
+    const campeao = mundo.times.find((t) => t.id === c.temporada.competicoes[x.id]!.classificacao![0])!
+    expect(texto).toContain(campeao.nome)
+  }
+  expect(screen.getByRole('list', { name: 'Sua campanha' }).textContent).toMatch(/Liga Dois etapa 1\s*\dº/)
+  tocar('Começar a temporada 2')
+  expect(await esperarBotao('Avançar')).toBeTruthy()
+  await waitFor(async () => expect((await guardada()).carreira).toMatchObject({ dia: 0, temporada: { numero: 2 } }))
+})
