@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
+import { regrasDaLiga } from '../../src/motor/regras'
 import { packValido, trocarCelula } from './packTeste'
 
 const semLinha = (p: ArquivosPack, arquivo: string, linha: number): ArquivosPack => ({
@@ -22,6 +23,7 @@ describe('lerPack', () => {
     expect(mundo!.campeoes).toHaveLength(80)
     expect(mundo!.campeoes[0]!.traco).toBe('bolaDeNeve')
     expect(mundo!.regras.fearless).toBe(true)
+    expect(mundo!.regras.melhorDe).toBe(3)
     expect(mundo!.regras.draft).toHaveLength(20)
     expect(mundo!.regras.draft[6]).toEqual({ tipo: 'pick', vez: 1 })
   })
@@ -128,6 +130,34 @@ describe('lerPack', () => {
 
   it('erro: sequência de draft sem 5 escolhas por time', () => {
     esperaErro(trocarCelula(packValido(), 'regras.csv', 3, 'valor', 'B1 P1 P2'), { arquivo: 'regras.csv', linha: 3 })
+  })
+
+  const comLigas = (linhas: string) => {
+    const p = packValido()
+    const [, ...gerais] = p['regras.csv']!.trimEnd().split('\n')
+    return { ...p, 'regras.csv': `liga,chave,valor\n${gerais.map((l) => `,${l}`).join('\n')}\n${linhas}\n` }
+  }
+
+  it('uma liga pode ter as próprias regras; o que ela não diz segue a regra geral', () => {
+    const { mundo, problemas } = lerPack(comLigas('l1,melhor_de,5\nl1,fearless,nao'))
+    expect(problemas).toEqual([])
+    expect(mundo!.regrasDasLigas).toEqual({ l1: { melhorDe: 5, fearless: false } })
+    expect(regrasDaLiga(mundo!, 'l1')).toEqual({ melhorDe: 5, fearless: false, draft: mundo!.regras.draft })
+    expect(regrasDaLiga(mundo!, 'outra')).toEqual(mundo!.regras)
+  })
+
+  it.each([
+    ['liga que não existe', 'l9,melhor_de,5', 'liga'],
+    ['formato que não existe', 'l1,melhor_de,4', 'valor'],
+    ['regra repetida na mesma liga', 'l1,melhor_de,3\nl1,melhor_de,5', 'chave'],
+    ['regra geral repetida', ',melhor_de,5', 'chave'],
+  ])('erro nas regras: %s', (_, linhas, coluna) => {
+    esperaErro(comLigas(linhas), { arquivo: 'regras.csv', coluna })
+  })
+
+  it('a regra geral precisa estar completa mesmo que uma liga tenha a sua', () => {
+    const p = comLigas('l1,melhor_de,5')
+    esperaErro({ ...p, 'regras.csv': p['regras.csv'].replace(',melhor_de,3\n', '') }, { arquivo: 'regras.csv', mensagem: expect.stringContaining('melhor_de') })
   })
 
   it('aviso: coluna desconhecida não impede a leitura', () => {

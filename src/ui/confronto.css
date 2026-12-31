@@ -1,5 +1,5 @@
 .confronto { max-width: 1160px; margin: auto; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
-.placar { display: grid; grid-template-columns: 1fr 1fr; background: linear-gradient(100deg, var(--azul) 50%, var(--vermelho) 50.1%); }
+.placar { display: grid; grid-template-columns: 1fr 1fr; background: linear-gradient(100deg, var(--azul), #12325c 49.8%, #4d1a2c 50.2%, var(--vermelho)); }
 .lado { padding: 14px 18px; min-width: 0; }
 .lado.vermelho { text-align: right; }
 .lado h2 { font-size: 32px; font-weight: 800; }

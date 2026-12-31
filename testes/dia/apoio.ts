@@ -1,11 +1,14 @@
 import { politicaIA } from '../../src/motor/decisoesIA'
 import { opcoesValidas } from '../../src/motor/draft'
 import { agir, contextoDraft, criarDia, meuLado, type Acao, type Dia, type Preparo } from '../../src/dia/dia'
+import type { Mundo } from '../../src/tipos'
 import { criarMundoTeste } from '../fabricas'
 
 export const mundo = criarMundoTeste()
+/** O mundo de teste com outro formato de série. */
+export const mundoMD = (melhorDe: 1 | 3 | 5): Mundo => ({ ...mundo, regras: { ...mundo.regras, melhorDe } })
 export const preparo = (extra: Partial<Preparo> = {}): Preparo => ({
-  semente: 'dia', meuTime: 't1', rival: 't2', melhorDe: 5, modoDraft: 'jogado', modoPartida: 'jogada', estilo: 'medio', relogio: false, ...extra,
+  semente: 'dia', meuTime: 't1', rival: 't2', modoDraft: 'jogado', modoPartida: 'jogada', estilo: 'medio', relogio: false, ...extra,
 })
 
 /** Uma ação possível no estado atual, sempre a mesma. */
@@ -33,6 +36,7 @@ export function jogarAte(d: Dia, parar: (d: Dia) => boolean, cada?: (d: Dia) => 
   }
   return d
 }
-export const novo = (extra: Partial<Preparo> = {}) => criarDia(mundo, preparo(extra))
-export const naPartida = (extra: Partial<Preparo> = {}) => jogarAte(novo({ modoDraft: 'simulado', ...extra }), (d) => d.fase === 'partida')
+type Extra = Partial<Preparo> & { melhorDe?: 1 | 3 | 5 }
+export const novo = ({ melhorDe = 5, ...extra }: Extra = {}) => criarDia(mundoMD(melhorDe), preparo(extra))
+export const naPartida = (extra: Extra = {}) => jogarAte(novo({ modoDraft: 'simulado', ...extra }), (d) => d.fase === 'partida')
 export const ia = politicaIA

@@ -1,13 +1,17 @@
-.resultado > header { padding: 12px 18px; }
+.barra-serie { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 10px 6px 20px; font: italic 800 24px/1 var(--titulo); }
+.barra-serie .principal { min-height: 46px; }
+.resultado > header { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; margin: 4px 14px 0; padding: 12px 20px; border-radius: 26px; box-shadow: inset 0 1px #ffffff40; }
+.resultado > header .escudo { grid-row: span 2; width: 62px; }
 .resultado > header.azul { background: var(--azul); } .resultado > header.vermelho { background: var(--vermelho); }
-.resultado h1 { font-size: 28px; font-weight: 800; }
+.resultado h1 { font-size: 34px; align-self: end; } .resultado > header p { align-self: start; }
 .resultado h3 { font-size: 20px; margin-bottom: 6px; }
-.colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 22px; padding: 16px 18px 40px; }
+.colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 22px; padding: 16px 14px 40px; }
+.colunas > div { min-width: 0; background: #0c2230e6; border-radius: 26px; padding: 16px 18px; align-self: start; }
 .fatores { padding: 0; list-style: none; }
-.fatores li, .eventos li { border-left: 5px solid; padding: 5px 10px; background: var(--claro); margin-bottom: 4px; }
+.fatores li, .eventos li { border-left: 5px solid; padding: 5px 12px; background: var(--claro); border-radius: 6px 16px 16px 6px; margin-bottom: 4px; }
 li.azul { border-color: var(--azul); } li.vermelho { border-color: var(--vermelho); }
 
-.grafico { margin: 16px 0; background: var(--escuro); padding: 10px 12px; }
+.grafico { margin: 16px 0; background: var(--fundo); border-radius: 18px; padding: 10px 14px; }
 .grafico figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
 .grafico svg { display: block; width: 100%; touch-action: pan-y; }
 .grafico text { fill: var(--suave); font-size: 13px; }
@@ -25,7 +29,7 @@ tbody tr { background: var(--claro); border-bottom: 2px solid var(--fundo); }
 tbody td:first-child { border-left: 5px solid; }
 tr.azul td:first-child { border-color: var(--azul); } tr.vermelho td:first-child { border-color: var(--vermelho); }
 td small { color: var(--suave); font-size: 13px; }
-.bans { margin-top: 8px; color: var(--suave); font-size: 14px; }
+.resultado .bans { margin-top: 8px; color: var(--suave); font-size: 14px; }
 
 .eventos { list-style: none; padding: 0; max-height: 680px; overflow-y: auto; }
 .eventos li { display: flex; align-items: baseline; }

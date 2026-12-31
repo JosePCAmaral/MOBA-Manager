@@ -6,6 +6,7 @@ import { escolherIA } from '../motor/draftIA'
 import { escalarTitulares } from '../motor/escalar'
 import { gerarOpinioes, type Opiniao } from '../motor/opinioes'
 import { avancar, criarPartida, decidir, type EstadoPartida } from '../motor/partida'
+import { regrasDaLiga } from '../motor/regras'
 import { criarRng, sortear } from '../motor/rng'
 import {
   bloqueados, criarSerie, definirLados, escalacoesDoJogo, escolhaIA, jogoDecisivo, ladoDaEquipe, quemEscolhe, registrarJogo,
@@ -20,7 +21,6 @@ export interface Preparo {
   semente: string
   meuTime: string
   rival: string
-  melhorDe: 1 | 3 | 5
   modoDraft: ModoDraft
   modoPartida: ModoPartida
   estilo: Estilo
@@ -60,12 +60,15 @@ export interface Dia {
 
 export function criarDia(mundo: Mundo, preparo: Preparo): Dia {
   if (preparo.meuTime === preparo.rival) throw new Error('Escolha dois times diferentes.')
-  if (![1, 3, 5].includes(preparo.melhorDe)) throw new Error('O formato da série não existe.')
+  const meuTime = mundo.times.find((t) => t.id === preparo.meuTime)
+  if (!meuTime) throw new Error(`O time "${preparo.meuTime}" não existe.`)
+  // Na carreira, as regras virão da competição. No amistoso, valem as da liga do meu time.
+  const regras = regrasDaLiga(mundo, meuTime.ligaId)
   const serie = criarSerie({
     semente: preparo.semente,
-    mundo,
+    mundo: { ...mundo, regras },
     escalacoes: { a: escalarTitulares(mundo, preparo.meuTime), b: escalarTitulares(mundo, preparo.rival) },
-    melhorDe: preparo.melhorDe,
+    melhorDe: regras.melhorDe,
     patch: {},
     decisivo: false,
     escolheNoPrimeiro: sortear(criarRng(`${preparo.semente}:sorteio`)) < 0.5 ? 'a' : 'b',

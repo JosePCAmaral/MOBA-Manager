@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { retomar, salvar, type Guarda } from '../../src/dia/save'
-import { jogarAte, mundo, novo } from './apoio'
+import { jogarAte, mundo, mundoMD, novo } from './apoio'
 
 function memoria(inicial: string | null = null): Guarda & { valor: string | null } {
   return {
@@ -18,7 +18,7 @@ describe('retomar a série', () => {
     jogarAte(novo({ melhorDe: 3 }), (d) => d.fase === 'fim', (d) => {
       if (d.fase === 'fim') return
       expect(salvar(g, d)).toBe(true)
-      const { dia, aviso } = retomar(g, mundo)
+      const { dia, aviso } = retomar(g, mundoMD(3))
       expect(aviso).toBeNull()
       expect(dia).toEqual(d)
     })
@@ -36,7 +36,6 @@ describe('retomar a série', () => {
       '{"vers', 'null', '[]', '{}',
       JSON.stringify({ ...bom, versao: 999 }),
       JSON.stringify({ ...bom, preparo: { ...bom.preparo, rival: 'sumiu' } }),
-      JSON.stringify({ ...bom, preparo: { ...bom.preparo, melhorDe: 2 } }),
       JSON.stringify({ ...bom, acoes: [...bom.acoes, { tipo: 'campeao', id: 'sumiu' }] }),
       JSON.stringify({ ...bom, acoes: [{ tipo: 'inventada' }] }),
       JSON.stringify({ ...bom, acoes: 5 }),

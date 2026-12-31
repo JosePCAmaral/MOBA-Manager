@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOBA Manager: três versões de visual</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,700;1,800&family=Barlow:wght@500;600&family=Grenze:wght@600;800&family=Alegreya+Sans:wght@500;700&family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#20262c;color:#e8edf0;font:500 16px/1.5 Barlow,sans-serif;padding:34px 20px 80px}
+body>main{width:864px;max-width:100%;margin:auto}
+main>h1{font:800 38px/1.1 "Barlow Condensed"}
+main>p{max-width:68ch;margin:8px 0 4px;color:#c3cdd3}
+main>h2{font:800 30px/1.1 "Barlow Condensed";margin:44px 0 2px;color:#fff}
+main>h3{font:600 19px "Barlow Condensed";margin:18px 0 7px;color:#c3cdd3}
+.wrap{overflow-x:auto}
+.f{position:relative;width:844px;height:390px;overflow:hidden;border-radius:26px;box-shadow:0 0 0 8px #0a0d10,0 24px 50px #0008;margin:8px;user-select:none}
+.f svg{display:block}.abs{position:absolute}
+.f button{border:0;cursor:pointer;color:inherit;font:inherit;background:none;padding:0}
+
+/* ---------- A. Palco ---------- */
+.a{font:600 14px/1.2 Barlow;color:#f2f7fa;background:#07131c}
+.a .t{font-family:"Barlow Condensed";font-style:italic;font-weight:800}
+.a .cena{position:absolute;inset:0}
+.a .nome{position:absolute;top:18px;display:flex;align-items:center;gap:12px}
+.a .nome .t{font-size:38px;line-height:.9;text-shadow:0 3px 14px #000a}.a .nome small{font-size:14px;color:#cfe0ea}
+.a .pl{position:absolute;text-align:center}
+.a .pl .et{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;background:#07131cdd;border-radius:20px;padding:2px 11px 2px 3px;display:flex;align-items:center;gap:6px;font-size:14px}
+.a .pl .et b{font:800 italic 17px/1 "Barlow Condensed";border-radius:20px;padding:3px 8px;color:#fff}
+.a .doca{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#0c2230e6;border-radius:40px;padding:6px 6px 6px 10px;box-shadow:0 10px 30px #000a,inset 0 1px #ffffff26;white-space:nowrap}
+.a .doca span{padding:7px 13px;border-radius:30px;line-height:1.05;text-align:center}.a .doca small{display:block;font-size:13px;color:#9fb9c8}
+.a .ouro{background:linear-gradient(#ffe07a,#ffb91f 60%,#ef9a0b)!important;color:#2a1a00!important;border-radius:30px;font:800 italic 25px/1 "Barlow Condensed"!important;padding:13px 34px 14px!important;box-shadow:0 0 28px #ffb91f77,inset 0 2px #fff9}
+.a .faixa{position:absolute;width:190px;height:70px}
+.a .faixa .fx{position:absolute;inset:0}
+.a .faixa .tx{position:absolute;bottom:9px;line-height:1.05}.a .faixa .tx .t{font-size:21px;display:block}.a .faixa .tx small{font-size:13px;color:#d6e4ec}
+.a .hexs{position:absolute;left:0;right:0}
+.a .hx{position:absolute;width:74px;height:82px}
+.a .hx i{position:absolute;left:-8px;right:-8px;bottom:-1px;text-align:center;font:600 14px/1 "Barlow Condensed";font-style:normal;text-shadow:0 1px 3px #000,0 0 6px #000}
+.a .falas{position:absolute;display:flex;align-items:center;gap:8px;background:#0c2230f0;border-radius:26px 26px 26px 6px;padding:4px 14px 4px 4px;font-size:13px;line-height:1.2;max-width:222px}
+.a .falas svg{border-radius:50%;flex:none}
+
+/* ---------- B. Mapa de guerra ---------- */
+.b{font:500 15px/1.2 "Alegreya Sans";color:#f6ecd4;background:#17241f}
+.b .t{font-family:Grenze;font-weight:800;line-height:.95}
+.b .placa{position:absolute;color:#2d2011;text-align:center}
+.b .ped{position:absolute;transform:translate(-50%,-50%);text-align:center}
+.b .ped b{position:absolute;right:-7px;top:-5px;font:800 18px/26px Grenze;width:28px;height:28px;border-radius:50%;background:#f3e4bd;color:#2d2011;box-shadow:0 2px 4px #0008}
+.b .ped span{position:absolute;left:50%;top:100%;transform:translate(-50%,-5px);background:#241a10e8;border-radius:9px;padding:1px 9px 2px;font:700 14px/1.15 "Alegreya Sans";white-space:nowrap}
+.b .run{position:absolute;text-align:center;width:78px}.b .run span{font:700 14px/1 "Alegreya Sans";display:block;margin-top:1px;text-shadow:0 1px 3px #000}
+
+/* ---------- C. Coleção ---------- */
+.c{font:700 14px/1.2 Nunito;color:#fff;background:#3b2a78}
+.c .t{font-family:"Lilita One";font-weight:400;line-height:.95;text-shadow:0 3px 0 #1c1140}
+.c .carta{position:absolute;transform-origin:50% 120%}
+.c .btn{position:absolute;font:400 25px/1 "Lilita One";color:#40210a;background:linear-gradient(#ffe45c 48%,#ffc21a 50%);border:4px solid #1c1140!important;border-radius:20px;box-shadow:0 6px 0 #1c1140;padding:12px 30px!important}
+.c .chip{background:#1c1140;border-radius:16px;padding:8px 14px;font-weight:800;line-height:1.1}
+.c .chip small{display:block;font-size:13px;color:#c6b8ff}
+.c .balao{position:absolute;background:#fff;color:#241552;border:3px solid #1c1140;border-radius:18px;padding:7px 12px;font-size:13px;line-height:1.2;font-weight:800}
+</style></head><body><main>
+<h1>Três versões de visual</h1>
+<p>As mesmas duas telas em cada versão, no tamanho do celular. Campeões, jogadores e escudos são desenhados pelo próprio jogo, e um data pack ainda pode trocar tudo por imagens.</p>
+<h2>A. Palco</h2><p>A final em um ginásio: luzes, plateia e os dois times frente a frente. Escolher um campeão acende o lugar dele no palco.</p>
+<h3>Preparo</h3><div class="wrap"><div class="f a" id="a1"></div></div>
+<h3>Draft</h3><div class="wrap"><div class="f a" id="a2"></div></div>
+<h2>B. Mapa de guerra</h2><p>Tudo acontece sobre o mapa. Os jogadores são peças nas suas rotas, e os campeões, medalhões de pedra que você coloca no tabuleiro.</p>
+<h3>Preparo</h3><div class="wrap"><div class="f b" id="b1"></div></div>
+<h3>Draft</h3><div class="wrap"><div class="f b" id="b2"></div></div>
+<h2>C. Coleção</h2><p>Um jogo de cartas animado. O elenco é a sua mão, e escolher um campeão é jogar a carta na mesa.</p>
+<h3>Preparo</h3><div class="wrap"><div class="f c" id="c1"></div></div>
+<h3>Draft</h3><div class="wrap"><div class="f c" id="c2"></div></div>
+</main>
+<script>
+let uid=0;
+const rnd=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6d2b79f5|0;let t=Math.imul(h^h>>>15,h|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+const COR={lutador:['#f0683c','#7c1f1c','#ffd08a'],tanque:['#6c8cf0','#232f7a','#cfe0ff'],assassino:['#b95cf0','#41176e','#ff8be0'],mago:['#27c3d6','#0b4a6b','#c4fff2'],atirador:['#f3b52e','#7a4208','#fff0a8'],suporte:['#43cf8d','#0c5946','#eaffc4']};
+/* Busto de campeão: arma da classe atrás, ombreiras, cabeça e adorno conforme o nome. */
+function campeao(nome,classe,adorno){
+  const r=rnd(nome),id='k'+uid++,[c,e,l]=COR[classe],pele=['#e9b48c','#b87850','#7d4a34','#a9c7d8','#8fb894','#cbb3e6'][r()*6|0];
+  const arma={lutador:`<g transform="rotate(-32 50 60)"><rect x="47" y="-8" width="6" height="110" rx="3" fill="#4a2c1d"/><path d="M53 0q26 4 24 30-12-10-24-8Z M47 0q-20 4-20 24 10-7 20-6Z" fill="#dfe8ee"/><path d="M53 3q18 4 21 20" stroke="#fff" stroke-width="2" fill="none"/></g>`,
+   tanque:`<path d="M8 30Q30 26 50 14q20 12 42 16 2 44-42 70Q6 74 8 30Z" fill="${e}" stroke="${l}" stroke-width="3"/>`,
+   assassino:`<g fill="#dfe6f2"><path d="M12 4 40 66l-6 5Z"/><path d="M88 4 60 66l6 5Z"/></g>`,
+   mago:`<g fill="none" stroke="${l}"><circle cx="50" cy="42" r="36" stroke-width="2.5"/><circle cx="50" cy="42" r="30" stroke-width="1.2" stroke-dasharray="3 6"/></g><g fill="${l}"><circle cx="14" cy="42" r="5"/><circle cx="86" cy="42" r="5"/><circle cx="50" cy="6" r="5"/></g>`,
+   atirador:`<path d="M22 4Q-6 50 26 98" fill="none" stroke="#6b3a14" stroke-width="7"/><path d="M22 4 26 98" stroke="#fff" stroke-width="1.2"/><path d="M4 52h84m0 0-10-6m10 6-10 6" stroke="${l}" stroke-width="3" fill="none"/>`,
+   suporte:`<g fill="${l}" opacity=".9"><path d="M46 60Q6 56 3 14q18 14 30 16Q38 40 46 60Z"/><path d="M54 60q40-4 43-46-18 14-30 16-5 10-13 30Z"/></g>`}[classe];
+  const cab=['#2b1d1a','#f2e9d8','#c23b3b','#3c4ad0','#f0c24a','#17323c'][r()*6|0];
+  const k=adorno??(r()*7|0);
+  const topo=[
+   `<path d="M50 8Q20 12 26 50q2 14 9 19-2-22 5-33 10-7 20 0 7 11 5 33 7-5 9-19Q80 12 50 8Z" fill="${e}"/><path d="M50 8Q24 12 27 46" stroke="${l}" stroke-width="2" fill="none"/>`,
+   `<path d="M30 40Q28 16 50 16t20 24l-6-6-14 4-14-4Z" fill="#c9d3dc"/><path d="M31 32Q14 26 14 6q8 13 23 14ZM69 32Q86 26 86 6q-8 13-23 14Z" fill="${l}"/><path d="M50 16v24" stroke="#8796a3" stroke-width="3"/>`,
+   `<path d="M32 30Q24 60 30 74q-14-8-9-34Q26 14 50 14t29 26q5 26-9 34 6-14-2-44-18-12-36 0Z" fill="${cab}"/><path d="M33 27l5-13 7 9 5-12 5 12 7-9 5 13Z" fill="#ffd34d"/>`,
+   `<path d="M31 40Q24 12 50 13q28 1 19 28-5-12-13-13-14 4-25 12Z" fill="${cab}"/><path d="M44 14 58 0l2 14 14-6-7 16Z" fill="${cab}"/>`,
+   `<path d="M32 28 22 6l18 11ZM68 28 78 6 60 17Z" fill="${cab}"/><path d="M31 44Q26 16 50 16t19 28q-6-14-19-14T31 44Z" fill="${cab}"/><path d="M24 11l12 8M76 11l-12 8" stroke="${l}" stroke-width="2"/>`,
+   `<path d="M30 42Q30 14 50 14t20 28v18l-8 8V46l-12-5-12 5v22l-8-8Z" fill="#8fa0ad"/><path d="M50 14V-2q16 8 12 20Z" fill="${c}"/><path d="M32 40Q32 18 48 16" stroke="#fff" stroke-width="2" fill="none"/>`,
+   `<path d="M30 38Q26 8 50 8t20 30q-9-9-20-9t-20 9Z" fill="${cab}"/><path d="M31 48q3 26 19 34 16-8 19-34-6 12-19 12T31 48Z" fill="${cab}"/>`][k];
+  const olho=['#fff','#ffe14d',l,'#8ff'][r()*4|0];
+  return `<radialGradient id="${id}" cx=".5" cy=".32" r=".8"><stop stop-color="${c}"/><stop offset="1" stop-color="${e}"/></radialGradient>
+  <rect x="-20" y="-20" width="140" height="150" fill="url(#${id})"/><g opacity=".22" fill="#fff"><path d="M50 40-20-10V20ZM50 40 120-10V25ZM50 40 10-20H40ZM50 40 95-20H62Z"/></g>${arma}
+  <path d="M8 130Q6 84 34 74l16 8 16-8q28 10 26 56Z" fill="${e}"/><path d="M36 74l14 18 14-18v56H36Z" fill="${c}"/>
+  <path d="M41 58h18v18l-9 8-9-8Z" fill="${pele}"/><path d="M41 63q9 9 18 0v7q-9 8-18 0Z" fill="#0003"/>
+  <path d="M34 38q0 24 16 31 16-7 16-31-2-14-16-14T34 38Z" fill="${pele}"/><path d="M50 24q14 0 16 14 0 24-16 31Z" fill="#0002"/>
+  <path d="M38 43l9 3-8 2ZM62 43l-9 3 8 2Z" fill="${olho}"/><path d="M37 40l10 3M63 40l-10 3" stroke="#20131a" stroke-width="2.2" stroke-linecap="round"/><path d="M45 59q5 ${r()*4-1|0} 10 0" stroke="#40201c" stroke-width="1.8" fill="none" stroke-linecap="round"/>${topo}
+  <path d="M4 96Q2 70 24 70q18 2 18 20-20-2-38 6Z" fill="${c}"/><path d="M96 96q2-26-20-26-18 2-18 20 20-2 38 6Z" fill="${c}"/><path d="M6 90Q6 73 24 72M94 90Q94 73 76 72" stroke="${l}" stroke-width="2.4" fill="none"/><circle cx="50" cy="92" r="4.5" fill="${l}"/>`}
+/* Jogador: uniforme do time e headset. */
+function jogador(nome,c1,c2){const r=rnd(nome+'z'),p=['#f0c09a','#d79a6c','#a8693f','#6f4228'][r()*4|0],h=['#1d1614','#3d2416','#6b4220','#c79a4b','#15181f'][r()*5|0],
+ corte=['M27 42Q22 10 50 10t23 32q-5-15-12-17-14 5-24 1-7 5-10 16Z','M27 44Q18 16 40 11 72 4 74 42q-7-14-20-18-16-2-27 20Z','M29 40q-1-26 21-26t21 26q-3-12-8-14H37q-5 2-8 14Z','M26 50Q18 8 50 9t24 41l-5-20-14-8-22 6Z'][r()*4|0];
+ return `<path d="M4 130Q4 82 36 76l14 9 14-9q32 6 32 54Z" fill="${c1}"/><path d="M4 130Q4 82 30 77l10 53ZM96 130Q96 82 70 77l-10 53Z" fill="${c2}" opacity=".9"/><path d="M36 76l14 15 14-15 4 5-18 20-18-20Z" fill="${c2}"/><path d="M41 58h18v18l-9 9-9-9Z" fill="${p}"/><path d="M41 64q9 9 18 0v7q-9 8-18 0Z" fill="#0003"/>
+ <ellipse cx="50" cy="44" rx="20" ry="25" fill="${p}"/><path d="M50 19q20 0 20 25T50 69Z" fill="#0001"/><path d="${corte}" fill="${h}"/>
+ <path d="M37 40q4-3 9 0M54 40q5-3 9 0" stroke="${h}" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="46" rx="2.6" ry="3.2" fill="#1a1410"/><ellipse cx="58" cy="46" rx="2.6" ry="3.2" fill="#1a1410"/><circle cx="43" cy="45" r=".9" fill="#fff"/><circle cx="59" cy="45" r=".9" fill="#fff"/><path d="M43 58q7 ${3+r()*4|0} 14 0" stroke="#5a2a20" stroke-width="2" fill="none" stroke-linecap="round"/>${r()<.35?`<path d="M31 50q2 22 19 23 17-1 19-23-4 13-19 13T31 50Z" fill="${h}" opacity=".85"/>`:''}
+ <path d="M27 44Q24 8 50 8t23 36" fill="none" stroke="#10161b" stroke-width="5"/><rect x="21" y="38" width="10" height="17" rx="5" fill="#10161b"/><rect x="69" y="38" width="10" height="17" rx="5" fill="#10161b"/><rect x="23" y="41" width="3" height="11" rx="1.5" fill="${c2=='#ffffff'?'#ffc93c':c2}"/><path d="M27 55q3 12 14 11" stroke="#10161b" stroke-width="2.4" fill="none"/>`}
+/* Escudos com símbolo próprio. */
+const garra=c=>`<path d="M30 34 44 44q6-3 12 0l14-10-1 22q0 18-19 28-19-10-19-28Z" fill="${c}"/>`;
+function escudo(t,w){const id='e'+uid++;const pan=t=='pan',[a,b,s]=pan?['#191c22','#ffffff','PAN']:['#8a2be2','#ffffff','EST'];
+ return `<svg width="${w}" viewBox="0 0 100 112"><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${pan?'#474f5c':'#b76bff'}"/><stop offset="1" stop-color="${a}"/></linearGradient><path d="${pan?'M50 2 94 16q4 60-44 94Q2 76 6 16Z':'M50 2 88 10l8 44-46 56L4 54l8-44Z'}" fill="url(#${id})" stroke="${b}" stroke-width="5" stroke-linejoin="round"/>
+ ${pan?`${garra('#fff')}<path d="M38 53l9 4-8 3ZM62 53l-9 4 8 3Z" fill="#e8a800"/><path d="M46 68h8l-4 5Z" fill="#191c22"/><path d="M44 78l2 5 4-3 4 3 2-5" stroke="#191c22" stroke-width="2" fill="none"/>`:`<path d="M50 20l9 20 21 2-16 14 5 21-19-11-19 11 5-21-16-14 21-2Z" fill="#ffe14d"/><path d="M50 20v46l-19 11 5-21-16-14 21-2Z" fill="#fff" opacity=".45"/>`}
+ <text x="50" y="${pan?99:94}" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="15" fill="${b}">${s}</text></svg>`}
+const svg=(miolo,w,h,vb='0 0 100 100',x='')=>`<svg width="${w}" height="${h}" viewBox="${vb}" ${x}>${miolo}</svg>`;
+function recorte(miolo,w,h,forma,borda,esp=4,x=''){const id='r'+uid++;return `<svg width="${w}" height="${h}" viewBox="0 0 100 ${100*h/w}" ${x}><clipPath id="${id}"><path d="${forma}"/></clipPath><g clip-path="url(#${id})">${miolo}</g><path d="${forma}" fill="none" stroke="${borda}" stroke-width="${esp}" stroke-linejoin="round"/></svg>`}
+const EU=[['Guigão','Topo',80],['Tatu Bola','Caçador',79],['Tutisz','Meio',80],['Ayrton','Atirador',79],['Jojoca','Suporte',80]];
+const ELES=[["Zecas", "Topo", 77], ["Dizâmis", "Caçador", 78], ["Mirelho", "Meio", 78], ["Jéscla", "Atirador", 76], ["Escambo", "Suporte", 74]];
+const POOL=[['Boreal','mago',2],['Azur','mago',1],['Nove Caudas','mago',4],['Cíndra','mago',0],['Vítor Sucata','mago',5],['Kunôa','assassino',0],['Zé Sombra','assassino',5],['Ventaneiro','lutador',3],['Ilusionista','assassino',2],['Autômata','mago',5],['Pedrita','mago',3],['Carteado','mago',6],['Raízer','mago',1],['Aviador','atirador',3],['Gárgula','tanque',1]];
+const NIVEL=['Main','Main','Confortável','Confortável','Treinado','Treinado','Treinado','Improvisado','Improvisado','Improvisado','Improvisado','Improvisado','Improvisado','Improvisado','Improvisado'];
+const J=(n,l)=>l?jogador(n,'#1d2129','#ffffff'):jogador(n,'#8a2be2','#ffe14d');
+const $=id=>document.getElementById(id);
+const HEX='M50 3 95 28V80L50 107 5 80V28Z';
+
+/* ===== A ===== */
+const plateia=(y,n,cor,op)=>{const r=rnd('p'+y);let s='';for(let i=0;i<n;i++){const x=i*844/n+r()*8,h=y+r()*8;s+=`<circle cx="${x}" cy="${h}" r="${7+r()*3}"/><path d="M${x-14} ${h+30}q2-20 14-20t14 20Z"/>${r()<.13?`<path d="M${x-9} ${h+14}L${x-13} ${h-20}" stroke="${cor}" stroke-width="5" stroke-linecap="round"/>`:''}`}return `<g fill="${cor}" opacity="${op}">${s}</g>`};
+const palco=(draft)=>`<svg class="cena" width="844" height="390" viewBox="0 0 844 390"><defs><radialGradient id="ga1" cx=".12" cy=".35" r=".75"><stop stop-color="#1b86ff"/><stop offset=".45" stop-color="#0d4b96"/><stop offset="1" stop-color="#07131c" stop-opacity="0"/></radialGradient><radialGradient id="ga2" cx=".88" cy=".35" r=".75"><stop stop-color="#ff3d50"/><stop offset=".45" stop-color="#96182a"/><stop offset="1" stop-color="#07131c" stop-opacity="0"/></radialGradient><linearGradient id="gl" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="gc"><stop stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient></defs>
+<rect width="844" height="390" fill="#07131c"/><rect width="844" height="390" fill="url(#ga1)"/><rect width="844" height="390" fill="url(#ga2)"/>
+<g fill="url(#gl)" opacity=".55"><path d="M120-10 40 330H210Z"/><path d="M250-10 230 340H390Z" opacity=".6"/><path d="M724-10 804 330H634Z"/><path d="M594-10 614 340H454Z" opacity=".6"/></g>
+<g fill="none" stroke="#0a1c28" stroke-width="7"><path d="M-10 12H854M-10 30H854"/>${Array.from({length:24},(_,i)=>`<path d="M${i*38-10} 12l19 18 19-18" stroke-width="4"/>`).join('')}</g>${(draft?[]:[372,472]).map(x=>`<ellipse cx="${x}" cy="32" rx="15" ry="7" fill="#fff"/>`).join('')}
+${plateia(draft?190:176,40,'#0a2233',.85)}${plateia(draft?205:194,32,'#081a27',1)}
+<ellipse cx="422" cy="420" rx="600" ry="185" fill="#0a1d2a"/><path d="M-178 420a600 185 0 0 1 1200 0" fill="none" stroke="#46d4ff" stroke-width="3" opacity=".8"/><ellipse cx="422" cy="430" rx="460" ry="135" fill="#0e2a3c"/><path d="M-38 430a460 135 0 0 1 920 0" fill="none" stroke="#ffc93c" stroke-width="2" opacity=".55"/>
+${draft?'':'<ellipse cx="422" cy="210" rx="150" ry="150" fill="url(#gc)"/>'}</svg>`;
+const taca=`<svg class="abs" style="left:377px;top:92px;filter:drop-shadow(0 8px 14px #000a)" width="90" viewBox="0 0 90 130"><linearGradient id="tc" x2="1"><stop stop-color="#fff3b8"/><stop offset=".45" stop-color="#ffc93c"/><stop offset="1" stop-color="#b56f00"/></linearGradient><path d="M20 26Q0 20 4 44t26 26M70 26q20-6 16 18T60 70" fill="none" stroke="url(#tc)" stroke-width="7"/><path d="M16 10h58q2 54-22 66l3 24h12l5 18H18l5-18h12l3-24Q14 64 16 10Z" fill="url(#tc)"/><ellipse cx="45" cy="11" rx="29" ry="6" fill="#8a5300"/><path d="M45 26l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#fff6cf"/></svg>`;
+{let h=palco();
+ h+=`<div class="nome" style="left:24px">${escudo('pan',58)}<div><div class="t">Panteras</div><small>Seu time, toque para trocar</small></div></div><div class="nome" style="right:24px;text-align:right"><div><div class="t">Estrelas Vivas</div><small>Rival, toque para trocar</small></div>${escudo('est',58)}</div>`+taca;
+ const pos=[[0,112,88],[62,128,98],[258,112,88],[196,128,98],[124,96,130]];
+ const ordem=[0,1,4,3,2];
+ const por=(l,lado)=>ordem.map((k,i)=>{const [x,y,w]=[[4,122,92],[72,126,100],[272,122,92],[202,126,100],[126,100,128]][i];const [n,,o]=l[k];const px=lado?14+x:844-14-x-w;return `<div class="pl" style="left:${px}px;top:${y}px;width:${w}px;height:${w*1.45}px">${svg(J(n,lado),w,w*1.3,'0 0 100 130','style="filter:drop-shadow(0 0 7px '+(lado?'#4db1ff':'#ff6a78')+')"')}</div>`}).join('')+l.map(([n,,o],k)=>{const cx=[50,122,190,252,318][k],y=[232,260,288,260,232][k];return `<div class="pl" style="z-index:3;left:${lado?14+cx:844-14-cx}px;top:${y}px;height:26px"><div class="et"><b style="background:${lado?'#1f7ae0':'#d93a45'}">${o}</b>${n}</div></div>`}).join('');
+ h+=por(EU,1)+por(ELES,0);
+ h+=`<div class="doca"><span><small>Série</small>MD3</span><span><small>Draft</small>Eu escolho</span><span><small>Partida</small>Eu decido</span><button class="ouro">Jogar</button></div>`;$('a1').innerHTML=h}
+{let h=palco(1);
+ const faixa=(i,lado,c,classe,ad,quem,estado)=>{const y=10+i*75,atual=estado=='agora';const forma=lado?'M0 0H166Q190 0 184 20L172 58Q168 70 152 70H0Z':'M190 0H24Q0 0 6 20L18 58Q22 70 38 70H190Z';const id='fa'+uid++;
+  const fundo=c?`<g transform="translate(${lado?0:76} -34) scale(1.14)">${campeao(c,classe,ad)}</g><rect width="190" height="70" fill="url(#${id}g)"/>`:`<rect width="190" height="70" fill="${atual?'#ffc93c':'#0c2636'}"/><g opacity="${atual?1:.55}" transform="translate(${lado?-2:104} 2) scale(.86)">${J(quem,lado)}</g>`;
+  return `<div class="faixa" style="${lado?'left:0':'right:0'};top:${y}px"><svg class="fx" width="190" height="70"><clipPath id="${id}"><path d="${forma}"/></clipPath><linearGradient id="${id}g" x1="${lado?0:1}" x2="${lado?1:0}"><stop offset=".3" stop-color="${lado?'#0b3f7d':'#7c1523'}" stop-opacity="0"/><stop offset=".68" stop-color="${lado?'#0b3f7d':'#7c1523'}"/></linearGradient><g clip-path="url(#${id})">${fundo}</g><path d="${forma}" fill="none" stroke="${atual?'#fff':lado?'#4aa3ff':'#ff6473'}" stroke-width="${atual?3:2}" opacity="${c||atual?1:.5}"/></svg><div class="tx" style="${lado?'left:84px':'right:84px;text-align:right'};${atual?'color:#2a1a00':''}"><span class="t">${c||(atual?'Sua vez':'')}</span><small style="${atual?'color:#2a1a00':''}">${quem}</small></div></div>`};
+ h+=faixa(0,1,'Sionis','tanque',1,'Guigão')+faixa(1,1,'Viago','lutador',6,'Tatu Bola')+faixa(2,1,null,'','', 'Tutisz','agora')+faixa(3,1,null,'','','Ayrton')+faixa(4,1,null,'','','Jojoca');
+ h+=faixa(0,0,'Atroz','lutador',1,ELES[0][0])+faixa(1,0,null,'','',ELES[1][0])+faixa(2,0,null,'','',ELES[2][0])+faixa(3,0,'Kaíza','atirador',3,ELES[3][0])+faixa(4,0,null,'','',ELES[4][0]);
+ const ban=(n,c,x)=>`<div class="abs" style="left:${x}px;top:12px">${recorte(`<g filter="grayscale(.75) brightness(.75)">${campeao(n,c)}</g><path d="M20 20 80 80" stroke="#ff4a5a" stroke-width="9"/>`,32,32,'M50 4a46 46 0 1 0 .1 0Z','#9fb9c8',5)}</div>`;
+ h+=[['Azur','mago'],['Santé','tanque'],['Ezra','atirador']].map((b,i)=>ban(...b,204+i*35)).join('')+[['Kunôa','assassino'],['Solara','tanque'],['Varo','atirador']].map((b,i)=>ban(...b,537+i*35)).join('');
+ h+=`<div class="abs t" style="left:310px;width:224px;top:10px;text-align:center;font-size:27px;line-height:1">Escolha 3 de 5</div><div class="abs" style="left:310px;width:224px;top:38px;text-align:center;font-size:13px;color:#cfe0ea">Meio, para Tutisz</div>`;
+ const col=5,dx=79,ox=228;POOL.slice(0,13).forEach(([n,c,a],i)=>{let l=i<5?0:i<9?1:2,q=i<5?i:i<9?i-5:i-9;const x=ox+q*dx+(l==1?dx/2:0)-(0),y=62+l*66;if(l==2)return;const sel=i==2;const m=['#ffd34d','#ffd34d','#cfe0ea','#cfe0ea','#c98a55'][i]||'#c98a55';
+  h+=`<div class="hx" style="left:${x-2}px;top:${y}px;${sel?'transform:scale(1.16);z-index:3;filter:drop-shadow(0 0 12px #ffc93c)':''}">${recorte(campeao(n,c,a)+'<rect x="-10" y="72" width="120" height="50" fill="#04101899"/>',74,82,HEX,sel?'#ffc93c':m,sel?7:4)}<i style="bottom:13px">${n}</i></div>`});
+ h+=`<div class="abs" style="left:204px;width:436px;top:224px;height:104px"><svg class="abs" width="436" height="104"><path d="M18 2H418Q436 2 430 20L412 86Q408 102 390 102H46Q28 102 24 86L6 20Q0 2 18 2Z" fill="#0a1f2de8" stroke="#ffc93c" stroke-width="2"/></svg><div class="abs" style="left:30px;top:-6px">${recorte(campeao('Nove Caudas','mago',4),98,105,'M14 0H86Q100 0 98 14L88 96Q86 107 74 107H26Q14 107 12 96L2 14Q0 0 14 0Z','#ffc93c',3)}</div><div class="abs" style="left:146px;top:11px"><div class="t" style="font-size:31px;line-height:1">Nove Caudas</div><div style="font-size:14px;color:#cfe0ea;margin-top:2px;white-space:nowrap">Mago, forte no meio</div></div>
+ <div class="abs" style="left:146px;top:64px;display:flex;gap:6px;font-size:13px">${['Explosão','Alcance'].map(t=>`<span style="background:#164258;border-radius:14px;padding:5px 11px">${t}</span>`).join('')}</div><button class="ouro abs" style="right:24px;top:29px;font-size:23px!important;padding:12px 22px!important">Escolher</button></div>`;
+ h+=`<div class="falas" style="left:206px;top:338px">${svg('<rect width="100" height="100" fill="#1f7ae0"/>'+J('Tutisz',1),40,40)}<span><b style="color:#ffc93c">Tutisz</b><br>Com Nove Caudas eu resolvo.</span></div><div class="falas" style="left:428px;top:338px">${svg('<rect width="100" height="100" fill="#164258"/>'+jogador('Analista','#2c4a5a','#ffc93c'),40,40)}<span><b style="color:#ffc93c">Analista</b><br>Falta dano mágico. Boreal resolve.</span></div>`;
+ $('a2').innerHTML=h}
+
+/* ===== B ===== */
+function arvores(lista){return lista.map(([x,y,s,c])=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="3" cy="13" rx="15" ry="6" fill="#0004"/><path d="M0-24 15 6H-15Z" fill="${c[1]}"/><path d="M0-34 11-8H-11Z" fill="${c[0]}"/><path d="M0-34 0 6H-15L-8-8H-11Z" fill="#fff" opacity=".12"/></g>`).join('')}
+const mapa=(leve)=>{const r=rnd('mapa');const vA=['#3f9a6a','#23664c'],vV=['#c9683a','#8a3a2a'];let a=[];for(let i=0;i<150;i++){const x=r()*860-8,y=r()*390;const d=(x/844)-(1-y/390)*1; const rio=Math.abs(y/390-x/844);const rota=[Math.abs(y-(330-(x-60)*.36)),y-34,361-y,x-26,818-x].some(v=>Math.abs(v)<27);if(rio<.13||rota||(x<130&&y>270)||(x>714&&y<120))continue;a.push([x,y,.62+r()*.3,(1-y/390)>x/844?vA:vV])}a.sort((p,q)=>p[1]-q[1]);a=a.map(p=>[p[0],p[1],p[2],(p[1]/390+(1-p[0]/844))>1?vA:vV]);
+ return `<svg class="abs" width="844" height="390" viewBox="0 0 844 390"><defs><linearGradient id="m1" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#2f7d62"/><stop offset=".46" stop-color="#4b8a5a"/><stop offset=".54" stop-color="#a56a3e"/><stop offset="1" stop-color="#7c3328"/></linearGradient><linearGradient id="ri"><stop stop-color="#2fb5c9"/><stop offset="1" stop-color="#2380a8"/></linearGradient><radialGradient id="vi" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="#0b0a05" stop-opacity="0"/><stop offset="1" stop-color="#0b0a05" stop-opacity=".75"/></radialGradient></defs><rect width="844" height="390" fill="url(#m1)"/>
+ <path d="M-20-24Q150 40 270 130T560 250T864 414" fill="none" stroke="#1b4f4c" stroke-width="66" opacity=".55"/><path d="M-20-24Q150 40 270 130T560 250T864 414" fill="none" stroke="url(#ri)" stroke-width="50"/><path d="M20-6q120 40 210 104M330 158q60 36 150 62M600 272q90 40 170 86" fill="none" stroke="#c9f7f5" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+ <g fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#5d4426" stroke-width="40" opacity=".5"><path d="M60 340V60Q60 36 90 36H790M60 340H760Q790 340 790 310V36M60 340 790 40"/></g><g stroke="#d9bb82" stroke-width="29"><path d="M60 340V60Q60 36 90 36H790M60 340H760Q790 340 790 310V36M60 340 790 40"/></g><g stroke="#f0d9a6" stroke-width="3" stroke-dasharray="2 17"><path d="M60 340V60Q60 36 90 36H790M60 340H760Q790 340 790 310V36M60 340 790 40"/></g></g>${arvores(a)}
+ <rect width="844" height="390" fill="url(#vi)"/>${leve?'<rect width="844" height="390" fill="#0d1613" opacity=".45"/>':''}</svg>`};
+const RODA='M50 3a47 47 0 1 0 .1 0Z';
+const peca=(miolo,w,cor,aro='#f3e4bd')=>`<div style="filter:drop-shadow(0 6px 5px #0009)">${svg(`<circle cx="50" cy="54" r="46" fill="#5a4427"/><circle cx="50" cy="49" r="47" fill="${aro}"/><circle cx="50" cy="49" r="42" fill="${cor}"/><clipPath id="p${++uid}"><circle cx="50" cy="49" r="39"/></clipPath><g clip-path="url(#p${uid})">${miolo}</g><path d="M14 36A38 38 0 0 1 60 12" fill="none" stroke="#fff" stroke-width="4" opacity=".55" stroke-linecap="round"/>`,w,w,'0 0 100 102')}</div>`;
+const perga=(w,h)=>{const r=rnd('g'+w+h);let p='M8 6';for(let x=20;x<w-8;x+=18)p+=`L${x} ${4+r()*4}`;p+=`L${w-6} 7`;for(let y=20;y<h-8;y+=16)p+=`L${w-4-r()*4} ${y}`;p+=`L${w-7} ${h-6}`;for(let x=w-20;x>8;x-=18)p+=`L${x} ${h-4-r()*4}`;p+=`L6 ${h-7}`;for(let y=h-20;y>8;y-=16)p+=`L${4+r()*4} ${y}`;return `<svg class="abs" style="left:0;top:0;filter:drop-shadow(0 8px 9px #0009)" width="${w}" height="${h}"><path d="${p}Z" fill="#ecd6a2" stroke="#b18a4c" stroke-width="3" stroke-linejoin="round"/><path d="${p}Z" transform="translate(${w*.04} ${h*.05}) scale(.92 .9)" fill="none" stroke="#c9a566" stroke-width="1.5"/></svg>`};
+const botaoB=(t,w)=>`<button style="position:relative;width:${w}px;height:58px;filter:drop-shadow(0 6px 5px #0009)"><svg class="abs" style="left:0;top:0" width="${w}" height="58"><path d="M18 3H${w-18}L${w-3} 29 ${w-18} 55H18L3 29Z" fill="#c8371f" stroke="#ffd98a" stroke-width="4" stroke-linejoin="round"/><path d="M22 9H${w-22}L${w-13} 27H13Z" fill="#fff" opacity=".17"/></svg><span class="t" style="position:relative;font-size:27px;color:#fff3d2">${t}</span></button>`;
+{let h=mapa();
+ const PE=[[64,176],[196,214],[340,240],[416,342],[548,344]],PR=[[250,40],[640,166],[508,158],[787,224],[786,118]];
+ PE[0]=[62,170];PE[1]=[214,196];PE[2]=[318,232];PE[3]=[430,336];PE[4]=[538,336];PR[0]=[262,42];PR[1]=[646,196];PR[2]=[528,150];PR[3]=[786,232];PR[4]=[786,132];
+ h+=EU.map(([n,p,o],i)=>`<div class="ped" style="left:${PE[i][0]}px;top:${PE[i][1]}px">${peca('<rect width="100" height="100" fill="#2f86ea"/>'+J(n,1),70,'#1f7ae0')}<b>${o}</b><span>${n}</span></div>`).join('')+ELES.map(([n,p,o],i)=>`<div class="ped" style="left:${PR[i][0]}px;top:${PR[i][1]}px">${peca('<rect width="100" height="100" fill="#e0525b"/>'+J(n,0),70,'#d93a45')}<b>${o}</b><span>${n}</span></div>`).join('');
+ h+=`<div class="abs" style="left:16px;top:258px;filter:drop-shadow(0 7px 6px #000a)">${escudo('pan',92)}</div><div class="abs" style="right:12px;top:2px;filter:drop-shadow(0 7px 6px #000a)">${escudo('est',84)}</div>`;
+ h+=`<div class="placa" style="left:330px;top:20px;width:210px;height:74px">${perga(210,74)}<div style="position:relative;padding-top:12px"><div class="t" style="font-size:25px">Panteras</div><div class="t" style="font-size:19px;font-weight:600">contra Estrelas Vivas</div></div></div>`;
+ h+=`<div class="placa" style="left:126px;top:288px;width:252px;height:88px">${perga(252,88)}<div style="position:relative;display:flex;justify-content:space-around;padding:19px 16px 0;font-size:14px;line-height:1.15"><span>Série<div class="t" style="font-size:24px">MD3</div></span><span>Draft<div class="t" style="font-size:24px">Escolho</div></span><span>Partida<div class="t" style="font-size:24px">Decido</div></span></div></div><div class="abs" style="left:614px;top:316px">${botaoB('Ir à batalha',204)}</div>`;$('b1').innerHTML=h}
+{let h=mapa(1);
+ const nic=(n,c,a,quem,x,y,lado,agora)=>`<div class="ped" style="left:${x}px;top:${y}px">${c?peca(campeao(n,c,a),66,'#000',lado?'#5cb0ff':'#ff7c76'):peca(`<rect width="100" height="100" fill="${agora?'#ffc93c':'#22322b'}"/><g opacity="${agora?1:.5}">${J(quem,lado)}</g>`,66,'#22322b',agora?'#fff3c0':lado?'#34618c':'#8c4240')}<span style="${agora?'background:#ffc93c;color:#2d2011':''}">${c?n:quem}</span></div>`;
+ const Y=[40,115,190,265,340];
+ h+=nic('Sionis','tanque',1,'',44,Y[0],1)+nic('Viago','lutador',6,'',96,Y[1],1)+nic(0,0,0,'Tutisz',44,Y[2],1,1)+nic(0,0,0,'Ayrton',96,Y[3],1)+nic(0,0,0,'Jojoca',44,Y[4],1);
+ h+=nic('Atroz','lutador',1,'',800,Y[0],0)+nic(0,0,0,ELES[1][0],748,Y[1],0)+nic(0,0,0,ELES[2][0],800,Y[2],0)+nic('Kaíza','atirador',3,'',748,Y[3],0)+nic(0,0,0,ELES[4][0],800,Y[4],0);
+ h+=`<svg class="abs" style="left:146px;top:0;filter:drop-shadow(0 10px 16px #000b)" width="552" height="390"><path d="M34 6H518L542 32V282L510 306H42L10 282V32Z" fill="#39423f" stroke="#7d8a83" stroke-width="4" stroke-linejoin="round"/><path d="M42 48H510L530 62V272L502 294H50L22 272V62Z" fill="#232b29" stroke="#161c1a" stroke-width="3"/><g stroke="#566159" stroke-width="2" fill="none"><path d="M60 8l10 18-6 12M480 306l-8-14M12 150l14 10-6 16M540 210l-13 8"/></g></svg>`;
+ h+=`<div class="abs t" style="left:322px;width:200px;top:15px;text-align:center;font-size:25px">Escolha 3 de 5</div>`;
+ const bb=(n,c,x)=>`<div class="abs" style="left:${x}px;top:10px">${svg(`<clipPath id="bb${++uid}"><circle cx="50" cy="50" r="42"/></clipPath><circle cx="50" cy="50" r="48" fill="#141a18"/><g clip-path="url(#bb${uid})" style="filter:grayscale(1) brightness(.7)">${campeao(n,c)}</g><path d="M22 22 78 78M78 22 22 78" stroke="#e0412f" stroke-width="9" stroke-linecap="round"/>`,34,34)}</div>`;
+ h+=[['Azur','mago'],['Santé','tanque'],['Ezra','atirador']].map((b,i)=>bb(...b,192+i*37)).join('')+[['Kunôa','assassino'],['Solara','tanque'],['Varo','atirador']].map((b,i)=>bb(...b,544+i*37)).join('');
+ POOL.slice(0,12).forEach(([n,c,a],i)=>{const q=i%6,l=i/6|0,sel=i==2;const aro=i<2?'#ffcf4a':i<4?'#dfe6e2':i<7?'#c07f4c':'#6e7672';h+=`<div class="run" style="left:${182+q*81}px;top:${62+l*110}px;${sel?'transform:scale(1.13) translateY(-3px);z-index:2;filter:drop-shadow(0 0 13px #ffcf4a)':''}">${`<div style="display:grid;place-items:center">${peca(campeao(n,c,a),74,'#000',aro)}</div>`}<span>${n}</span></div>`});
+ h+=`<div class="placa" style="left:160px;top:292px;width:528px;height:94px">${perga(528,94)}<div style="position:relative;display:flex;gap:12px;align-items:center;text-align:left;padding:15px 18px 0 24px"><div style="flex:1"><div class="t" style="font-size:28px">Nove Caudas</div><div style="font-size:14px;margin-top:3px">Mago de explosão e alcance, forte no meio do jogo.</div><div style="font-size:14px;margin-top:3px"><b>Tutisz:</b> com Nove Caudas eu resolvo.</div></div>${botaoB('Escolher',150)}</div></div>`;$('b2').innerHTML=h}
+
+/* ===== C ===== */
+const fundoC=(d)=>{const id='c'+uid++;return `<svg class="abs" width="844" height="390" viewBox="0 0 844 390"><defs><pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="7" cy="7" r="3.2" fill="#fff" opacity=".13"/></pattern><linearGradient id="${id}a" x2="1" y2="1"><stop stop-color="#38b6ff"/><stop offset="1" stop-color="#2257d8"/></linearGradient><linearGradient id="${id}v" x2="1" y2="1"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#d42a5b"/></linearGradient></defs><rect width="844" height="390" fill="url(#${id}v)"/><path d="M0 0H${d?424:480}L${d?450:400} 90 ${d?400:470} 170 ${d?446:380} 250 ${d?396:430} 320 420 390H0Z" fill="url(#${id}a)" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><g opacity=".16" fill="#fff">${Array.from({length:12},(_,i)=>`<path d="M0-30 24 700H-24Z" transform="translate(${d?422:424} 195) rotate(${i*30+8}) translate(0 40)"/>`).join('')}</g><rect width="844" height="390" fill="url(#${id})"/></svg>`};
+/* Carta alta, com moldura arredondada e gema de over ou maestria. */
+function carta(miolo,nome,sub,gema,w,cor,cor2='#1c1140',foil){const id='q'+uid++;return `<svg width="${w}" height="${w*1.42}" viewBox="0 0 120 170" style="filter:drop-shadow(0 5px 0 #1c114088)"><rect x="3" y="3" width="114" height="164" rx="17" fill="#fff" stroke="#1c1140" stroke-width="5"/><clipPath id="${id}"><path d="M11 24Q11 11 24 11H96Q109 11 109 24V112Q60 130 11 112Z"/></clipPath><g clip-path="url(#${id})"><g transform="translate(11 11) scale(.98 1.12)">${miolo}</g>${foil?'<path d="M-10 90 60-20h18L10 110ZM50 130 130 10h9L66 130Z" fill="#fff" opacity=".35"/>':''}</g><path d="M11 112Q60 130 109 112V143Q109 159 93 159H27Q11 159 11 143Z" fill="${cor}"/><path d="M11 112Q60 130 109 112" stroke="#1c1140" stroke-width="4" fill="none"/><text x="60" y="142" text-anchor="middle" font-family="Lilita One" font-size="${nome.length>10?14.5:18}" fill="#fff">${nome}</text><text x="60" y="155" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#fff">${sub}</text>${gema!=null?`<path d="M23-3 43 8V30L23 42 3 30V8Z" fill="#ffd21f" stroke="#1c1140" stroke-width="5" stroke-linejoin="round"/><text x="23" y="27" text-anchor="middle" font-family="Lilita One" font-size="20" fill="#40210a">${gema}</text>`:''}</svg>`}
+const fJ=(n,l)=>`<rect width="100" height="130" fill="${l?'#8fd3ff':'#ffc0a0'}"/><g fill="#fff" opacity=".5"><path d="M50 50-20-10V30ZM50 50 120-10V30ZM50 50 20-20H45ZM50 50 85-20H60Z"/></g>`+J(n,l);
+{let h=fundoC();
+ h+=`<div class="abs" style="left:18px;top:12px;display:flex;gap:11px;align-items:center">${escudo('pan',62)}<div class="t" style="font-size:37px">Panteras</div></div><div class="abs" style="right:18px;top:12px;display:flex;gap:11px;align-items:center;text-align:right"><div class="t" style="font-size:33px">Estrelas<br>Vivas</div>${escudo('est',62)}</div>`;
+ const leque=(l,lado)=>l.map(([n,p,o],i)=>{const w=82,cx=lado?212:634,d=i-2;return `<div class="carta" style="left:${cx-w/2+d*72}px;top:${128+d*d*6}px;transform:rotate(${d*3}deg);z-index:${i+1}">${carta(fJ(n,lado),n,p,o,w,lado?'#1f5fd6':'#c62a4e','',o>=80)}</div>`}).join('');
+ h+=leque(EU,1)+leque(ELES,0);
+ h+=`<svg class="abs" style="left:362px;top:20px;z-index:9" width="120" height="104" viewBox="0 0 120 104"><path d="M60 2 73 22 96 10 95 34 118 42 100 58 112 80 87 78 80 102 60 86 40 102 33 78 8 80 20 58 2 42 25 34 24 10 47 22Z" fill="#ffd21f" stroke="#1c1140" stroke-width="5" stroke-linejoin="round"/><text x="60" y="68" text-anchor="middle" font-family="Lilita One" font-size="42" fill="#1c1140">VS</text></svg>`;
+ h+=`<div class="abs" style="left:0;right:0;bottom:0;height:78px"><svg class="abs" width="844" height="78"><path d="M0 26Q422-14 844 26V78H0Z" fill="#1c1140"/></svg></div><div class="abs" style="left:26px;bottom:9px;display:flex;gap:8px;z-index:9">${[['Série','MD3'],['Draft','Eu escolho'],['Partida','Eu decido']].map(([a,b])=>`<span class="chip" style="background:#3b2a78"><small>${a}</small>${b}</span>`).join('')}</div><button class="btn" style="right:26px;bottom:14px;z-index:9">Jogar!</button>`;$('c1').innerHTML=h}
+{let h=fundoC(1);
+ const slot=(x,n,c,a,quem,lado,agora)=>c?`<div class="abs" style="left:${x}px;top:52px">${carta(campeao(n,c,a),n,quem,null,72,lado?'#1f5fd6':'#c62a4e')}</div>`:`<div class="abs" style="left:${x}px;top:52px;text-align:center"><svg width="72" height="102" viewBox="0 0 120 170"><rect x="5" y="5" width="110" height="160" rx="17" fill="${agora?'#ffd21f':'#1c1140'}" fill-opacity="${agora?1:.45}" stroke="${agora?'#fff':'#ffffff99'}" stroke-width="5" ${agora?'':'stroke-dasharray="12 9"'}/><g transform="translate(18 18) scale(.84)" opacity="${agora?1:.75}">${J(quem,lado)}</g><path d="M14 124H106V146Q106 158 94 158H26Q14 158 14 146Z" fill="${agora?'#ffd21f':'#1c1140'}"/><text x="60" y="147" text-anchor="middle" font-family="Lilita One" font-size="19" fill="${agora?'#40210a':'#fff'}">${quem}</text></svg></div>`;
+ const X=[14,92,170,248,326];
+ h+=slot(X[0],'Sionis','tanque',1,'Guigão',1)+slot(X[1],'Viago','lutador',6,'Tatu Bola',1)+slot(X[2],0,0,0,'Tutisz',1,1)+slot(X[3],0,0,0,'Ayrton',1)+slot(X[4],0,0,0,'Jojoca',1);
+ const Z=[446,524,602,680,758];h+=slot(Z[0],'Atroz','lutador',1,ELES[0][0],0)+slot(Z[1],0,0,0,ELES[1][0],0)+slot(Z[2],0,0,0,ELES[2][0],0)+slot(Z[3],'Kaíza','atirador',3,ELES[3][0],0)+slot(Z[4],0,0,0,ELES[4][0],0);
+ h+=`<div class="abs t" style="left:16px;top:13px;font-size:25px">Panteras</div><div class="abs t" style="right:16px;top:13px;font-size:25px">Estrelas Vivas</div>`;
+ const bc=(n,c,x)=>`<div class="abs" style="left:${x}px;top:9px">${recorte(`<g style="filter:grayscale(1)">${campeao(n,c)}</g><path d="M18 82 82 18" stroke="#ff3355" stroke-width="13"/>`,34,34,'M28 4H72Q96 4 96 28V72Q96 96 72 96H28Q4 96 4 72V28Q4 4 28 4Z','#1c1140',8)}</div>`;
+ h+=[['Azur','mago'],['Santé','tanque'],['Ezra','atirador']].map((b,i)=>bc(...b,170+i*38)).join('')+[['Kunôa','assassino'],['Solara','tanque'],['Varo','atirador']].map((b,i)=>bc(...b,508+i*38)).join('');
+ h+=`<svg class="abs" style="left:0;bottom:0" width="844" height="222" viewBox="0 0 844 222"><path d="M0 60Q422-46 844 60V222H0Z" fill="#1c1140"/><path d="M0 74Q422-32 844 74V222H0Z" fill="#33237a"/></svg>`;
+ POOL.slice(0,9).forEach(([n,c,a],i)=>{const d=i-4,sel=i==2,w=sel?122:98;h+=`<div class="carta" style="left:${422-w/2+d*83+(i<2?-14:i>2?14:0)}px;top:${sel?176:226+d*d*2.6}px;transform:rotate(${sel?0:d*2.4}deg);z-index:${sel?9:5}">${carta(campeao(n,c,a),n,NIVEL[i],null,w,COR[c][1],'',i<2||sel)}</div>`});
+ h+=`<div class="balao" style="left:18px;top:170px;z-index:10;width:176px">Tutisz: com Nove Caudas eu resolvo!</div><div class="balao" style="right:18px;top:170px;z-index:10;width:186px">Analista: falta dano mágico. Boreal resolve.</div><button class="btn" style="left:424px;top:172px;z-index:11;font-size:21px;padding:9px 20px!important">Escolher</button>`;$('c2').innerHTML=h}
+</script></body></html>

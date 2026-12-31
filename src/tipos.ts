@@ -110,6 +110,8 @@ export interface PassoDraft {
 }
 
 export interface Regras {
+  /** Jogos da série na fase regular: MD1, MD3 ou MD5. */
+  melhorDe: 1 | 3 | 5
   fearless: boolean
   draft: PassoDraft[]
 }
@@ -121,7 +123,10 @@ export interface Mundo {
   jogadores: Jogador[]
   campeoes: Campeao[]
   sinergias: Sinergia[]
+  /** Valem para toda liga que não tenha a sua. */
   regras: Regras
+  /** ligaId -> só as regras que essa liga muda */
+  regrasDasLigas: Record<string, Partial<Regras>>
 }
 
 /** Frações: forma e moral de -0,03 a 0,03; energia de -0,06 a 0. */

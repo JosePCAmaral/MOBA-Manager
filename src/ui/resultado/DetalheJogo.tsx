@@ -1,5 +1,6 @@
 import { POSICOES, type Lado, type Mundo } from '../../tipos'
 import type { ResultadoJogo } from '../confrontar'
+import { Escudo } from '../comum/Escudo'
 import { GraficoOuro } from '../GraficoOuro'
 import { NOME_POSICAO } from '../nomes'
 import './resultado.css'
@@ -15,6 +16,7 @@ export function Jogo({ r, mundo }: { r: ResultadoJogo; mundo: Mundo }) {
   return (
     <section data-resultado className="resultado">
       <header className={r.vencedor}>
+        <Escudo time={mundo.times.find((t) => t.id === r.times[r.vencedor])!} />
         <h1>{nomes[r.vencedor]} venceu</h1>
         <p>{r.abates.azul} a {r.abates.vermelho} em abates, {r.minutos} minutos. Destaque: {jogador(r.resumo.destaqueId).nick}.</p>
       </header>

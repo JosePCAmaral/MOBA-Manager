@@ -20,7 +20,9 @@
 - O jogo nunca mostra a chance exata, só o risco. Nenhum texto pode afirmar algo falso sobre a partida.
 - Referência de 844 x 390. Tudo o que é essencial cabe também em 740 x 330 (Android pequeno, ou Safari com as barras). Altura em `dvh` e margens com `env(safe-area-inset-*)`.
 - Toque de pelo menos 44 px e texto de pelo menos 13 px, inclusive dentro de SVG.
-- Cores: `#123247`, `#0d2636`, `#1a4059`, `#1f7ae0`, `#d93a45`, `#ffc93c`. Saira Condensed em títulos e números, Saira em textos.
+- Estilo Palco (seção 9 do design): ginásio ao fundo, formas arredondadas e hexágonos, escudos, campeões e jogadores ilustrados. Barlow Condensed itálica em títulos e números, Barlow em textos.
+- O mapa é quadrado, de 400 x 400, em `src/ui/partida/MapaIlustrado.tsx`. Isso substitui os 300 x 266 citados nas tarefas 7 e 8.
+- As imagens do pack base já funcionam: `packs/base/imagens/LEIA-ME.md`.
 - Azul e vermelho são os lados do mapa, não "eu" e "rival". Meu time leva a marca "Você".
 - `prefers-reduced-motion`: os marcadores mudam de lugar sem deslizar.
 
@@ -33,7 +35,7 @@
 
 ## Decisões que completam o design
 
-- Sem carreira, a entrada é um **amistoso**: meu time, rival, MD1, MD3 ou MD5. Um sorteio com semente define quem escolhe primeiro no jogo 1.
+- Sem carreira, a entrada é um **amistoso**: meu time e rival. Tamanho da série, Fearless e ordem do draft são os da **liga do meu time**, em `regras.csv`; o jogador não escolhe. Para testar uma MD5, basta mudar `melhor_de` no pack. Um sorteio com semente define quem escolhe primeiro no jogo 1.
 - Quem escolhe decide o **lado** ou a **ordem**; o outro time decide o que sobrou.
 - Trocar campeões de posição acontece em um passo próprio, logo depois da última escolha.
 - Um jogador cujo pedido é negado **2 vezes seguidas** perde 0,01 de moral no resto da série, mas só se o time perder aquele jogo.
@@ -61,7 +63,7 @@ src/dia/cena.ts           o que o mapa mostra em cada instante
 src/dia/textos.ts         títulos e falas das decisões
 src/ui/App.tsx            escolhe a tela pela fase
 src/ui/base.css           cores, fontes, botões, área segura
-src/ui/comum/             Rosto, Figurinha, VireOCelular
+src/ui/comum/             Rosto, Campeao, Escudo, Palco, Folha, Imagens, VireOCelular
 src/ui/preparo/           Preparo
 src/ui/draft/             Lados, Draft, Posicoes
 src/ui/partida/           Mapa, Partida, Decisao, useReproducao
@@ -322,7 +324,7 @@ fimDoTrecho(e: EstadoPartida): number                // até onde a animação p
 ```
 
 **Regras**
-- Coordenadas do mapa do mockup (300 x 266). O placar é refeito a partir dos eventos até aquele instante.
+- Coordenadas de 400 x 400, em `src/dia/mapa.ts`, que também serve ao desenho do mapa. O placar é refeito a partir dos eventos até aquele instante.
 - Os eventos de um minuto se espalham por ele. A decisão fica aos 30 s: o que veio antes dela aparece antes, e o resto, depois.
 - Cada marcador tem um ponto por minuto, sorteado com a semente do jogo perto do lugar natural da posição. Participantes de um abate, luta ou objetivo vão para o local. Entre os pontos, o movimento é contínuo.
 - Mortos somem do mapa por 10 s no começo do jogo e até 50 s no fim. É só visual.

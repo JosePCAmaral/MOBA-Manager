@@ -31,7 +31,7 @@ export function packValido(quantosCampeoes = 80): ArquivosPack {
       ]),
     ]),
     'sinergias.csv': 'campeao_a,campeao_b,bonus\nc1,c2,0.02\n',
-    'regras.csv': `chave,valor\nfearless,sim\ndraft,${DRAFT_PADRAO}\n`,
+    'regras.csv': `chave,valor\nfearless,sim\ndraft,${DRAFT_PADRAO}\nmelhor_de,3\n`,
   }
 }
 

@@ -3,6 +3,8 @@ import { agir, criarDia, type Acao, type Dia } from '../dia/dia'
 import { retomar, salvar, type Guarda } from '../dia/save'
 import type { Mundo } from '../tipos'
 import './base.css'
+import { Escudo } from './comum/Escudo'
+import { Palco } from './comum/Palco'
 import { VireOCelular } from './comum/VireOCelular'
 import { Draft } from './draft/Draft'
 import { Lados } from './draft/Lados'
@@ -76,11 +78,17 @@ function Tela({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair
 function Retomada({ dia, continuar, apagar }: { dia: Dia; continuar: () => void; apagar: () => void }) {
   const [confirmando, setConfirmando] = useState(false)
   const { mundo, melhorDe } = dia.serie.config
-  const nome = (id: string) => mundo.times.find((t) => t.id === id)!.nome
+  const time = (id: string) => mundo.times.find((t) => t.id === id)!
+  const [meu, rival] = [time(dia.preparo.meuTime), time(dia.preparo.rival)]
   const { a, b } = dia.serie.placar
   return (
     <main className="tela retomada">
-      <h1>{nome(dia.preparo.meuTime)} {a} a {b} {nome(dia.preparo.rival)}</h1>
+      <Palco />
+      <h1>
+        <span><Escudo time={meu} />{meu.nome}</span>
+        <b>{a} a {b}</b>
+        <span><Escudo time={rival} />{rival.nome}</span>
+      </h1>
       {confirmando ? (
         <>
           <p>A série em andamento será apagada.</p>

@@ -18,7 +18,6 @@ export function lerPreferencias(g: Guarda, mundo: Mundo): Preferencias {
   const rival = um(salvas.rival, ids.filter((id) => id !== meuTime))
   return {
     meuTime, rival,
-    melhorDe: um(salvas.melhorDe, [3, 1, 5] as const),
     modoDraft: um(salvas.modoDraft, ['jogado', 'simulado'] as const),
     modoPartida: um(salvas.modoPartida, ['jogada', 'assistida', 'direta'] as const),
     estilo: um(salvas.estilo, ['medio', 'agressivo', 'passivo'] as const),

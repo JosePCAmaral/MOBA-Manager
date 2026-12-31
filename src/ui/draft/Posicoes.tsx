@@ -6,8 +6,10 @@ import { indexar, obterCampeao } from '../../motor/indice'
 import { nivelMaestria } from '../../motor/jogador'
 import { NOME_PLANO } from '../../motor/opinioes'
 import { POSICOES, type Lado, type Posicao } from '../../tipos'
+import { RetratoCampeao } from '../comum/Campeao'
+import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
-import { COR_CLASSE, NOME_POSICAO } from '../nomes'
+import { COR_NIVEL, NOME_POSICAO } from '../nomes'
 
 export function Posicoes({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) {
   const [primeira, setPrimeira] = useState<Posicao | null>(null)
@@ -30,6 +32,7 @@ export function Posicoes({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void 
 
   return (
     <main className="tela posicoes">
+      <Palco invertido={eu === 'vermelho'} />
       <header>
         <div>
           <h1>Confira as posições</h1>
@@ -37,28 +40,28 @@ export function Posicoes({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void 
         </div>
         <button className="principal" onClick={() => enviar({ tipo: 'confirmarPosicoes' })}>Começar partida</button>
       </header>
-      <div className="tela-rolavel">
-        <ul aria-label="Seu time" className={eu}>
-          {POSICOES.map((p) => {
-            const [c, j] = [meus[p], ctx.escalacoes[eu].jogadores[p]]
-            return (
-              <li key={p}>
-                <button aria-pressed={p === primeira} onClick={() => tocar(p)}>
-                  <Rosto id={j.id} cor={time(eu).cor1} />
-                  <strong style={{ background: COR_CLASSE[c.classe] }}>{c.nome}</strong>
-                  <span>{j.nick}, {NOME_POSICAO[p].toLowerCase()}</span>
-                  <small>{nivelMaestria(j.maestrias[c.id] ?? 0).nome}</small>
-                  {!jogaNaPosicao(c, p) && <em>Fora de posição</em>}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="planos">Seu plano: {NOME_PLANO[plano]}. O deles: {NOME_PLANO[planoDeles]}.{balanco}</p>
-        <ul aria-label={time(rival).nome} className={`deles ${rival}`}>
-          {POSICOES.map((p) => <li key={p}><strong>{deles[p].nome}</strong><span>{ctx.escalacoes[rival].jogadores[p].nick}</span></li>)}
-        </ul>
-      </div>
+      <ul aria-label="Seu time" className={`meus ${eu}`}>
+        {POSICOES.map((p) => {
+          const [c, j] = [meus[p], ctx.escalacoes[eu].jogadores[p]]
+          const nivel = nivelMaestria(j.maestrias[c.id] ?? 0).nome
+          return (
+            <li key={p}>
+              <button aria-pressed={p === primeira} onClick={() => tocar(p)}>
+                <span className="dupla"><RetratoCampeao key={c.id} campeao={c} forma="escudo" borda={p === primeira ? '#ffffff' : COR_NIVEL[nivel]} /><Rosto id={j.id} cor={time(eu).cor1} cor2={time(eu).cor2} /></span>
+                <strong>{c.nome}</strong>
+                <span>{j.nick}, {NOME_POSICAO[p].toLowerCase()}</span>
+                {jogaNaPosicao(c, p) ? <small>{nivel}</small> : <em>Fora de posição</em>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="planos">Seu plano: <b>{NOME_PLANO[plano]}</b>. O deles: <b>{NOME_PLANO[planoDeles]}</b>.{balanco}</p>
+      <ul aria-label={time(rival).nome} className={`deles ${rival}`}>
+        {POSICOES.map((p) => (
+          <li key={p}><RetratoCampeao campeao={deles[p]} forma="circulo" borda="#ffffff" /><span><strong>{deles[p].nome}</strong>{ctx.escalacoes[rival].jogadores[p].nick}</span></li>
+        ))}
+      </ul>
     </main>
   )
 }

@@ -101,12 +101,14 @@ export function criarMundoTeste(): Mundo {
     campeoes,
     sinergias: [{ campeaoA: 'c1', campeaoB: 'c2', bonus: 0.01 }],
     regras: {
+      melhorDe: 5,
       fearless: true,
       draft: DRAFT_PADRAO.split(' ').map((p): PassoDraft => ({
         tipo: p[0] === 'B' ? 'ban' : 'pick',
         vez: p[1] === '1' ? 1 : 2,
       })),
     },
+    regrasDasLigas: {},
   }
 }
 

@@ -1,36 +1,44 @@
 import { criarRng, sortear } from '../../motor/rng'
+import { ImagemOu } from './Imagens'
 
-const FUNDOS = ['#7fc4f2', '#ffc93c', '#8fd694', '#f7a1c4', '#c4b5f0', '#f4b183', '#9adbd3']
-const PELES = ['#c98f68', '#e9b088', '#f0c39c', '#efbe98', '#8d5a3b', '#6b4430']
-const CABELOS = ['#3a2a20', '#5b3218', '#17181c', '#b5652b', '#241a17', '#8a8f98', '#c9a24a']
+const PELES = ['#f0c09a', '#e3ad82', '#d79a6c', '#a8693f', '#6f4228']
+const CABELOS = ['#1d1614', '#3d2416', '#6b4220', '#c79a4b', '#15181f', '#8c8f96']
 const CORTES = [
-  'M22 32q-1-22 18-22t18 22q-6-10-18-10T22 32Z',
-  'M23 34q-2-24 18-23 18 0 15 22-5-12-15-11-12 0-18 12Z',
-  'M22 40Q19 10 41 11q21 0 17 28l-5-15-10 2-4-3-12 2Z',
-  'M22 30q4-22 22-19 14 2 12 20-8-8-18-6-8 0-16 5Z',
-  'M23 31q0-20 17-20t17 20q-3-8-17-8t-17 8Z',
+  'M27 42Q22 10 50 10t23 32q-5-15-12-17-14 5-24 1-7 5-10 16Z',
+  'M27 44Q18 16 40 11 72 4 74 42q-7-14-20-18-16-2-27 20Z',
+  'M29 40q-1-26 21-26t21 26q-3-12-8-14H37q-5 2-8 14Z',
+  'M26 50Q18 8 50 9t24 41l-5-20-14-8-22 6Z',
+  'M28 40Q26 12 46 14l4-8 6 7 10-3-1 9q9 6 7 21-5-12-13-14l-18 1q-9 3-13 13Z',
 ]
 
-/** Rosto gerado para quem não tem foto. O mesmo id dá sempre o mesmo rosto. */
-export function Rosto({ id, cor }: { id: string; cor: string }) {
+/** Jogador com uniforme e headset, em 100 x 130. O mesmo id dá sempre o mesmo rosto. */
+export function BustoJogador({ id, cor, cor2 = '#ffffff' }: { id: string; cor: string; cor2?: string }) {
   const r = criarRng(`rosto:${id}`)
-  const um = <T,>(itens: T[]) => itens[Math.floor(sortear(r) * itens.length)]!
-  const [fundo, pele, cabelo, corte] = [um(FUNDOS), um(PELES), um(CABELOS), um(CORTES)]
-  const boca = 2 + Math.floor(sortear(r) * 5)
-  const [oculos, barba] = [sortear(r) < 0.2, sortear(r) < 0.25]
+  const um = <T,>(itens: readonly T[]) => itens[Math.floor(sortear(r) * itens.length)]!
+  const [pele, cabelo, corte] = [um(PELES), um(CABELOS), um(CORTES)]
+  const boca = 3 + Math.floor(sortear(r) * 4)
+  const [barba, oculos] = [sortear(r) < 0.3, sortear(r) < 0.2]
   return (
-    <svg viewBox="0 0 80 78" aria-hidden="true">
-      <rect width="80" height="78" fill={fundo} />
-      <path d="M8 78q2-24 32-24t32 24Z" fill={cor} />
-      <path d="M31 55l9 11 9-11" fill="#0d2636" />
-      <rect x="33" y="44" width="14" height="14" fill={pele} />
-      <ellipse cx="40" cy="35" rx="15" ry="18" fill={pele} />
-      {barba && <path d="M26 38q1 16 14 16t14-16q-4 8-14 8t-14-8Z" fill={cabelo} opacity=".8" />}
+    <ImagemOu tipo="jogadores" id={id} caixa={[0, 0, 100, 130]} encaixe="meet">
+      <path d="M4 130Q4 82 36 76l14 9 14-9q32 6 32 54Z" fill={cor} />
+      <path d="M4 130Q4 82 30 77l10 53ZM96 130Q96 82 70 77l-10 53Z" fill={cor2} opacity=".9" />
+      <path d="M36 76l14 15 14-15 4 5-18 20-18-20Z" fill={cor2} />
+      <path d="M41 58h18v18l-9 9-9-9Z" fill={pele} /><path d="M41 64q9 9 18 0v7q-9 8-18 0Z" fill="#0003" />
+      <ellipse cx="50" cy="44" rx="20" ry="25" fill={pele} /><path d="M50 19q20 0 20 25T50 69Z" fill="#0001" />
       <path d={corte} fill={cabelo} />
-      <circle cx="34" cy="37" r="1.8" fill="#15242e" />
-      <circle cx="46" cy="37" r="1.8" fill="#15242e" />
-      {oculos && <path d="M28 34h11v7H28ZM41 34h11v7H41Z" fill="none" stroke="#15242e" strokeWidth="1.5" />}
-      <path d={`M35 45q5 ${boca} 10 0`} stroke="#15242e" strokeWidth="1.8" fill="none" />
-    </svg>
+      <path d="M37 40q4-3 9 0M54 40q5-3 9 0" stroke={cabelo} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <ellipse cx="42" cy="46" rx="2.6" ry="3.2" fill="#1a1410" /><ellipse cx="58" cy="46" rx="2.6" ry="3.2" fill="#1a1410" />
+      <circle cx="43" cy="45" r=".9" fill="#fff" /><circle cx="59" cy="45" r=".9" fill="#fff" />
+      {oculos && <path d="M35 41h13v9H35ZM52 41h13v9H52ZM48 44h4" fill="none" stroke="#1a1410" strokeWidth="1.8" />}
+      <path d={`M43 58q7 ${boca} 14 0`} stroke="#5a2a20" strokeWidth="2" fill="none" strokeLinecap="round" />
+      {barba && <path d="M31 50q2 22 19 23 17-1 19-23-4 13-19 13T31 50Z" fill={cabelo} opacity=".85" />}
+      <path d="M27 44Q24 8 50 8t23 36" fill="none" stroke="#10161b" strokeWidth="5" />
+      <rect x="21" y="38" width="10" height="17" rx="5" fill="#10161b" /><rect x="69" y="38" width="10" height="17" rx="5" fill="#10161b" />
+      <rect x="23" y="41" width="3" height="11" rx="1.5" fill="#ffc93c" /><path d="M27 55q3 12 14 11" stroke="#10161b" strokeWidth="2.4" fill="none" />
+    </ImagemOu>
   )
+}
+
+export function Rosto(p: { id: string; cor: string; cor2?: string }) {
+  return <svg className="rosto" viewBox="0 0 100 130" aria-hidden="true"><BustoJogador {...p} /></svg>
 }

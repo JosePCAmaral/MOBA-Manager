@@ -1,4 +1,5 @@
 import { ajustarOver, calcularOver } from '../motor/jogador'
+import { regrasDaLiga } from '../motor/regras'
 import {
   ATRIBUTOS,
   CLASSES,
@@ -236,7 +237,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
     bonus: l.numero('bonus', 0, 0.02),
   }))
 
-  const regras = lerRegras(planilha('regras.csv', ['chave', 'valor']), arquivos['regras.csv'] !== undefined, erro)
+  const { regras, regrasDasLigas } = lerRegras(planilha('regras.csv', ['chave', 'valor'], ['liga']), idsLigas, arquivos['regras.csv'] !== undefined, erro)
 
   leitoresTimes.forEach((l, i) => {
     const doTime = jogadores.filter((j) => j.timeId === times[i]!.id)
@@ -245,7 +246,8 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
   })
 
   if (arquivos['campeoes.csv'] !== undefined) {
-    const minimo = regras.draft.length + (regras.fearless ? 10 * (JOGOS_MD5 - 1) : 0)
+    const todas = [regras, ...ligas.map((l) => regrasDaLiga({ regras, regrasDasLigas }, l.id))]
+    const minimo = Math.max(...todas.map((r) => r.draft.length + (r.fearless ? 10 * (JOGOS_MD5 - 1) : 0)))
     if (campeoes.length < minimo) {
       erro('campeoes.csv', `São necessários pelo menos ${minimo} campeões para uma MD5 com estas regras. Há ${campeoes.length}.`)
     }
@@ -259,7 +261,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   if (problemas.some((p) => p.nivel === 'erro')) return { problemas }
   for (const j of jogadores) j.maestrias = gerarMaestrias(j, informadas.get(j.id) ?? {}, campeoes)
-  return { mundo: { regioes, ligas, times, jogadores, campeoes, sinergias, regras }, problemas }
+  return { mundo: { regioes, ligas, times, jogadores, campeoes, sinergias, regras, regrasDasLigas }, problemas }
 }
 
 type Erro = (arquivo: string, mensagem: string, onde?: Partial<Problema>) => void
@@ -281,16 +283,27 @@ function lerManifesto(texto: string | undefined, erro: Erro) {
   }
 }
 
-function lerRegras(leitores: Leitor[], existe: boolean, erro: Erro): Regras {
-  const regras: Regras = { fearless: true, draft: [] }
+const CHAVES_REGRAS = ['fearless', 'draft', 'melhor_de']
+
+/** Linhas sem liga valem para todas. Linhas com liga mudam só aquela regra, só naquela liga. */
+function lerRegras(leitores: Leitor[], idsLigas: Set<string>, existe: boolean, erro: Erro): Pick<Mundo, 'regras' | 'regrasDasLigas'> {
+  const gerais: Partial<Regras> = {}
+  const porLiga = new Map<string, Partial<Regras>>()
   const vistas = new Set<string>()
   for (const l of leitores) {
+    const liga = l.opcional('liga') === '' ? '' : l.referencia('liga', 'A liga', idsLigas, 'ligas.csv')
     const chave = l.texto('chave').toLowerCase()
     const valor = l.texto('valor')
-    vistas.add(chave)
+    if (vistas.has(`${liga}:${chave}`)) l.problema('chave', `A regra "${chave}" está repetida${liga && ` para a liga "${liga}"`}.`)
+    vistas.add(`${liga}:${chave}`)
+    if (liga && !porLiga.has(liga)) porLiga.set(liga, {})
+    const regras = liga ? porLiga.get(liga)! : gerais
     if (chave === 'fearless') {
       if (!['sim', 'nao', 'não'].includes(valor.toLowerCase())) l.problema('valor', `"${valor}" não é válido. Use sim ou nao.`)
       regras.fearless = valor.toLowerCase() === 'sim'
+    } else if (chave === 'melhor_de') {
+      if (!['1', '3', '5'].includes(valor)) l.problema('valor', `"${valor}" não é válido. Use 1, 3 ou 5.`)
+      else regras.melhorDe = Number(valor) as 1 | 3 | 5
     } else if (chave === 'draft') {
       const passos = valor.toUpperCase().split(/\s+/)
       const picks = (vez: string) => passos.filter((p) => p === `P${vez}`).length
@@ -303,6 +316,6 @@ function lerRegras(leitores: Leitor[], existe: boolean, erro: Erro): Regras {
       l.problema('chave', `A regra "${chave}" não é usada.`, 'aviso')
     }
   }
-  if (existe) for (const c of ['fearless', 'draft']) if (!vistas.has(c)) erro('regras.csv', `Falta a regra "${c}".`)
-  return regras
+  if (existe) for (const c of CHAVES_REGRAS) if (!vistas.has(`:${c}`)) erro('regras.csv', `Falta a regra "${c}" para todas as ligas.`)
+  return { regras: { melhorDe: 3, fearless: true, draft: [], ...gerais }, regrasDasLigas: Object.fromEntries(porLiga) }
 }

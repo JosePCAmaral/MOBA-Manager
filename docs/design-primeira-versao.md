@@ -74,7 +74,7 @@ Um time joga no máximo duas séries por semana.
 
 ### Formatos **[C]**
 
-Os formatos são simplificações dos reais e podem ser trocados por data pack.
+Os formatos são simplificações dos reais. **O jogador nunca escolhe formato, tamanho da série nem regras do draft: cada liga e cada torneio tem os seus, e só o data pack muda.** A lista abaixo é a do mundo base.
 
 - **Fase regular:** todos contra todos em turno único, MD3. Na Liga Chinesa, dois grupos de 7.
 - **Playoffs:** MD5 com dupla eliminação. Classificam 6 times; na Liga Chinesa, 8. Com 6 times, os quatro primeiros começam na chave superior, e o 5º e o 6º, na inferior.
@@ -179,6 +179,7 @@ Antes de cada jogo, você escolhe **draft jogado ou simulado** e **partida jogad
 ### Draft
 
 - Três bans para cada lado, alternados; escolhas 1-2-2-1; dois bans para cada lado, começando pelo outro time; escolhas 1-2-1.
+- A ordem de bans e escolhas, o Fearless e o tamanho da série vêm das regras da liga ou do torneio. O que segue é o padrão do mundo base.
 - **Fearless** em MD3 e MD5: campeões escolhidos por qualquer time ficam bloqueados no resto da série.
 - No primeiro jogo, o time de melhor campanha escolhe entre o lado do mapa ou a ordem de escolha. Nos seguintes, quem escolhe é o perdedor do jogo anterior. **[C]**
 - Trocar campeões entre posições é permitido até o fim do draft.
@@ -263,7 +264,7 @@ Medidas em testes automáticos, com milhares de jogos:
 
 Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreiras salvas em paralelo. **[C]**
 
-O jogo avança por semana. "Avançar" para em jogos seus, propostas, contratos perto do fim e abertura de janelas.
+**O jogo avança dia a dia, e uma temporada leva à outra.** O calendário do ano, em semanas, diz o que acontece em cada dia. "Avançar" passa os dias e para em jogos seus, propostas, contratos perto do fim e abertura de janelas.
 
 ### Abas
 
@@ -335,6 +336,7 @@ imagens/ligas/  imagens/times/  imagens/jogadores/  imagens/campeoes/
 
 - Tudo tem **ID fixo**. As imagens têm o ID no nome, em `.webp`, `.png` ou `.jpg`.
 - Pack **completo** substitui o mundo. Pack **parcial** altera só as linhas e colunas presentes; uma planilha com `id,nome` já troca nomes. A coluna `remover` apaga itens.
+- **Regras por liga:** em `regras.csv`, uma linha sem liga vale para todas, e uma com liga muda só aquela regra naquela liga: `melhor_de` (1, 3 ou 5), `fearless` (sim ou nao) e `draft` (a ordem de bans e escolhas). Na carreira, uma fase em `fases.csv` pode ter as próprias, como playoffs em MD5.
 - Tipos de fase: todos contra todos, grupos, suíço, eliminação simples e eliminação dupla. `vagas.csv` liga a posição em uma competição à entrada em outra, incluindo acesso e rebaixamento.
 - Imagem ausente vira um escudo ou rosto gerado a partir das cores e do ID.
 
@@ -367,10 +369,12 @@ O editor do PC é o mesmo site em tela grande: tabelas editáveis, validação n
 
 - Celular deitado, com área de referência de 844 x 390. Em pé, o jogo pede para virar, porque o iPhone não permite travar a rotação de um app web.
 - Menu das cinco abas à esquerda, respeitando a área da câmera. Partida e draft usam a tela toda, sem o menu.
-- **Cores:** petróleo `#123247`, petróleo escuro `#0d2636`, petróleo claro `#1a4059`, azul `#1f7ae0`, vermelho `#d93a45` e amarelo `#ffc93c` para a ação principal.
-- **Fontes:** Saira Condensed em títulos e números, Saira em textos. Ficam embutidas no app, para funcionar offline.
+- **Estilo Palco:** toda tela se passa em um ginásio com luzes e plateia, azul de um lado e vermelho do outro. Formas arredondadas, faixas curvas e hexágonos no lugar de blocos retos. Referência em `docs/mockups/versoes-visual.html`, versão A.
+- **Cores:** fundo `#07131c`, painéis `#0c2230` e `#16384d`, azul `#1f7ae0`, vermelho `#d93a45` e dourado `#ffc93c` para a ação principal.
+- **Fontes:** Barlow Condensed itálica em títulos e números, Barlow em textos. Ficam embutidas no app, para funcionar offline.
+- **Ilustrações:** escudos, jogadores e campeões são desenhados a partir do ID e das cores. Uma imagem no pack substitui o desenho.
+- **Mapa da partida:** quadrado, com três rotas, rio, dois covis, bases em cantos opostos e seis acampamentos por lado, no arranjo clássico do gênero. Referência em `docs/mockups/mapa-da-partida.png`.
 - Azul e vermelho indicam os lados. Também há sigla ou posição, para não depender só da cor.
-- Figurinhas: borda branca, fundo colorido, over grande. Sem foto no pack, o rosto é gerado.
 - Áreas de toque de pelo menos 44 px e texto de pelo menos 13 px.
 
 ## 10. Arquitetura **[C]**

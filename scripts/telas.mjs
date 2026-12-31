@@ -60,13 +60,15 @@ try {
       writeFileSync(join(pasta, `${tela}-${nome}.png`), Buffer.from(data, 'base64'))
       const onde = `${tela} em ${width}x${height}`
       if (await js('document.documentElement.scrollWidth > innerWidth')) reclamar(`${onde}: rolagem lateral`)
-      const fora = await js(`[...document.querySelectorAll('.principal')].filter(b => { const r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 }).map(b => b.textContent).join(', ')`)
+      const fora = await js(`[...document.querySelectorAll('.principal, .tela > *:not(.palco), .centro > *')].filter(b => { const r = b.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 }).map(b => b.className + ' ' + b.textContent.slice(0, 20)).join(', ')`)
       if (fora) reclamar(`${onde}: botão fora da tela: ${fora}`)
       const baixos = await js(`[...new Set([...document.querySelectorAll('button, select')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 24)))].join(', ')`)
       if (baixos) reclamar(`${onde}: toque menor que 44 px: ${baixos}`)
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
-      const cortado = await js(`(() => { const t = document.querySelector('.tela-rolavel'); return !!t && ${JSON.stringify(tela)} === 'preparo' && t.scrollHeight > t.clientHeight + 1 })()`)
+      const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }
 
@@ -76,21 +78,50 @@ try {
     await cmd('Page.reload')
     await dormir(300)
     await esperar(achar('Jogar'))
+    await dormir(600)
     await foto('preparo')
+    await js(`document.querySelector('.equipe h2 button').click()`)
+    await dormir(250)
+    await foto('escolher-time')
+    await tocar('Fechar')
+    await js(`document.querySelector('.resumo').click()`)
+    await esperar(`document.querySelector('.opcoes')`)
+    await js(`document.querySelectorAll('.opcoes input[type=radio]')[3].click()`)
+    await dormir(250)
+    await foto('opcoes')
+    await js(`document.querySelectorAll('.opcoes input[type=radio]')[2].click()`)
+    await tocar('Pronto')
     await tocar('Jogar')
     await foto('lados')
-    await esperar(`document.querySelector('.lados button')`)
-    await js(`document.querySelector('.lados button').click()`)
+    await esperar(`document.querySelector('.escolhas button')`)
+    await js(`document.querySelector('.escolhas button').click()`)
     for (let i = 0; i < 10; i++) {
       await esperar(achar('Simular o resto'))
       if (i === 5) await foto('draft')
       await js(`document.querySelector('.opinioes button')?.click()`)
       await dormir(50)
-      if (!(await js(`!!document.querySelector('.vez .principal')`))) await js(`document.querySelector('.grade button:not(.fora)').click()`)
-      await esperar(`document.querySelector('.vez .principal')`)
+      if (!(await js(`!!document.querySelector('.painel .principal')`))) await js(`document.querySelector('.grade button:not(.fora)').click()`)
+      await esperar(`document.querySelector('.painel .principal')`)
       if (i === 5) await foto('draft-selecao')
+      if (i === 5) {
+        const estouram = await js(`(async () => {
+          const nomes = new Set()
+          for (let t = 0; t < 5; t++) {
+            document.querySelectorAll('[role=tab]')[t].click(); await new Promise(r => setTimeout(r, 30))
+            for (let k = 0; k < document.querySelectorAll('.grade button').length; k++) {
+              const b = document.querySelectorAll('.grade button')[k]
+              if (b.classList.contains('fora')) continue
+              if (b.getAttribute('aria-selected') !== 'true') { b.click(); await new Promise(r => setTimeout(r, 8)) }
+              const d = document.querySelector('.detalhe')
+              if ([...d.children].some(x => x.scrollWidth > x.clientWidth + 1) || d.offsetHeight > d.parentElement.offsetHeight) nomes.add(b.textContent)
+            }
+          }
+          return [...nomes].join(', ')
+        })()`)
+        if (estouram) reclamar(`draft em ${width}x${height}: detalhe do campeão não cabe: ${estouram}`)
+      }
       if (i === 5 && (await js(`(() => { const g = document.querySelector('.grade').getBoundingClientRect(); return g.bottom <= innerHeight && g.height >= 121 })()`)) !== true) reclamar(`draft em ${width}x${height}: menos de duas linhas da grade visíveis`)
-      await js(`document.querySelector('.vez .principal').click()`)
+      await js(`document.querySelector('.painel .principal').click()`)
       await dormir(100)
     }
     await esperar(achar('Começar partida'))
@@ -98,6 +129,10 @@ try {
     await cmd('Page.reload')
     await esperar(achar('Continuar série'))
     await foto('retomada')
+    await tocar('Continuar série')
+    await tocar('Começar partida')
+    await esperar(`document.querySelector('.resultado')`)
+    await foto('resultado')
   }
   await cmd('Page.navigate', { url: 'http://localhost:4199/#confronto' })
   await dormir(500)

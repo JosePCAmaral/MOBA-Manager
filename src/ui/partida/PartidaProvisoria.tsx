@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Acao, Dia } from '../../dia/dia'
 import { montarResultado } from '../confrontar'
+import { Palco } from '../comum/Palco'
 import { Jogo } from '../resultado/DetalheJogo'
 
 /** Enquanto a tela da partida não existe, simula e mostra o resultado. Sai na tarefa 8. */
@@ -14,8 +15,9 @@ export function PartidaProvisoria({ dia, enviar, sair }: { dia: Dia; enviar: (a:
   const { a, b } = dia.serie.placar
   return (
     <main className="tela">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 18px', background: 'var(--escuro)' }}>
-        <strong style={{ flex: 1 }}>Série: você {a}, rival {b}</strong>
+      <Palco />
+      <div className="barra-serie">
+        <strong>Série: você {a}, rival {b}</strong>
         {dia.fase === 'fim'
           ? <button className="principal" onClick={sair}>Voltar ao início</button>
           : <button className="principal" onClick={() => enviar({ tipo: 'proximoJogo', modoDraft: dia.modoDraft, modoPartida: dia.modoPartida })}>Próximo jogo</button>}

@@ -1,14 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { agir, contextoDraft, meuLado, politicaMinha, type Dia } from '../../src/dia/dia'
+import { agir, contextoDraft, criarDia, meuLado, politicaMinha, type Dia } from '../../src/dia/dia'
 import { proximaAcao } from '../../src/motor/draft'
 import { escolherIA } from '../../src/motor/draftIA'
 import { criarRng } from '../../src/motor/rng'
 import { POSICOES } from '../../src/tipos'
-import { jogarAte, mundo, naPartida, novo } from './apoio'
+import { jogarAte, mundo, naPartida, novo, preparo } from './apoio'
 
 const semConfig = (d: Dia) => { const { config: _, ...resto } = d.partida!; return resto }
 
 describe('dia de jogo', () => {
+  it('formato, Fearless e ordem do draft vêm da liga do meu time, não de uma escolha', () => {
+    const curto = mundo.regras.draft.filter((p) => p.tipo === 'pick')
+    const m = {
+      ...mundo,
+      ligas: [...mundo.ligas, { ...mundo.ligas[0]!, id: 'l2' }],
+      times: mundo.times.map((t) => (t.id === 't2' ? { ...t, ligaId: 'l2' } : t)),
+      regrasDasLigas: { l2: { melhorDe: 1 as const, fearless: false, draft: curto } },
+    }
+    expect(criarDia(m, preparo()).serie.config).toMatchObject({ melhorDe: 5, mundo: { regras: { fearless: true } } })
+    const d = criarDia(m, preparo({ meuTime: 't2', rival: 't1' }))
+    expect(d.serie.config).toMatchObject({ melhorDe: 1, mundo: { regras: { fearless: false } } })
+    const fim = jogarAte(d, (x) => x.fase === 'fim')
+    expect(fim.serie.jogos).toHaveLength(1)
+    expect(fim.draft!.bans).toEqual({ azul: [], vermelho: [] })
+  })
+
   it('uma MD5 inteira, com tudo jogado, chega ao fim com 3 vitórias e sem repetir campeão', () => {
     const d = jogarAte(novo(), (x) => x.fase === 'fim')
     expect(Math.max(d.serie.placar.a, d.serie.placar.b)).toBe(3)
