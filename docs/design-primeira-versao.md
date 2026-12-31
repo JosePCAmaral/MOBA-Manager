@@ -216,7 +216,7 @@ rendimento = (0,5 x individual + 0,5 x coletivo)
 
 ### Pontos de ação
 
-De 6 a 10 por jogo, com no mínimo 90 segundos de jogo entre eles. Cada um tem de 2 a 4 opções, com risco e uma dica. Tipos iniciais:
+De 5 a 7 por jogo, com no mínimo 2 minutos de jogo entre eles. Cada um tem de 2 a 4 opções, com risco e uma dica. Tipos iniciais:
 
 - Plano dos primeiros minutos
 - Emboscada: qual rota ajudar

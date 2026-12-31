@@ -1,5 +1,4 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import type { ModoDraft, ModoPartida } from '../../dia/dia'
 import { regrasDaLiga } from '../../motor/regras'
 import { escalarTitulares } from '../../motor/escalar'
 import { calcularOver } from '../../motor/jogador'
@@ -7,21 +6,18 @@ import type { Mundo, Posicao } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Folha } from '../comum/Folha'
 import { Grupo } from '../comum/Grupo'
+import { Modos } from '../comum/Modos'
 import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
 import { ESTILOS, NOME_POSICAO } from '../nomes'
 import type { Preferencias } from './preferencias'
 import './preparo.css'
 
-const DRAFTS: [ModoDraft, string, string][] = [['jogado', 'Escolher', 'Eu escolho'], ['simulado', 'Simular', 'Simulado']]
-const PARTIDAS: [ModoPartida, string, string][] = [['jogada', 'Decidir', 'Eu decido'], ['assistida', 'Assistir', 'Só assisto'], ['direta', 'Resultado', 'Só o resultado']]
-
 export function Preparo({ mundo, inicial, jogar }: { mundo: Mundo; inicial: Preferencias; jogar: (p: Preferencias) => void }) {
   const [p, setP] = useState(inicial)
-  const [aberta, setAberta] = useState<'meuTime' | 'rival' | 'opcoes' | null>(null)
+  const [aberta, setAberta] = useState<'meuTime' | 'rival' | null>(null)
   const mudar = (parte: Partial<Preferencias>) => setP((antes) => ({ ...antes, ...parte }))
   const fechar = () => setAberta(null)
-  const texto = <T,>(opcoes: [T, string, string][], v: T) => opcoes.find((o) => o[0] === v)![2]
   const liga = mundo.ligas.find((l) => l.id === mundo.times.find((t) => t.id === p.meuTime)!.ligaId)!
   const { melhorDe, fearless } = regrasDaLiga(mundo, liga.id)
   return (
@@ -34,31 +30,21 @@ export function Preparo({ mundo, inicial, jogar }: { mundo: Mundo; inicial: Pref
       </div>
       <footer className="doca">
         <p className="regras" aria-label="Regras da partida"><small>{liga.nome}</small>MD{melhorDe}{fearless && melhorDe > 1 && ', Fearless'}</p>
-        <button className="resumo" aria-label="Mudar como jogar" onClick={() => setAberta('opcoes')}>
-          <span><small>Draft</small>{texto(DRAFTS, p.modoDraft)}</span>
-          <span><small>Partida</small>{texto(PARTIDAS, p.modoPartida)}</span>
-        </button>
+        <Modos modos={p} mudar={mudar}>
+          {p.modoPartida !== 'jogada' && <Grupo nome="Estilo do time" valor={p.estilo} opcoes={ESTILOS} mudar={(estilo) => mudar({ estilo })} />}
+          {p.modoDraft === 'jogado' && (
+            <label className="chave"><input type="checkbox" checked={p.relogio} onChange={(e) => mudar({ relogio: e.target.checked })} />30 segundos por escolha</label>
+          )}
+        </Modos>
         <button className="principal" onClick={() => jogar(p)}>Jogar</button>
       </footer>
 
-      {(aberta === 'meuTime' || aberta === 'rival') && (
+      {aberta && (
         <EscolherTime
           mundo={mundo} titulo={aberta === 'rival' ? 'Time rival' : 'Seu time'} atual={p[aberta]}
           ocupado={aberta === 'rival' ? { id: p.meuTime, texto: 'É o seu time' } : { id: p.rival, texto: 'É o rival' }}
           fechar={fechar} escolher={(id) => { mudar({ [aberta]: id }); fechar() }}
         />
-      )}
-      {aberta === 'opcoes' && (
-        <Folha titulo="Como jogar" fechar={fechar}>
-          <div className="opcoes">
-            <Grupo nome="Draft" valor={p.modoDraft} opcoes={DRAFTS} mudar={(modoDraft) => mudar({ modoDraft })} />
-            <Grupo nome="Partida" valor={p.modoPartida} opcoes={PARTIDAS} mudar={(modoPartida) => mudar({ modoPartida })} />
-            {p.modoPartida !== 'jogada' && <Grupo nome="Estilo do time" valor={p.estilo} opcoes={ESTILOS} mudar={(estilo) => mudar({ estilo })} />}
-            {p.modoDraft === 'jogado' && (
-              <label className="chave"><input type="checkbox" checked={p.relogio} onChange={(e) => mudar({ relogio: e.target.checked })} />30 segundos por escolha</label>
-            )}
-          </div>
-        </Folha>
       )}
     </main>
   )

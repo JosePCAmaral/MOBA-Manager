@@ -13,8 +13,8 @@ export const mundo = criarMundoTeste()
 export function memoria(): Guarda & { valor: string | null } {
   return { valor: null, ler() { return this.valor }, gravar(t) { this.valor = t }, apagar() { this.valor = null } }
 }
-export function abrir(guarda: Guarda = memoria(), preferencias: Guarda = memoria(), semente = 'tela') {
-  return render(<App mundo={mundo} guarda={guarda} preferencias={preferencias} criarSemente={() => semente} />)
+export function abrir(guarda: Guarda = memoria(), preferencias: Guarda = memoria(), semente = 'tela', m = mundo) {
+  return render(<App mundo={m} guarda={guarda} preferencias={preferencias} criarSemente={() => semente} />)
 }
 export const botao = (nome: string | RegExp) => screen.getByRole('button', { name: nome }) as HTMLButtonElement
 export const tocar = (nome: string | RegExp) => fireEvent.click(botao(nome))

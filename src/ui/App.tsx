@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { agir, criarDia, type Acao, type Dia } from '../dia/dia'
-import { retomar, salvar, type Guarda } from '../dia/save'
+import { esquecer, retomar, salvar, type Guarda } from '../dia/save'
 import type { Mundo } from '../tipos'
+import type { SaidasDaSerie } from './resultado/Resultado'
 import './base.css'
 import { Escudo } from './comum/Escudo'
 import { Palco } from './comum/Palco'
@@ -47,9 +48,13 @@ export function App({ mundo, guarda, preferencias, criarSemente }: AppProps) {
     <>
       {aviso && <p className="aviso" role="status">{aviso}</p>}
       {dia ? (
-        <Tela dia={dia} enviar={enviar} sair={() => { setSalva(dia.fase === 'fim' ? null : dia); trocar(null) }} />
+        <Tela
+          dia={dia} enviar={enviar} concluir={() => esquecer(guarda)}
+          sair={() => { setSalva(null); trocar(null) }}
+          jogarDeNovo={() => { if (atual.current === dia) guardar(criarDia(mundo, { ...dia.preparo, semente: criarSemente() })) }}
+        />
       ) : salva ? (
-        <Retomada dia={salva} continuar={() => { trocar(salva) }} apagar={() => { setSalva(null); try { guarda.apagar() } catch { /* nada a limpar */ } }} />
+        <Retomada dia={salva} continuar={() => { trocar(salva) }} apagar={() => { setSalva(null); esquecer(guarda) }} />
       ) : (
         <Preparo
           mundo={mundo}
@@ -62,7 +67,7 @@ export function App({ mundo, guarda, preferencias, criarSemente }: AppProps) {
   )
 }
 
-function Tela({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair: () => void }) {
+function Tela({ dia, enviar, ...saidas }: { dia: Dia; enviar: (a: Acao) => void } & SaidasDaSerie) {
   const chave = dia.serie.config.semente + dia.sementeJogo
   switch (dia.fase) {
     case 'lados':
@@ -71,7 +76,7 @@ function Tela({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair
     case 'posicoes':
       return <Draft key={chave} dia={dia} enviar={enviar} />
     default:
-      return <Partida key={chave} dia={dia} enviar={enviar} sair={sair} />
+      return <Partida key={chave} dia={dia} enviar={enviar} {...saidas} />
   }
 }
 
@@ -81,6 +86,7 @@ function Retomada({ dia, continuar, apagar }: { dia: Dia; continuar: () => void;
   const time = (id: string) => mundo.times.find((t) => t.id === id)!
   const [meu, rival] = [time(dia.preparo.meuTime), time(dia.preparo.rival)]
   const { a, b } = dia.serie.placar
+  const acabou = dia.fase === 'fim'
   return (
     <main className="tela retomada">
       <Palco />
@@ -91,7 +97,7 @@ function Retomada({ dia, continuar, apagar }: { dia: Dia; continuar: () => void;
       </h1>
       {confirmando ? (
         <>
-          <p>A série em andamento será apagada.</p>
+          <p>A série guardada será apagada.</p>
           <div>
             <button onClick={() => setConfirmando(false)}>Cancelar</button>
             <button className="principal" onClick={apagar}>Apagar e começar outra</button>
@@ -99,10 +105,10 @@ function Retomada({ dia, continuar, apagar }: { dia: Dia; continuar: () => void;
         </>
       ) : (
         <>
-          <p>Série em andamento, MD{melhorDe}, jogo {a + b + (dia.fase === 'resultado' ? 0 : 1)}.</p>
+          <p>{acabou ? 'A série terminou. Falta ver o resultado.' : `Série em andamento, MD${melhorDe}, jogo ${a + b + (dia.fase === 'resultado' ? 0 : 1)}.`}</p>
           <div>
             <button onClick={() => setConfirmando(true)}>Começar outra</button>
-            <button className="principal" onClick={continuar}>Continuar série</button>
+            <button className="principal" onClick={continuar}>{acabou ? 'Ver resultado' : 'Continuar série'}</button>
           </div>
         </>
       )}

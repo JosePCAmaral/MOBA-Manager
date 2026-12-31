@@ -115,7 +115,7 @@ export const PARTIDA = {
 
   /** Chance por minuto de um abate comum e de uma torre comum. */
   chanceAbate: 0.5,
-  chanceTorre: 0.155,
+  chanceTorre: 0.175,
   inicioTorres: 9,
 
   /** Investidas comuns contra a base. */
@@ -126,7 +126,7 @@ export const PARTIDA = {
   crescimentoFinal: 0.05,
   minutoFinal: 55,
   /** Chance de a luta vencida virar avanço na base, a partir de `inicioInvestidas`. */
-  avancoAposLuta: 0.55,
+  avancoAposLuta: 0.75,
   bonusDefesaBase: 0.05,
 
   dragao: { inicio: 5, intervalo: 5, espera: 3, bonus: 0.01, bonusQuarto: 0.05 },
@@ -138,8 +138,8 @@ export const PARTIDA = {
 
 export const DECISOES = {
   /** Minutos em que surgem pontos de ação. O espaço cresce para caber em jogos longos. */
-  minutos: [1, 4, 7, 10, 14, 18, 22, 26, 31, 37, 43],
-  maximo: 10,
+  minutos: [1, 6, 11, 16, 21, 26, 32],
+  maximo: 7,
   espacoMinimo: 2,
   /** Quanto o posicionamento varia de um ponto de ação para outro, em fração da força. */
   desvioSituacao: 0.18,
@@ -176,5 +176,5 @@ export const TRACOS_JOGADA = {
 
 export const DIA = {
   /** Aumentar quando uma mudança no motor puder fazer uma série salva terminar diferente. */
-  versaoSave: 2,
+  versaoSave: 3,
 } as const

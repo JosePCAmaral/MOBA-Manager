@@ -14,8 +14,7 @@ interface Save { versao: number; preparo: Preparo; acoes: Acao[] }
 /** Devolve false se o aparelho recusar. O jogo continua, só não poderá ser retomado. */
 export function salvar(g: Guarda, d: Dia): boolean {
   try {
-    if (d.fase === 'fim') g.apagar()
-    else g.gravar(JSON.stringify({ versao: DIA.versaoSave, preparo: d.preparo, acoes: d.acoes } satisfies Save))
+    g.gravar(JSON.stringify({ versao: DIA.versaoSave, preparo: d.preparo, acoes: d.acoes } satisfies Save))
     return true
   } catch {
     return false
@@ -35,16 +34,15 @@ export function retomar(g: Guarda, mundo: Mundo): { dia: Dia | null; aviso: stri
     const save = JSON.parse(texto) as Save
     if (save.versao !== DIA.versaoSave) throw new Error('versão diferente')
     const dia = save.acoes.reduce(agir, criarDia(mundo, save.preparo))
-    if (dia.fase !== 'fim') return { dia, aviso: null }
-    apagar(g)
-    return { dia: null, aviso: null }
+    return { dia, aviso: null }
   } catch {
-    apagar(g)
+    esquecer(g)
     return { dia: null, aviso: 'A série salva não pôde ser retomada.' }
   }
 }
 
-function apagar(g: Guarda) {
+/** Apaga a série guardada. A série terminada só é esquecida depois que o resultado foi visto. */
+export function esquecer(g: Guarda) {
   try {
     g.apagar()
   } catch {

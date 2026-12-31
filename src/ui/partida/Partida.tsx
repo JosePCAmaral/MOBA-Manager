@@ -9,7 +9,7 @@ import { Grupo } from '../comum/Grupo'
 import { Palco } from '../comum/Palco'
 import { useVisivel } from '../comum/useVisivel'
 import { ESTILOS } from '../nomes'
-import { ResultadoProvisorio } from '../resultado/ResultadoProvisorio'
+import { Resultado, type SaidasDaSerie } from '../resultado/Resultado'
 import { Decisao, Fala } from './Decisao'
 import { COR_LADO, Mapa, useMovimentoReduzido } from './Mapa'
 import { Batedor, Dragao, Torre } from './MapaIlustrado'
@@ -22,10 +22,10 @@ const FALAS = 6
 /** Tempo real mínimo para ler as escolhas dos times, mesmo em 4x. */
 const LEITURA = 4000
 
-export function Partida({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair: () => void }) {
+export function Partida({ dia, enviar, ...saidas }: { dia: Dia; enviar: (a: Acao) => void } & SaidasDaSerie) {
   // Quem retoma já no resultado, ou escolheu ver só o resultado, não passa pelo mapa.
   const [resultado, setResultado] = useState(dia.fase !== 'partida')
-  if (resultado) return <ResultadoProvisorio dia={dia} enviar={enviar} sair={sair} />
+  if (resultado) return <Resultado dia={dia} enviar={enviar} {...saidas} />
   return <AoVivo dia={dia} enviar={enviar} verResultado={() => setResultado(true)} />
 }
 

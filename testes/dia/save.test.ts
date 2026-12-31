@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { retomar, salvar, type Guarda } from '../../src/dia/save'
+import { esquecer, retomar, salvar, type Guarda } from '../../src/dia/save'
 import { jogarAte, mundo, mundoMD, novo } from './apoio'
 
 function memoria(inicial: string | null = null): Guarda & { valor: string | null } {
@@ -16,7 +16,6 @@ describe('retomar a série', () => {
   it('salvar e retomar em cada ação de uma MD3 devolve o mesmo estado', () => {
     const g = memoria()
     jogarAte(novo({ melhorDe: 3 }), (d) => d.fase === 'fim', (d) => {
-      if (d.fase === 'fim') return
       expect(salvar(g, d)).toBe(true)
       const { dia, aviso } = retomar(g, mundoMD(3))
       expect(aviso).toBeNull()
@@ -47,10 +46,13 @@ describe('retomar a série', () => {
     }
   })
 
-  it('série terminada não é guardada nem retomada', () => {
+  it('série terminada fica guardada até o resultado ser visto', () => {
     const g = memoria('antigo')
-    salvar(g, jogarAte(novo({ melhorDe: 1, modoDraft: 'simulado', modoPartida: 'direta' }), (d) => d.fase === 'fim'))
-    expect(g.valor).toBeNull()
+    const d = jogarAte(novo({ melhorDe: 1, modoDraft: 'simulado', modoPartida: 'direta' }), (x) => x.fase === 'fim')
+    salvar(g, d)
+    expect(retomar(g, mundoMD(1)).dia).toEqual(d)
+    esquecer(g)
+    expect(retomar(g, mundoMD(1))).toEqual({ dia: null, aviso: null })
   })
 
   it('aparelho sem espaço ou bloqueado não derruba o jogo', () => {

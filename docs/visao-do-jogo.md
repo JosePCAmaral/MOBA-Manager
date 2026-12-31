@@ -35,7 +35,7 @@ A partida tem duas partes, **draft** e **jogo**. Cada uma pode ser simulada ou j
   - **Direto**: só simula e mostra o resultado.
   - **Assistido**: mostra o mapa com campeões, minions, torres, dragão e objetivos feitos.
 - Direto, assistido e jogado usam o mesmo motor de simulação. Nenhum modo tem vantagem escondida.
-- Uma partida jogada tem cerca de 6 a 10 decisões e dura por volta de 5 minutos.
+- Uma partida jogada tem cerca de 5 a 7 decisões e dura por volta de 5 minutos.
 - Você decide a jogada. Atributos, composição e ouro definem se ela dá certo.
 - As opiniões dos jogadores podem estar erradas, e ignorá-las pode afetar a moral.
 - No assistido dá para acelerar, pausar e trocar o estilo durante o jogo.
