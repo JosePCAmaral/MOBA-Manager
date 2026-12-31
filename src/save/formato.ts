@@ -1,0 +1,64 @@
+import { agir, type Acao, type Dia, type Preparo } from '../dia/dia'
+import { CARREIRA, DIA } from '../motor/constantes'
+import { criarMinhaSerie, minhaSerieDeHoje, proximaSerie, type Carreira } from '../mundo/carreira'
+import { calcularRanking, pontosDoAno } from '../mundo/ranking'
+import { configDaSerie, diasDoAno, seriesDoDia } from '../mundo/temporada'
+
+/** A minha série em andamento. O mundo e as regras vêm da carreira. */
+export interface SaveSerie { versao: number; preparo: Preparo; acoes: Acao[] }
+
+export type Migracoes = Record<number, (antiga: never) => unknown>
+/** Versão -> como passar dela para a seguinte. Ao mudar o formato da carreira, some 1 em CARREIRA.versaoSave e escreva a passagem aqui. */
+export const MIGRACOES: Migracoes = {}
+
+export class VersaoNova extends Error {}
+
+/** Devolve a carreira na versão atual, ou lança erro se ela não puder ser usada. */
+export function lerCarreira(dados: unknown, migracoes: Migracoes): Carreira {
+  let c = dados as { versao: number }
+  if (typeof c !== 'object' || c === null || !Number.isInteger(c.versao)) throw new Error('Não é uma carreira.')
+  if (c.versao > CARREIRA.versaoSave) throw new VersaoNova()
+  while (c.versao < CARREIRA.versaoSave) {
+    const { versao } = c
+    const passar = migracoes[versao]
+    if (!passar) throw new Error(`Falta a passagem da versão ${versao}.`)
+    c = passar(c as never) as { versao: number }
+    if (c.versao !== versao + 1) throw new Error(`A passagem da versão ${versao} não chegou à seguinte.`)
+  }
+  return conferir(c as Carreira)
+}
+
+/** Usa os dados como o jogo usaria: o que estiver faltando aparece aqui, e não no meio da carreira. */
+function conferir(c: Carreira): Carreira {
+  const textos = [c.id, c.manager, c.timeId, c.semente, c.temporada.semente]
+  if (textos.some((x) => typeof x !== 'string')) throw new Error('Faltam dados da carreira.')
+  if (!Number.isInteger(c.temporada.numero) || !Number.isInteger(c.dia) || c.dia < 0 || c.dia > diasDoAno(c.mundo)) throw new Error('Data inválida.')
+  const time = c.mundo.times.find((t) => t.id === c.timeId)
+  if (!time || !Array.isArray(c.historico) || !Array.isArray(c.anteriores)) throw new Error('Faltam dados da carreira.')
+  if (c.mundo.competicoes.some((x) => !c.temporada.competicoes[x.id]?.estatisticas)) throw new Error('Falta uma competição.')
+  calcularRanking(c.mundo, c.temporada)
+  pontosDoAno(c.mundo, c.temporada, time.ligaId)
+  for (const dia of [c.dia, proximaSerie(c)?.serie.dia ?? c.dia]) {
+    for (const s of seriesDoDia(c.temporada, dia)) configDaSerie(c.mundo, c.temporada, s)
+  }
+  return c
+}
+
+export const salvarSerie = (d: Dia): SaveSerie => ({ versao: DIA.versaoSave, preparo: d.preparo, acoes: d.acoes })
+
+/** Se a série guardada é a que o meu time tem hoje. */
+export function serieDeHoje(c: Carreira, s: SaveSerie | null | undefined): boolean {
+  const minha = minhaSerieDeHoje(c)
+  return minha !== null && configDaSerie(c.mundo, c.temporada, minha).semente === s?.preparo?.semente
+}
+
+/** Refaz a série repetindo as ações. Nula se ela não vale mais. */
+export function refazerSerie(c: Carreira, s: SaveSerie | null): Dia | null {
+  try {
+    if (s?.versao !== DIA.versaoSave || !serieDeHoje(c, s)) return null
+    const { modoDraft, modoPartida, estilo, relogio } = s.preparo
+    return s.acoes.reduce(agir, criarMinhaSerie(c, { modoDraft, modoPartida, estilo, relogio }))
+  } catch {
+    return null
+  }
+}

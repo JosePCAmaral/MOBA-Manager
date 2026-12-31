@@ -69,6 +69,7 @@ src/mundo/carreira.ts             criar, avançar um dia, minha série, virar o 
 src/mundo/estatisticas.ts         somas por jogador, campeão e time
 src/pack/lerCompeticoes.ts        lê as quatro planilhas novas
 src/save/banco.ts                 IndexedDB
+src/save/formato.ts               versões, conferência e série em andamento
 src/save/carreiras.ts             três carreiras, cópia anterior, exportar e importar
 src/ui/carreira/                  Carreiras, NovaCarreira, Menu, Inicio, useCarreira
 src/ui/mundo/                     Mundo, Competicao, Tabela, Chave, Jogos, Estatisticas
@@ -365,19 +366,21 @@ it('o amistoso continua igual', …)
 
 ### Tarefa 7: Carreiras salvas
 
-**Arquivos:** criar `src/save/banco.ts`, `src/save/carreiras.ts`, `testes/save/carreiras.test.ts`; modificar `package.json` (`fake-indexeddb`).
+**Arquivos:** criar `src/save/banco.ts`, `src/save/formato.ts`, `src/save/carreiras.ts`, `testes/save/carreiras.test.ts`; modificar `package.json` (`fake-indexeddb`).
 
 **Produz:**
 ```ts
 interface ResumoCarreira { vaga: 1 | 2 | 3; manager: string; time: Time; temporada: number; dia: number }
 interface Carreiras {
   listar(): Promise<ResumoCarreira[]>
-  abrir(vaga: number): Promise<{ carreira: Carreira; serie: SaveSerie | null; aviso: string | null }>
-  /** Falha com 'outraAba' se a carreira guardada for mais nova que a aberta. */
+  /** A série já vem refeita, no ponto em que parou. */
+  abrir(vaga: number): Promise<{ ok: true; carreira: Carreira; serie: Dia | null; aviso: string | null } | { ok: false; motivo: string }>
+  /** Também cria, em vaga vazia. 'outraAba' se a vaga mudou desde que esta aba a abriu. */
   guardar(vaga: number, c: Carreira): Promise<'ok' | 'cheio' | 'outraAba'>
-  guardarSerie(vaga: number, s: SaveSerie | null): Promise<'ok' | 'cheio' | 'outraAba'>
+  guardarSerie(vaga: number, d: Dia | null): Promise<'ok' | 'cheio' | 'outraAba'>
   apagar(vaga: number): Promise<void>
   exportar(vaga: number): Promise<Blob>
+  /** Troca o que houver na vaga: a tela confirma antes. */
   importar(vaga: number, arquivo: Blob): Promise<{ ok: true } | { ok: false; motivo: string }>
 }
 MIGRACOES: Record<number, (antiga: unknown) => unknown>   // versão -> versão seguinte
@@ -415,7 +418,7 @@ it('arquivo que não é uma carreira: explica e não muda nada', …)
 **Arquivos:** criar `src/ui/carreira/{Carreiras,NovaCarreira,Menu,Inicio,useCarreira}` e `carreira.css`, `testes/ui/carreira.test.tsx`; modificar `src/ui/App.tsx`, `src/ui/main.tsx`, `src/ui/resultado/FimDaSerie.tsx`, `scripts/telas.mjs`.
 
 **Telas**
-- **Entrada:** três vagas de carreira, com escudo, manager, temporada e semana, mais **Amistoso**. Apagar pede confirmação. Exportar e importar ficam em cada vaga.
+- **Entrada:** três vagas de carreira, com escudo, manager, temporada e semana, mais **Amistoso**. Apagar pede confirmação. Exportar e importar ficam em cada vaga, e importar por cima de uma carreira também pede confirmação.
 - **Nova carreira:** nome do manager, liga e time, com over médio e orçamento à vista.
 - **Início:** à esquerda, a próxima série com os dois escudos, competição, fase, MD e dia. À direita, resumo da tabela com o meu time em destaque e a agenda da semana. O botão amarelo é **Jogar** no dia da série e **Avançar** nos outros.
 - **Avançando:** os dias passam na tela com os placares do dia, e **Parar** interrompe ao fim do dia.
