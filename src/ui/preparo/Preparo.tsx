@@ -1,39 +1,20 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import type { ModoDraft, ModoPartida } from '../../dia/dia'
 import { regrasDaLiga } from '../../motor/regras'
-import type { Estilo } from '../../motor/decisoesIA'
 import { escalarTitulares } from '../../motor/escalar'
 import { calcularOver } from '../../motor/jogador'
 import type { Mundo, Posicao } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Folha } from '../comum/Folha'
+import { Grupo } from '../comum/Grupo'
 import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
-import { NOME_POSICAO } from '../nomes'
+import { ESTILOS, NOME_POSICAO } from '../nomes'
 import type { Preferencias } from './preferencias'
 import './preparo.css'
 
 const DRAFTS: [ModoDraft, string, string][] = [['jogado', 'Escolher', 'Eu escolho'], ['simulado', 'Simular', 'Simulado']]
 const PARTIDAS: [ModoPartida, string, string][] = [['jogada', 'Decidir', 'Eu decido'], ['assistida', 'Assistir', 'Só assisto'], ['direta', 'Resultado', 'Só o resultado']]
-const ESTILOS: [Estilo, string][] = [['agressivo', 'Agressivo'], ['medio', 'Médio'], ['passivo', 'Passivo']]
-
-function Grupo<T extends string | number>({ nome, valor, opcoes, mudar }: {
-  nome: string; valor: T; opcoes: (readonly [T, string, ...string[]])[]; mudar: (v: T) => void
-}) {
-  return (
-    <fieldset className="grupo">
-      <legend>{nome}</legend>
-      <div>
-        {opcoes.map(([v, texto]) => (
-          <label key={v}>
-            <input type="radio" name={nome} checked={v === valor} onChange={() => mudar(v)} />
-            <span>{texto}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 export function Preparo({ mundo, inicial, jogar }: { mundo: Mundo; inicial: Preferencias; jogar: (p: Preferencias) => void }) {
   const [p, setP] = useState(inicial)

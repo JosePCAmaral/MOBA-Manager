@@ -8,7 +8,7 @@ import { Palco } from './comum/Palco'
 import { VireOCelular } from './comum/VireOCelular'
 import { Draft } from './draft/Draft'
 import { Lados } from './draft/Lados'
-import { PartidaProvisoria } from './partida/PartidaProvisoria'
+import { Partida } from './partida/Partida'
 import { Preparo } from './preparo/Preparo'
 import { gravarPreferencias, lerPreferencias } from './preparo/preferencias'
 
@@ -71,7 +71,7 @@ function Tela({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair
     case 'posicoes':
       return <Draft key={chave} dia={dia} enviar={enviar} />
     default:
-      return <PartidaProvisoria key={chave} dia={dia} enviar={enviar} sair={sair} />
+      return <Partida key={chave} dia={dia} enviar={enviar} sair={sair} />
   }
 }
 

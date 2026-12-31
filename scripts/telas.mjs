@@ -67,7 +67,7 @@ try {
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
       const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
-      const cortadas = await js(`[...new Set([...document.querySelectorAll('.nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
       if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }
@@ -131,8 +131,42 @@ try {
     await foto('retomada')
     await tocar('Continuar série')
     await tocar('Começar partida')
+    const opcoes = `document.querySelectorAll('.decisao button')`
+    for (let i = 0; i < 6; i++) {
+      await tocar('Pular até')
+      await esperar(`${opcoes}.length || document.querySelector('.desfecho')`)
+      if (!(await js(`${opcoes}.length`))) break
+      if (i === 4) await foto('decisao')
+      if (await js(`(() => { const d = document.querySelector('.decisao > div'); return d.scrollHeight > d.clientHeight + 1 })()`)) reclamar(`decisão ${i + 1} em ${width}x${height}: as opções precisam rolar`)
+      await js(`${opcoes}[0].click()`)
+      if (i === 4) { await dormir(700); await foto('partida') }
+      await dormir(80)
+    }
+    if (nome !== 'pc') {
+      // Celular modesto: processador 4x mais lento.
+      await cmd('Emulation.setCPUThrottlingRate', { rate: 4 })
+      const quadros = await js(`new Promise(r => { let n = 0; const t0 = performance.now(); requestAnimationFrame(function q(t) { n++; if (t - t0 < 2000) requestAnimationFrame(q); else r(Math.round(n / (t - t0) * 1000)) }) })`)
+      await cmd('Emulation.setCPUThrottlingRate', { rate: 1 })
+      console.log(`Partida em ${width}x${height}, processador 4x mais lento: ${quadros} quadros por segundo`)
+      if (quadros < 30) reclamar(`partida em ${width}x${height}: ${quadros} quadros por segundo`)
+    }
+    if (!(await js(`!!document.querySelector('.desfecho')`))) {
+      if (await js(`${opcoes}.length`)) await js(`${opcoes}[0].click()`)
+      await tocar('Ir para o resultado')
+    } else await tocar('Ver resultado')
     await esperar(`document.querySelector('.resultado')`)
     await foto('resultado')
+    await js(`localStorage.clear(); localStorage.setItem('moba:preferencias', JSON.stringify({ modoPartida: 'assistida', modoDraft: 'simulado' }))`)
+    await cmd('Page.reload')
+    await dormir(300)
+    await tocar('Jogar')
+    await esperar(`document.querySelector('.escolhas button')`)
+    await js(`document.querySelector('.escolhas button').click()`)
+    await esperar(`document.querySelector('.controles')`)
+    await js(`document.querySelectorAll('.controles input')[5].click()`)
+    await dormir(nome === 'celular' ? 14000 : 4000)
+    await js(`document.querySelector('.pausa').click()`)
+    await foto('assistida')
   }
   await cmd('Page.navigate', { url: 'http://localhost:4199/#confronto' })
   await dormir(500)

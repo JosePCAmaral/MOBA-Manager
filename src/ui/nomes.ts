@@ -1,3 +1,4 @@
+import type { Estilo } from '../motor/decisoesIA'
 import type { Classe, Dano, Fase, Funcao, Posicao, Traco } from '../tipos'
 
 export const NOME_POSICAO: Record<Posicao, string> = {
@@ -18,3 +19,4 @@ export const NOME_TRACO: Record<Traco, string> = {
 }
 /** Borda do retrato conforme a maestria de quem vai jogar. O nome do nível sempre aparece junto. */
 export const COR_NIVEL: Record<string, string> = { Main: '#ffc93c', 'Confortável': '#7fe3f5', Treinado: '#d59a68', Improvisado: '#8499a6' }
+export const ESTILOS: [Estilo, string][] = [['agressivo', 'Agressivo'], ['medio', 'Médio'], ['passivo', 'Passivo']]

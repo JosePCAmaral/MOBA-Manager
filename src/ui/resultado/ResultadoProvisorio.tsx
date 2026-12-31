@@ -1,16 +1,10 @@
-import { useEffect } from 'react'
 import type { Acao, Dia } from '../../dia/dia'
-import { montarResultado } from '../confrontar'
 import { Palco } from '../comum/Palco'
-import { Jogo } from '../resultado/DetalheJogo'
+import { montarResultado } from '../confrontar'
+import { Jogo } from './DetalheJogo'
 
-/** Enquanto a tela da partida não existe, simula e mostra o resultado. Sai na tarefa 8. */
-export function PartidaProvisoria({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair: () => void }) {
-  const jogando = dia.fase === 'partida'
-  useEffect(() => {
-    if (jogando) enviar({ tipo: 'irAoFim', estilo: dia.preparo.estilo })
-  })
-  if (jogando) return null
+/** O resultado do jogo até a tarefa 10, que traz a tela definitiva e o fim da série. */
+export function ResultadoProvisorio({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair: () => void }) {
   const { mundo } = dia.serie.config
   const { a, b } = dia.serie.placar
   return (
