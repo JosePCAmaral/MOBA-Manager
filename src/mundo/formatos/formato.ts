@@ -1,9 +1,8 @@
+import type { TipoFase } from '../../tipos'
 import type { ResumoSerie } from '../simularSerie'
 import { chave } from './chave'
 import { suico } from './suico'
 import { todosContraTodos } from './todos'
-
-export type TipoFase = 'todos_contra_todos' | 'suico' | 'eliminacao' | 'eliminacao_dupla'
 
 export interface Serie {
   /** Único dentro da fase. */
@@ -43,8 +42,8 @@ export interface Formato {
 }
 
 export const FORMATOS: Record<TipoFase, Formato> = {
-  todos_contra_todos: todosContraTodos,
+  todosContraTodos,
   suico,
   eliminacao: chave,
-  eliminacao_dupla: chave,
+  eliminacaoDupla: chave,
 }

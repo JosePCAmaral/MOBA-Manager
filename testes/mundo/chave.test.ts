@@ -3,9 +3,9 @@ import { desenharChave } from '../../src/mundo/formatos/chave'
 import { FORMATOS, type Serie } from '../../src/mundo/formatos/formato'
 import { fase, jogarFase, nomes } from './apoio'
 
-const DUPLA = FORMATOS.eliminacao_dupla
+const DUPLA = FORMATOS.eliminacaoDupla
 const SIMPLES = FORMATOS.eliminacao
-const dupla = (avancam: number, semente = 'x', grupos = 1) => fase({ tipo: 'eliminacao_dupla', avancam, semente, grupos })
+const dupla = (avancam: number, semente = 'x', grupos = 1) => fase({ tipo: 'eliminacaoDupla', avancam, semente, grupos })
 const simples = (semente = 'x') => fase({ tipo: 'eliminacao', semente })
 const derrotas = (t: string, series: Serie[]) => series.filter((s) => (s.resultado!.vencedor === 'a' ? s.b : s.a) === t).length
 const par = (s: Pick<Serie, 'a' | 'b'>) => [s.a, s.b].sort().join(' x ')

@@ -116,6 +116,68 @@ export interface Regras {
   draft: PassoDraft[]
 }
 
+export const TIPOS_FASE = ['todosContraTodos', 'suico', 'eliminacao', 'eliminacaoDupla'] as const
+export type TipoFase = (typeof TIPOS_FASE)[number]
+
+export const ORIGENS = ['liga', 'classificacao', 'pontos', 'torneio'] as const
+/** De onde vem quem entra em uma fase. Os campos usados dependem de `origem`. */
+export interface Vaga {
+  origem: (typeof ORIGENS)[number]
+  ligaId?: string
+  /** Em vez de `ligaId`: a liga do time que ficou nesta posição de outra competição. */
+  ligaDe?: { competicaoId: string; posicao: number }
+  /** Ligas que `ligaDe` pula, passando ao colocado seguinte. */
+  exceto: string[]
+  etapa?: number
+  posicao?: number
+}
+
+export interface FaseCompeticao {
+  id: string
+  nome: string
+  tipo: TipoFase
+  grupos: number
+  /** Quantos times jogam a fase. */
+  times: number
+  /** Id da fase anterior de onde vêm os classificados, depois das vagas diretas. */
+  recebe?: string
+  /** Recebe o último classificado de cada uma das N ligas mais fracas da competição. */
+  pioresLigas?: number
+  /** Quantos passam, somando os grupos. */
+  avancam: number
+  /** Sem valor, vale a regra da liga, ou a geral em torneios. */
+  melhorDe?: 1 | 3 | 5
+  /** No suíço, para séries que podem classificar ou eliminar. */
+  melhorDeDecisivo?: 1 | 3 | 5
+  fearless?: boolean
+  /** A partir de 1. */
+  semana: number
+  semanas: number
+  /** Dias da semana com jogos: 0 é segunda-feira. */
+  dias: number[]
+  vagas: Vaga[]
+}
+
+export interface Competicao {
+  id: string
+  nome: string
+  /** Só em etapas de liga. Sem liga, é torneio internacional. */
+  ligaId?: string
+  etapa?: number
+  /** Pontos no ano por colocação. */
+  pontos: number[]
+  fases: FaseCompeticao[]
+}
+
+/** Um trecho do ano, em semanas, incluindo as duas pontas. */
+export interface Periodo {
+  inicio: number
+  fim: number
+  nome: string
+  /** Se há transferências. */
+  janela: boolean
+}
+
 export interface Mundo {
   regioes: Regiao[]
   ligas: Liga[]
@@ -127,6 +189,10 @@ export interface Mundo {
   regras: Regras
   /** ligaId -> só as regras que essa liga muda */
   regrasDasLigas: Record<string, Partial<Regras>>
+  /** Na ordem da planilha. */
+  competicoes: Competicao[]
+  /** Os períodos do ano, em ordem. O último termina o ano. */
+  calendario: Periodo[]
 }
 
 /** Frações: forma e moral de -0,03 a 0,03; energia de -0,06 a 0. */

@@ -105,7 +105,7 @@ export function desenharChave(times: string[], feitas: Serie[], c: ConfigFase): 
   return dividirEmGrupos(times, c.grupos).flatMap((g, grupo) => tabelaDe(g.length, c).map((x): CasaDaChave => {
     let [a, b] = x.de.map((o) => resolver(o, g, grupo, series)) as [string | null, string | null]
     // A preferência é de quem entrou melhor. Na final da dupla, é de quem veio da superior.
-    const daSuperior = c.tipo === 'eliminacao_dupla' && x.chave === 'final'
+    const daSuperior = c.tipo === 'eliminacaoDupla' && x.chave === 'final'
     if (a && b && !daSuperior && g.indexOf(b) < g.indexOf(a)) [a, b] = [b, a]
     return { id: idNoGrupo(grupo, x.id), grupo, chave: x.chave, coluna: x.coluna, linha: x.linha, a, b }
   }))

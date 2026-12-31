@@ -109,6 +109,14 @@ export function criarMundoTeste(): Mundo {
       })),
     },
     regrasDasLigas: {},
+    competicoes: [{
+      id: 'l1-1', nome: 'Liga', ligaId: 'l1', etapa: 1, pontos: [3, 1],
+      fases: [{
+        id: 'regular', nome: 'Fase regular', tipo: 'todosContraTodos', grupos: 1, times: 2, avancam: 1,
+        semana: 1, semanas: 1, dias: [5], vagas: [{ origem: 'liga', ligaId: 'l1', exceto: [] }],
+      }],
+    }],
+    calendario: [{ inicio: 1, fim: 2, nome: 'Temporada', janela: false }],
   }
 }
 

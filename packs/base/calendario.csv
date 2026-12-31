@@ -1,0 +1,11 @@
+inicio,fim,nome,janela
+1,8,1ª etapa,nao
+9,10,Copa de Abertura,nao
+11,11,Janela curta,sim
+12,19,2ª etapa,nao
+20,22,Copa do Meio do Ano,nao
+23,24,Janela do meio do ano,sim
+25,32,3ª etapa,nao
+33,34,Preparação para o Mundial,nao
+35,39,Mundial,nao
+40,48,Pré-temporada,sim

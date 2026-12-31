@@ -37,3 +37,19 @@ Nada é publicado sozinho. Para enviar uma versão nova, repita o passo 2. Quem 
 ## Mudar times, jogadores e campeões
 
 As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/imagens/LEIA-ME.md`.
+
+### Ligas, torneios e calendário
+
+| Planilha | O que define |
+|---|---|
+| `competicoes.csv` | Cada etapa de liga e cada torneio, com os pontos por colocação |
+| `fases.csv` | Formato, tamanho das séries, semanas e dias de jogo de cada fase |
+| `vagas.csv` | Quem entra em cada fase |
+| `calendario.csv` | Os períodos do ano, em semanas, e as janelas de transferência |
+
+- **Formatos (`tipo`):** `todos_contra_todos`, `suico`, `eliminacao` e `eliminacao_dupla`.
+- **`melhor_de` vazio:** vale o da liga em `regras.csv`.
+- **`avancam`:** quantos times passam, somando os grupos. A fase seguinte os recebe com `recebe`.
+- **`origem` em `vagas.csv`:** `liga` (todos os times), `classificacao` (uma posição em uma etapa), `pontos` (o próximo em pontos no ano) ou `torneio` (o próprio time que ficou naquela posição de um torneio).
+
+Depois de editar, rode `npm run pack`. Se o calendário não fechar, ele mostra a planilha, a linha e o que corrigir.

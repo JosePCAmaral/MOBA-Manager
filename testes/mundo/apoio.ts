@@ -4,7 +4,7 @@ import { criarRng, sortear } from '../../src/motor/rng'
 
 export const nomes = (n: number) => Array.from({ length: n }, (_, i) => `t${i + 1}`)
 export const fase = (extra: Partial<ConfigFase> = {}): ConfigFase => ({
-  tipo: 'todos_contra_todos', grupos: 1, avancam: 1, semente: 'fase', regioes: {}, ...extra,
+  tipo: 'todosContraTodos', grupos: 1, avancam: 1, semente: 'fase', regioes: {}, ...extra,
 })
 
 /** Um resultado só com o que a tabela usa. `minutos` vale para todos os jogos. */

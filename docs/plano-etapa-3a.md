@@ -81,28 +81,29 @@ scripts/temporadas.ts             simula anos seguidos e confere
 
 **`competicoes.csv`**: `id,nome,liga,etapa,pontos`. Uma linha por edição: `coreia-1`, `coreia-2`, `coreia-3`, ..., `copa_abertura`, `copa_meio`, `mundial`. Sem `liga`, é torneio internacional. `pontos` lista quanto vale cada colocação no ano, como `10 8 6 5 4 4`; na 2ª etapa, o dobro; na 3ª, o triplo.
 
-**`fases.csv`**: `competicao,id,nome,tipo,grupos,recebe,piores_regioes,avancam,melhor_de,melhor_de_decisivo,fearless,semana,semanas,dias`.
+**`fases.csv`**: `competicao,id,nome,tipo,grupos,times,recebe,piores_ligas,avancam,melhor_de,melhor_de_decisivo,fearless,semana,semanas,dias`.
 - `tipo`: `todos_contra_todos`, `suico`, `eliminacao` ou `eliminacao_dupla`.
+- `times`: quantos times a fase tem. Vazio, vale a soma de quem entra. Com mais linhas de vaga do que times, as que sobram não são usadas.
 - `recebe`: a fase anterior de onde vêm os classificados. Eles entram depois das vagas diretas.
-- `piores_regioes`: esta fase recebe, entre os times da competição, o último classificado de cada uma das N regiões mais fracas. É a entrada do Mundial, com 4.
+- `piores_ligas`: esta fase recebe, entre os times da competição, o último classificado de cada uma das N ligas mais fracas no ranking. É a entrada do Mundial, com 4.
 - `melhor_de_decisivo`: no suíço, o tamanho das séries que podem classificar ou eliminar.
 - `melhor_de` e `fearless` vazios usam a regra da liga; em torneio, a regra geral.
 - `dias`: os dias em que há jogos, como `qui sex sab dom`.
 - `avancam` é o total da fase, somando os grupos.
 - Eliminação dupla com 2 vagas por grupo para quando restam dois times, sem final. É o formato dos grupos da Copa de Abertura.
 
-**`vagas.csv`**: `competicao,fase,vaga,origem,liga,etapa,posicao,regiao_de,regiao_posicao,exceto`.
+**`vagas.csv`**: `competicao,fase,origem,liga,etapa,posicao,liga_de,liga_posicao,exceto`.
 
 | `origem` | Quem entra |
 |---|---|
 | `liga` | Todos os times da liga |
 | `classificacao` | O time naquela `posicao` da liga, naquela `etapa` |
 | `pontos` | O time da liga com mais pontos no ano que ainda não está na competição |
-| `torneio` | O próprio time naquela posição de `regiao_de`. Se já está na competição, ou não foi aos playoffs da última etapa, entra o próximo da região dele em pontos |
+| `torneio` | O próprio time na `liga_posicao` da competição `liga_de`. Se já entrou, ou não foi aos playoffs da última etapa, entra o próximo da liga dele em pontos |
 
-- No lugar de `liga`, `regiao_de` e `regiao_posicao` usam a região de um time de outro torneio: "a região do campeão da Copa de Abertura". Se ela estiver em `exceto`, vale a do time seguinte na classificação daquele torneio.
-- As linhas são resolvidas na ordem, que também é a ordem dos times de cada região. Uma linha `classificacao` cujo time já entrou é pulada.
-- No Mundial: campeões da 3ª etapa, `torneio` com o campeão da Copa do Meio do Ano, `pontos` de cada região e, por último, `pontos` da região do vice.
+- No lugar de `liga`, `liga_de` e `liga_posicao` usam a liga de um time de outro torneio: "a liga do campeão da Copa de Abertura". Se ela estiver em `exceto`, vale a do time seguinte na classificação daquele torneio.
+- As linhas são resolvidas na ordem, que também é a ordem dos times de cada liga. Uma linha `classificacao` cujo time já entrou é pulada.
+- No Mundial: campeões da 3ª etapa, `torneio` com o campeão da Copa do Meio do Ano, `pontos` de cada liga e, por último, `pontos` da liga do vice.
 
 **`calendario.csv`**: `inicio,fim,nome,janela`, em semanas. A última semana define o tamanho do ano.
 
@@ -236,8 +237,8 @@ it('classificar devolve todos os times, uma vez cada', …)
 ```ts
 type TipoFase = 'todos_contra_todos' | 'suico' | 'eliminacao' | 'eliminacao_dupla'
 interface Vaga { origem: 'liga' | 'classificacao' | 'pontos' | 'torneio'; ligaId?: string; etapa?: number; posicao?: number
-  regiaoDe?: { competicaoId: string; posicao: number }; exceto: string[] }
-interface FaseCompeticao { id: string; nome: string; tipo: TipoFase; grupos: number; recebe?: string; pioresRegioes?: number; avancam: number; melhorDeDecisivo?: 1 | 3 | 5
+  ligaDe?: { competicaoId: string; posicao: number }; exceto: string[] }
+interface FaseCompeticao { id: string; nome: string; tipo: TipoFase; grupos: number; times?: number; recebe?: string; pioresLigas?: number; avancam: number; melhorDeDecisivo?: 1 | 3 | 5
   melhorDe?: 1 | 3 | 5; fearless?: boolean; semana: number; semanas: number; dias: number[]; vagas: Vaga[] }
 interface Competicao { id: string; nome: string; ligaId?: string; etapa?: number; pontos: number[]; fases: FaseCompeticao[] }
 interface Periodo { inicio: number; fim: number; nome: string; janela: boolean }
@@ -273,7 +274,7 @@ it('trocar melhor_de em regras.csv muda a fase regular daquela liga', …)
 interface EstadoFase { faseId: string; times: string[]; series: Serie[]; classificacao: string[] | null }
 interface EstadoCompeticao { competicaoId: string; fases: EstadoFase[]; classificacao: string[] | null; estatisticas: Estatisticas }
 interface Temporada { numero: number; semente: string; competicoes: Record<string, EstadoCompeticao> }
-interface Ranking { regioes: string[]; times: string[] }     // da melhor para a pior
+interface Ranking { ligas: string[]; times: string[] }     // da melhor para a pior
 criarTemporada(mundo: Mundo, numero: number, semente: string, ranking: Ranking): Temporada
 seriesDoDia(t: Temporada, dia: number): { competicaoId: string; faseId: string; serie: Serie }[]
 configDaSerie(mundo: Mundo, t: Temporada, serieId: string): ConfigSerie
@@ -286,7 +287,7 @@ pontosDoAno(mundo: Mundo, t: Temporada, ligaId: string): { timeId: string; ponto
 **Regras**
 - O melhor colocado na fase é o time `a`, e decide lado ou ordem no primeiro jogo.
 - Playoffs e torneios são `decisivo`. A fase regular, não.
-- Ranking das regiões: pontos em torneios no ano atual e nos dois anteriores; quanto mais recente, maior o peso (3, 2 e 1). É refeito ao fim de cada torneio, então a Copa do Meio do Ano já conta para o Mundial. No primeiro ano, a média de over dos titulares.
+- Ranking das ligas: pontos em torneios no ano atual e nos dois anteriores; quanto mais recente, maior o peso (3, 2 e 1). É refeito ao fim de cada torneio, então a Copa do Meio do Ano já conta para o Mundial. No primeiro ano, a média de over dos titulares.
 - Empate em pontos do ano: melhor colocação na etapa mais recente.
 - Classificação final da competição: a da última fase, seguida dos eliminados nas anteriores.
 

@@ -32,6 +32,66 @@ export function packValido(quantosCampeoes = 80): ArquivosPack {
     ]),
     'sinergias.csv': 'campeao_a,campeao_b,bonus\nc1,c2,0.02\n',
     'regras.csv': `chave,valor\nfearless,sim\ndraft,${DRAFT_PADRAO}\nmelhor_de,3\n`,
+    'competicoes.csv': 'id,nome,liga,etapa,pontos\nl1-1,Etapa Um,l1,1,3 1\n',
+    'fases.csv': 'competicao,id,nome,tipo,semana,semanas,dias\nl1-1,regular,Fase regular,todos_contra_todos,1,2,sab dom\n',
+    'vagas.csv': 'competicao,fase,origem,liga\nl1-1,regular,liga,l1\n',
+    'calendario.csv': 'inicio,fim,nome,janela\n1,4,Temporada,nao\n',
+  }
+}
+
+/**
+ * Duas ligas de 8 times. Cada uma tem fase regular e playoffs de 6, e as duas alimentam um torneio de 4,
+ * com entrada, vaga por pontos e vaga pela liga de um time.
+ */
+export function packComTorneio(): ArquivosPack {
+  const times = Array.from({ length: 16 }, (_, i) => ({ id: `t${i + 1}`, liga: i < 8 ? 'l1' : 'l2' }))
+  return {
+    ...packValido(),
+    'regioes.csv': 'id,nome\nr1,Região Um\nr2,Região Dois\n',
+    'ligas.csv': 'id,nome,regiao,tier\nl1,Liga Um,r1,1\nl2,Liga Dois,r2,1\n',
+    'times.csv': csv([
+      ['id', 'nome', 'sigla', 'liga', 'cor1', 'cor2', 'orcamento'],
+      ...times.map((t) => [t.id, `Time ${t.id}`, t.id.toUpperCase(), t.liga, '#1f7ae0', '#ffffff', 1000000]),
+    ]),
+    'jogadores.csv': csv([
+      ['id', 'nick', 'time', 'posicao', 'idade', 'over', 'potencial'],
+      ...times.flatMap((t, i) => POSICOES.map((p) => [`${t.id}-${p}`, `Nick ${t.id} ${p}`, t.id, p, 21, 70 + i, 95])),
+    ]),
+    'competicoes.csv': csv([
+      ['id', 'nome', 'liga', 'etapa', 'pontos'],
+      ['l1-1', 'Liga Um, etapa 1', 'l1', 1, '10 8 6 5 4 4'].map((x) => (String(x).includes(',') ? `"${x}"` : x)),
+      ['l2-1', 'Liga Dois etapa 1', 'l2', 1, '10 8 6 5 4 4'],
+      ['copa', 'Copa', '', '', '5 3 1 1'],
+      ['final', 'Mundial', '', '', '9 5 3 3'],
+    ]),
+    // linhas 2 a 9
+    'fases.csv': csv([
+      ['competicao', 'id', 'nome', 'tipo', 'grupos', 'times', 'recebe', 'piores_ligas', 'avancam', 'melhor_de', 'melhor_de_decisivo', 'fearless', 'semana', 'semanas', 'dias'],
+      ['l1-1', 'regular', 'Fase regular', 'todos_contra_todos', '', '', '', '', 6, '', '', '', 1, 4, 'sab dom'],
+      ['l1-1', 'playoffs', 'Playoffs', 'eliminacao_dupla', '', '', 'regular', '', '', 5, '', '', 5, 3, 'sab dom'],
+      ['l2-1', 'regular', 'Fase regular', 'todos_contra_todos', '', '', '', '', 6, 1, '', 'nao', 1, 4, 'qui sex'],
+      ['l2-1', 'playoffs', 'Playoffs', 'eliminacao_dupla', '', '', 'regular', '', '', 5, '', '', 5, 3, 'sab dom'],
+      ['copa', 'mata', 'Mata-mata', 'eliminacao', '', 4, '', '', '', 5, '', '', 8, 1, 'sab dom'],
+      ['final', 'entrada', 'Entrada', 'eliminacao', '', '', '', 2, 1, 3, '', '', 9, 1, 'sab dom'],
+      ['final', 'suica', 'Fase suíça', 'suico', '', '', 'entrada', '', 4, 1, 3, '', 10, 2, 'qui sab dom'],
+      ['final', 'mata', 'Mata-mata', 'eliminacao', '', '', 'suica', '', '', 5, '', '', 12, 1, 'sab dom'],
+    ]),
+    // linhas 2 a 15
+    'vagas.csv': csv([
+      ['competicao', 'fase', 'origem', 'liga', 'etapa', 'posicao', 'liga_de', 'liga_posicao', 'exceto'],
+      ['l1-1', 'regular', 'liga', 'l1', '', '', '', '', ''],
+      ['l2-1', 'regular', 'liga', 'l2', '', '', '', '', ''],
+      ['copa', 'mata', 'classificacao', 'l1', 1, 1, '', '', ''],
+      ['copa', 'mata', 'classificacao', 'l2', 1, 1, '', '', ''],
+      ['copa', 'mata', 'classificacao', 'l1', 1, 2, '', '', ''],
+      ['copa', 'mata', 'classificacao', 'l2', 1, 2, '', '', ''],
+      ['final', 'suica', 'classificacao', 'l1', 1, 1, '', '', ''],
+      ['final', 'suica', 'classificacao', 'l2', 1, 1, '', '', ''],
+      ['final', 'suica', 'torneio', '', '', '', 'copa', 1, ''],
+      ...['l1', 'l2', 'l1', 'l2', 'l1'].map((l) => ['final', 'suica', 'pontos', l, '', '', '', '', '']),
+      ['final', 'suica', 'pontos', '', '', '', 'copa', 2, 'l2'],
+    ]),
+    'calendario.csv': 'inicio,fim,nome,janela\n1,12,Temporada,nao\n13,14,Férias,sim\n',
   }
 }
 

@@ -4,7 +4,7 @@ import { montarTabela } from '../../src/mundo/classificacao'
 import { FORMATOS, type Serie } from '../../src/mundo/formatos/formato'
 import { fase, jogada, jogarFase, nomes } from './apoio'
 
-const TODOS = FORMATOS.todos_contra_todos
+const TODOS = FORMATOS.todosContraTodos
 const par = (s: Pick<Serie, 'a' | 'b'>) => [s.a, s.b].sort().join(' x ')
 const ordem = (times: string[], series: Serie[], semente = 'x') => montarTabela(times, series, semente).map((l) => l.timeId)
 
