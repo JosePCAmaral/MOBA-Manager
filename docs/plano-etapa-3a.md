@@ -322,16 +322,21 @@ it('sobrevive a JSON no meio de cada fase', …)
 **Produz:**
 ```ts
 interface Carreira { versao: number; id: string; manager: string; timeId: string; semente: string
-  mundo: Mundo; dia: number; temporada: Temporada; ranking: Ranking
+  mundo: Mundo; dia: number; temporada: Temporada
   anteriores: Temporada[]            // as duas últimas, sem estatísticas
   historico: { temporada: number; campeoes: Record<string, string> }[] }
-type Parada = { tipo: 'minhaSerie'; serieId: string } | { tipo: 'faseEncerrada'; competicaoId: string } | { tipo: 'fimDoAno' }
+type Parada = { tipo: 'minhaSerie'; endereco: EnderecoSerie } | { tipo: 'faseEncerrada'; fases: EnderecoFase[] } | { tipo: 'fimDoAno' }
 criarCarreira(mundo: Mundo, p: { id: string; manager: string; timeId: string; semente: string }): Carreira
 /** Simula as séries dos outros no dia atual e passa ao seguinte. Se há série minha sem resultado, só avisa. */
 avancarDia(c: Carreira): { carreira: Carreira; parada: Parada | null }
-proximaSerie(c: Carreira): { serie: Serie; dia: number } | null
+minhaSerieDeHoje(c: Carreira): (EnderecoSerie & { serie: Serie }) | null
+proximaSerie(c: Carreira): (EnderecoSerie & { serie: Serie }) | null
+/** O dia de jogo da minha série de hoje, com as regras da fase. */
+criarMinhaSerie(c: Carreira, modos: Pick<Preparo, 'modoDraft' | 'modoPartida' | 'estilo' | 'relogio'>): Dia
 registrarMinhaSerie(c: Carreira, d: Dia): Carreira
 virarAno(c: Carreira): Carreira
+// ui/carreira/avancarDias.ts: o worker manda um Passo por dia, só com as competições que mudaram
+aplicarPasso(c: Carreira, p: Passo): Carreira
 // dia.ts: sem o terceiro argumento, continua sendo o amistoso
 criarDia(mundo: Mundo, preparo: Preparo, oficial?: Pick<ConfigSerie, 'melhorDe' | 'decisivo' | 'escolheNoPrimeiro'> & { regras: Regras }): Dia
 ```

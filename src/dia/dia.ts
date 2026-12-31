@@ -10,9 +10,10 @@ import { regrasDaLiga } from '../motor/regras'
 import { criarRng, sortear } from '../motor/rng'
 import {
   bloqueados, criarSerie, definirLados, escalacoesDoJogo, escolhaIA, jogoDecisivo, ladoDaEquipe, quemEscolhe, registrarJogo,
-  registrarPedido, sementeDoJogo, vencedorDaSerie, equipeDoLado, type EscolhaInicial, type EstadoSerie, type LadosDoJogo,
+  registrarPedido, sementeDoJogo, vencedorDaSerie, type ConfigSerie, type EscolhaInicial, type EstadoSerie, type LadosDoJogo,
 } from '../motor/serie'
-import type { Escalacao, Lado, Mundo, Posicao } from '../tipos'
+import { resumirJogo, type ResumoJogo } from '../mundo/simularSerie'
+import type { Escalacao, Lado, Mundo, Posicao, Regras } from '../tipos'
 
 export type ModoDraft = 'jogado' | 'simulado'
 export type ModoPartida = 'jogada' | 'assistida' | 'direta'
@@ -48,6 +49,8 @@ export interface Dia {
   modoDraft: ModoDraft
   modoPartida: ModoPartida
   serie: EstadoSerie
+  /** Os jogos terminados, com os números que a carreira guarda. */
+  resumos: ResumoJogo[]
   sementeJogo: string
   /** O que o rival já decidiu, quando é ele quem escolhe primeiro. */
   escolhaRival: EscolhaInicial | null
@@ -58,27 +61,30 @@ export interface Dia {
   partida: EstadoPartida | null
 }
 
-export function criarDia(mundo: Mundo, preparo: Preparo): Dia {
+/** O que a competição define. */
+export type SerieOficial = Pick<ConfigSerie, 'melhorDe' | 'decisivo' | 'escolheNoPrimeiro'> & { regras: Regras }
+
+/** Sem `oficial`, é um amistoso: valem as regras da liga do meu time, e a primeira escolha é sorteada. */
+export function criarDia(mundo: Mundo, preparo: Preparo, oficial?: SerieOficial): Dia {
   if (preparo.meuTime === preparo.rival) throw new Error('Escolha dois times diferentes.')
   const meuTime = mundo.times.find((t) => t.id === preparo.meuTime)
   if (!meuTime) throw new Error(`O time "${preparo.meuTime}" não existe.`)
-  // Na carreira, as regras virão da competição. No amistoso, valem as da liga do meu time.
-  const regras = regrasDaLiga(mundo, meuTime.ligaId)
+  const regras = oficial?.regras ?? regrasDaLiga(mundo, meuTime.ligaId)
   const serie = criarSerie({
     semente: preparo.semente,
     mundo: { ...mundo, regras },
     escalacoes: { a: escalarTitulares(mundo, preparo.meuTime), b: escalarTitulares(mundo, preparo.rival) },
-    melhorDe: regras.melhorDe,
+    melhorDe: oficial?.melhorDe ?? regras.melhorDe,
     patch: {},
-    decisivo: false,
-    escolheNoPrimeiro: sortear(criarRng(`${preparo.semente}:sorteio`)) < 0.5 ? 'a' : 'b',
+    decisivo: oficial?.decisivo ?? false,
+    escolheNoPrimeiro: oficial?.escolheNoPrimeiro ?? (sortear(criarRng(`${preparo.semente}:sorteio`)) < 0.5 ? 'a' : 'b'),
   })
-  return iniciarJogo({ preparo, acoes: [], modoDraft: preparo.modoDraft, modoPartida: preparo.modoPartida, serie })
+  return iniciarJogo({ preparo, acoes: [], modoDraft: preparo.modoDraft, modoPartida: preparo.modoPartida, serie, resumos: [] })
 }
 
-function iniciarJogo(d: Pick<Dia, 'preparo' | 'acoes' | 'modoDraft' | 'modoPartida' | 'serie'>): Dia {
+function iniciarJogo(d: Pick<Dia, 'preparo' | 'acoes' | 'modoDraft' | 'modoPartida' | 'serie' | 'resumos'>): Dia {
   return {
-    preparo: d.preparo, acoes: d.acoes, modoDraft: d.modoDraft, modoPartida: d.modoPartida, serie: d.serie,
+    preparo: d.preparo, acoes: d.acoes, modoDraft: d.modoDraft, modoPartida: d.modoPartida, serie: d.serie, resumos: d.resumos,
     fase: 'lados',
     sementeJogo: sementeDoJogo(d.serie),
     escolhaRival: quemEscolhe(d.serie) === 'b' ? escolhaIA(d.serie) : null,
@@ -137,15 +143,14 @@ function comecarPartida(d: Dia): Dia {
 function encerrarSeAcabou(d: Dia): Dia {
   const p = d.partida!
   if (!p.vencedor) return d
-  const abates = (l: Lado) => (l === 'azul' ? p.stats.slice(0, 5) : p.stats.slice(5)).reduce((n, s) => n + s.abates, 0)
+  const resumo = resumirJogo(p, d.lados!, d.draft!.bans)
+  const { vencedor, minutos, abates } = resumo
   const serie = registrarJogo(d.serie, {
     lados: d.lados!,
     campeoes: p.config.campeoes,
-    vencedor: equipeDoLado(d.lados!, p.vencedor),
-    minutos: p.minuto,
-    abates: { a: abates(ladoDaEquipe(d.lados!, 'a')), b: abates(ladoDaEquipe(d.lados!, 'b')) },
+    vencedor, minutos, abates,
   })
-  return { ...d, serie, fase: vencedorDaSerie(serie) ? 'fim' : 'resultado' }
+  return { ...d, serie, resumos: [...d.resumos, resumo], fase: vencedorDaSerie(serie) ? 'fim' : 'resultado' }
 }
 
 function responder(d: Dia, minha: (d: Dia) => string): Dia {

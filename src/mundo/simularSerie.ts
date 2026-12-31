@@ -4,7 +4,7 @@ import { completarDraft } from '../motor/draftIA'
 import { simularPartida, type EstadoPartida } from '../motor/partida'
 import { criarRng, sortear } from '../motor/rng'
 import {
-  bloqueados, criarSerie, definirLados, equipeDoLado, escalacoesDoJogo, escolhaIA, jogoDecisivo, ladoDaEquipe, quemEscolhe,
+  bloqueados, criarSerie, definirLados, equipeDoLado, escalacoesDoJogo, escolhaIA, jogoDecisivo, ladoDaEquipe, outraEquipe, quemEscolhe,
   registrarJogo, sementeDoJogo, vencedorDaSerie, type ConfigSerie, type Equipe, type LadosDoJogo,
 } from '../motor/serie'
 import type { Escalacao, Lado, Posicao } from '../tipos'
@@ -46,6 +46,19 @@ export function resumirJogo(p: EstadoPartida, lados: LadosDoJogo, bans: Record<L
     campeoes: { a: p.config.campeoes[a], b: p.config.campeoes[b] },
     bans: [...bans.azul, ...bans.vermelho],
     stats: stats.map(({ jogadorId, abates, mortes, assistencias }) => ({ jogadorId, abates, mortes, assistencias })),
+  }
+}
+
+/** A mesma série vista com os dois times trocados. */
+export function inverterSerie(s: ResumoSerie): ResumoSerie {
+  const trocar = <T,>({ a, b }: Record<Equipe, T>): Record<Equipe, T> => ({ a: b, b: a })
+  return {
+    placar: trocar(s.placar),
+    vencedor: outraEquipe(s.vencedor),
+    jogos: s.jogos.map((j) => ({
+      ...j, vencedor: outraEquipe(j.vencedor), abates: trocar(j.abates), campeoes: trocar(j.campeoes),
+      stats: [...j.stats.slice(5), ...j.stats.slice(0, 5)],
+    })),
   }
 }
 

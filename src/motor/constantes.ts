@@ -174,6 +174,11 @@ export const TRACOS_JOGADA = {
   guardiao: 0.75,
 } as const
 
+export const CARREIRA = {
+  /** Aumentar quando o formato da carreira guardada mudar, com a migração da versão anterior. */
+  versaoSave: 1,
+} as const
+
 export const DIA = {
   /** Aumentar quando uma mudança no motor puder fazer uma série salva terminar diferente, ou quando o formato do save mudar. */
   versaoSave: 4,

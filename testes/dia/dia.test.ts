@@ -25,6 +25,27 @@ describe('dia de jogo', () => {
     expect(fim.draft!.bans).toEqual({ azul: [], vermelho: [] })
   })
 
+  it('sem regras oficiais é um amistoso; com elas, vale o que a competição define', () => {
+    expect(novo().serie.config).toMatchObject({ melhorDe: 5, decisivo: false })
+    const regras = { ...mundo.regras, melhorDe: 1 as const, fearless: false }
+    for (const escolheNoPrimeiro of ['a', 'b'] as const) {
+      const d = criarDia(mundo, preparo(), { melhorDe: 1, decisivo: true, escolheNoPrimeiro, regras })
+      expect(d.serie.config).toMatchObject({ semente: 'dia', melhorDe: 1, decisivo: true, escolheNoPrimeiro, mundo: { regras } })
+      expect(d.escolhaRival === null).toBe(escolheNoPrimeiro === 'a')
+    }
+  })
+
+  it('guarda o resumo de cada jogo, com os meus números primeiro', () => {
+    const d = jogarAte(novo({ melhorDe: 3 }), (x) => x.fase === 'fim')
+    expect(d.resumos).toHaveLength(d.serie.jogos.length)
+    d.resumos.forEach((r, i) => {
+      const { vencedor, minutos, abates } = d.serie.jogos[i]!
+      expect(r).toMatchObject({ vencedor, minutos, abates })
+      expect(r.stats.map((s) => s.jogadorId.slice(0, 2))).toEqual([...Array(5).fill('t1'), ...Array(5).fill('t2')])
+      expect(r.bans).toHaveLength(10)
+    })
+  })
+
   it('uma MD5 inteira, com tudo jogado, chega ao fim com 3 vitórias e sem repetir campeão', () => {
     const d = jogarAte(novo(), (x) => x.fase === 'fim')
     expect(Math.max(d.serie.placar.a, d.serie.placar.b)).toBe(3)
