@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "npm run pack && vite",
+    "build": "npm run pack && tsc --noEmit && vite build",
     "test": "node scripts/testar.mjs --exclude \"testes/balanceamento/**\"",
     "test:balanceamento": "node scripts/testar.mjs testes/balanceamento",
     "balancear": "tsx scripts/balancear.ts",

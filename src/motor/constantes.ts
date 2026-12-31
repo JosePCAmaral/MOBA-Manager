@@ -18,3 +18,22 @@ export const NIVEIS_MAESTRIA = [
   { nome: 'Treinado', minimo: 40, multiplicador: 0.88 },
   { nome: 'Improvisado', minimo: 0, multiplicador: 0.75 },
 ] as const
+
+/** Quanto cada parte do draft pode pesar na força do time. */
+export const DRAFT = {
+  limiteTotal: 0.08,
+  vantagemPlano: 0.03,
+  limiteRotas: 0.02,
+  /** Por ponto de diferença na força do início, em cada rota. */
+  rotaPorPonto: 0.0007,
+  rotaPorClasse: 0.003,
+  limiteSinergia: 0.03,
+  sinergiaFuncoes: 0.01,
+  /** Média do time a partir da qual uma função é considerada forte. */
+  funcaoForte: 5.5,
+  danoUnico: -0.02,
+  semResistencia: -0.01,
+  semIniciacao: -0.01,
+  /** Um campeão com este valor já cobre a função. */
+  funcaoCoberta: 6,
+} as const

@@ -1,0 +1,59 @@
+id,nome,sigla,liga,cor1,cor2,orcamento
+din,Dinastia de Seul,DIN,coreia,#e2012d,#ffffff,60400000
+tig,Tigres Dourados,TIG,coreia,#aa8a00,#1a1a1a,67700000
+vid,Vida Laranja,VID,coreia,#f37321,#1c1c1c,60400000
+dmm,D Mais Motors,DMM,coreia,#00b189,#101820,31000000
+mru,Montanha Russa,MRU,coreia,#ff0a07,#ffffff,32800000
+lam,Força Lámen,LAM,coreia,#de2027,#000000,33500000
+mdb,Medo de Busan,MDB,coreia,#ffc900,#1b1b1b,29300000
+drx,Dragões X,DRX,coreia,#5a8dff,#00143c,20000000
+bri,Brio de Bucheon,BRI,coreia,#00573f,#ffffff,19600000
+sfl,Super Floresta,SFL,coreia,#0a5cff,#e9f0ff,24200000
+tva,TV Azul,TVA,china,#00a1d6,#ffffff,86400000
+len,Lenda de Todos,LEN,china,#e0a100,#111111,55700000
+top,Topo do Mundo,TOP,china,#ff4d00,#101010,46900000
+cao,Cão Vermelho,CAO,china,#c8102e,#ffffff,38800000
+inv,Invencíveis,INV,china,#1a1a1a,#ffffff,42700000
+olh,Olho Vermelho,OLH,china,#e6162d,#ffc300,35300000
+nin,Ninjas de Shenzhen,NIN,china,#8a704c,#000000,27500000
+dsu,Dragão de Suzhou,DSU,china,#0090d4,#0b1c2c,26000000
+fio,Fio da Navalha,FIO,china,#2b2b2b,#ff2e2e,30900000
+trv,Trovão Falante,TRV,china,#6cc24a,#0f0f0f,21100000
+nos,Equipe Nós,NOS,china,#c4161c,#1f1f1f,30900000
+pcm,Pra Cima,PCM,china,#ff7a00,#0a2540,19500000
+lot,Lótus de Hangzhou,LOT,china,#00843d,#ffffff,25500000
+mdc,Meu Deus do Céu,MDC,china,#0d0d0d,#f5f5f5,19500000
+sam,Samurais de Berlim,SAM,europa,#1d1d1b,#ee3d23,23000000
+mur,Muralha Azul,MUR,europa,#00b2ff,#0a0f2c,18600000
+car,Carpas Roxas,CAR,europa,#7b2cbf,#ffffff,17600000
+fan,Fanáticos,FAN,europa,#ff5900,#000000,13700000
+abe,Abelhas de Paris,ABE,europa,#fae100,#101010,13000000
+gig,Gigantes,GIG,europa,#0f4c81,#f4f4f4,13500000
+her,Hereges,HER,europa,#c9a227,#111111,9700000
+col,Veteranos de Colônia,COL,europa,#003da5,#ffffff,11400000
+tur,Turno da Noite,TUR,europa,#5b2bff,#ffffff,10100000
+npv,Nascidos para Vencer,NPV,europa,#ffd400,#000000,10100000
+cav,Cavalo Líquido,CAV,america_norte,#0a2240,#f8f8f8,14900000
+leo,Leões do Norte,LEO,america_norte,#c69c2d,#0c1a2b,14000000
+non,Nona Nuvem,NON,america_norte,#1ca3ec,#ffffff,14300000
+voo,Voo Verde,VOO,america_norte,#00a651,#0b0b0b,10000000
+dig,Dignos,DIG,america_norte,#ffde17,#141414,8900000
+sen,Sentinelas Rubras,SEN,america_norte,#ce0037,#ffffff,9600000
+reb,Rebeldes da Loja,REB,america_norte,#95bf47,#14213d,9100000
+dsf,Disfarçados,DSF,america_norte,#f2c230,#23120b,6500000
+gra,Os Grandões,GRA,brasil,#ff2d55,#120b1e,4900000
+pan,Panteras,PAN,brasil,#111111,#ffffff,5800000
+ago,Agonia,AGO,brasil,#0a0a0a,#e6e6e6,5300000
+vol,Volume Máximo,VOL,brasil,#13ff00,#0a0a0a,4300000
+mat,Matilha Rubra,MAT,brasil,#d0021b,#000000,4200000
+est,Estrelas Vivas,EST,brasil,#8a2be2,#ffffff,4300000
+cor,Corrente Sete,COR,brasil,#5a00ff,#ffffff,3700000
+mon,Monstro do Sul,MON,brasil,#0077c8,#ffffff,3400000
+bal,Baleias Secretas,BAL,pacifico,#1b3a6b,#e8f1ff,7000000
+ost,Ostras Voadoras,OST,pacifico,#e4002b,#ffffff,7000000
+mek,Mekong Unidos,MEK,pacifico,#c1121f,#ffd166,4300000
+cru,Cruz Profunda,CRU,pacifico,#23b5d3,#071013,4300000
+mar,Marines do Vietnã,MAR,pacifico,#f5c518,#0f0f0f,4700000
+fal,Falcões de Fukuoka,FAL,pacifico,#fcc800,#000000,4900000
+mze,Marco Zero,MZE,pacifico,#7a7a7a,#ff5e00,3500000
+foc,Foco Explosivo,FOC,pacifico,#0095d9,#ffffff,2900000

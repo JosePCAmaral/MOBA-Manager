@@ -1,0 +1,291 @@
+id,nick,time,posicao,idade,over,potencial
+din-topo,Dorano,din,topo,26,88,88
+din-cacador,Onério,din,cacador,24,91,91
+din-meio,Rei Eterno,din,meio,30,91,91
+din-atirador,Peizé,din,atirador,21,90,94
+din-suporte,Quéria,din,suporte,24,93,93
+tig-topo,Quim,tig,topo,27,91,91
+tig-cacador,Desfiladeiro,tig,cacador,25,94,94
+tig-meio,Chovidão,tig,meio,25,95,95
+tig-atirador,Régua,tig,atirador,28,92,92
+tig-suporte,Durão,tig,suporte,23,87,89
+vid-topo,Zeusinho,vid,topo,22,93,94
+vid-cacador,Canavial,vid,cacador,26,91,91
+vid-meio,Zequinha,vid,meio,24,89,89
+vid-atirador,Gumaiusi,vid,atirador,24,91,91
+vid-suporte,Delícia,vid,suporte,24,89,89
+dmm-topo,Siuú,dmm,topo,20,82,88
+dmm-cacador,Lúcido,dmm,cacador,21,86,90
+dmm-meio,Showman,dmm,meio,26,87,87
+dmm-atirador,Esmaga,dmm,atirador,20,85,91
+dmm-suporte,Carreira,dmm,suporte,20,78,85
+mru-topo,Perfeito,mru,topo,22,82,86
+mru-cacador,Cuscuz,mru,cacador,27,85,85
+mru-meio,Bidê,mru,meio,27,90,90
+mru-atirador,Mirando,mru,atirador,26,86,86
+mru-suporte,Fantasminha,mru,suporte,23,78,82
+lam-topo,Reizão,lam,topo,26,85,85
+lam-cacador,Esponja,lam,cacador,22,82,86
+lam-meio,Escoteiro,lam,meio,28,87,87
+lam-atirador,Diabinho,lam,atirador,21,82,87
+lam-suporte,Lérrends,lam,suporte,28,86,86
+mdb-topo,Claro,mdb,topo,23,83,85
+mdb-cacador,Velociraptor,mdb,cacador,22,85,89
+mdb-meio,Vic Lá,mdb,meio,24,83,83
+mdb-atirador,Teiúno,mdb,atirador,21,81,86
+mdb-suporte,Quélim,mdb,suporte,25,83,83
+drx-topo,Sapo,drx,topo,20,77,83
+drx-cacador,Vilério,drx,cacador,23,78,80
+drx-meio,Ucalipto,drx,meio,25,82,82
+drx-atirador,Jiuzinho,drx,atirador,22,80,84
+drx-suporte,Andilho,drx,suporte,23,78,80
+bri-topo,Escalado,bri,topo,23,78,80
+bri-cacador,Gideão,bri,cacador,24,80,80
+bri-meio,Andante,bri,meio,21,77,82
+bri-atirador,Teddinho,bri,atirador,28,82,82
+bri-suporte,Namgungão,bri,suporte,22,77,80
+sfl-topo,Dudu Brabo,sfl,topo,25,82,82
+sfl-cacador,Pió,sfl,cacador,26,82,82
+sfl-meio,Fechador,sfl,meio,23,83,85
+sfl-atirador,Deócdam,sfl,atirador,26,82,82
+sfl-suporte,Pedrão,sfl,suporte,22,76,79
+tva-topo,Lixeira,tva,topo,23,94,95
+tva-cacador,Xum,tva,cacador,24,91,91
+tva-meio,Cavaleiro,tva,meio,26,94,94
+tva-atirador,Víbora,tva,atirador,26,93,93
+tva-suporte,Ligado,tva,suporte,24,91,91
+len-topo,Respira,len,topo,25,86,86
+len-cacador,Tarzã,len,cacador,27,90,90
+len-meio,Canelas,len,meio,23,89,91
+len-atirador,Esperança,len,atirador,23,87,89
+len-suporte,Caelão,len,suporte,22,88,90
+top-topo,Meia Nove,top,topo,25,87,87
+top-cacador,Céu,top,cacador,26,88,88
+top-meio,Crème Brulée,top,meio,23,87,90
+top-atirador,Amor de Jaqueta,top,atirador,26,88,88
+top-suporte,Zhuão,top,suporte,20,81,87
+cao-topo,Xiaozinho,cao,topo,22,84,87
+cao-cacador,Jun Já,cao,cacador,23,84,87
+cao-meio,Rongue,cao,meio,22,84,88
+cao-atirador,Gala Gala,cao,atirador,25,89,89
+cao-suporte,Vampirão,cao,suporte,21,80,85
+inv-topo,O Tímido,inv,topo,27,87,87
+inv-cacador,Uei,inv,cacador,24,86,86
+inv-meio,Novatão,inv,meio,29,85,85
+inv-atirador,Jia Quis,inv,atirador,21,82,86
+inv-suporte,Meicu,inv,suporte,28,86,86
+olh-topo,Zica,olh,topo,21,81,86
+olh-cacador,Xiaorrau,olh,cacador,21,82,87
+olh-meio,Tigre Pequeno,olh,meio,28,85,85
+olh-atirador,Alce,olh,atirador,25,88,88
+olh-suporte,Morrã,olh,suporte,22,80,83
+nin-topo,Roia,nin,topo,23,80,82
+nin-cacador,Guaió,nin,cacador,21,82,87
+nin-meio,Cuidado,nin,meio,22,82,86
+nin-atirador,Fótico,nin,atirador,24,82,82
+nin-suporte,Vento e Lua,nin,suporte,21,77,81
+dsu-topo,Puro,dsu,topo,21,80,85
+dsu-cacador,Pesado,dsu,cacador,24,84,84
+dsu-meio,Nianião,dsu,meio,20,78,85
+dsu-atirador,Um Xis Ene,dsu,atirador,23,81,84
+dsu-suporte,Ípsilon,dsu,suporte,22,77,80
+fio-topo,Zê Dê Zê,fio,topo,20,80,87
+fio-cacador,Zé Zé Jié,fio,cacador,25,86,86
+fio-meio,Buldogue,fio,meio,25,82,82
+fio-atirador,Deixa Quieto,fio,atirador,24,83,83
+fio-suporte,Paruca,fio,suporte,21,78,82
+trv-topo,Quexi,trv,topo,21,77,82
+trv-cacador,Junrrau,trv,cacador,22,78,81
+trv-meio,Herói,trv,meio,21,78,83
+trv-atirador,Anh,trv,atirador,22,79,82
+trv-suporte,Pena Leve,trv,suporte,23,77,78
+nos-topo,Cubo,nos,topo,23,83,85
+nos-cacador,Monquinho,nos,cacador,22,83,87
+nos-meio,Carisma,nos,meio,23,83,85
+nos-atirador,Sobre,nos,atirador,22,82,85
+nos-suporte,Hein,nos,suporte,22,78,81
+pcm-topo,Sáci,pcm,topo,21,77,81
+pcm-cacador,Alpinista,pcm,cacador,21,77,82
+pcm-meio,Sabre,pcm,meio,22,77,80
+pcm-atirador,Hienão,pcm,atirador,25,79,79
+pcm-suporte,Lagostim,pcm,suporte,21,75,79
+lot-topo,Bordô,lot,topo,25,80,80
+lot-cacador,Renguinho,lot,cacador,22,79,83
+lot-meio,Sopa Doce,lot,meio,21,78,83
+lot-atirador,Chaolin,lot,atirador,22,80,84
+lot-suporte,Crispim,lot,suporte,26,82,82
+mdc-topo,Hérito,mdc,topo,21,77,81
+mdc-cacador,Rezero,mdc,cacador,20,77,83
+mdc-meio,Hai Tchau,mdc,meio,21,77,81
+mdc-atirador,Angelito,mdc,atirador,26,78,78
+mdc-suporte,Primeirão,mdc,suporte,23,76,77
+sam-topo,Quebra Lâmina,sam,topo,26,85,85
+sam-cacador,Lua Torta,sam,cacador,20,86,90
+sam-meio,Capitão Ás,sam,meio,27,88,88
+sam-atirador,Mãos de Samba,sam,atirador,27,85,85
+sam-suporte,Labroso,sam,suporte,24,82,82
+mur-topo,Canadá,mur,topo,26,84,84
+mur-cacador,Iquê,mur,cacador,26,83,83
+mur-meio,Quiaró,mur,meio,21,80,85
+mur-atirador,Calistão,mur,atirador,20,87,93
+mur-suporte,Buzina,mur,suporte,22,81,85
+car-topo,Mirão,car,topo,22,80,85
+car-cacador,Eloia,car,cacador,26,85,85
+car-meio,Jojo Pião,car,meio,22,83,87
+car-atirador,Suprimento,car,atirador,24,82,84
+car-suporte,Álvaro Mestre,car,suporte,24,82,82
+fan-topo,Soborô,fan,topo,20,76,81
+fan-cacador,Navalhão,fan,cacador,25,83,83
+fan-meio,Vladirei,fan,meio,21,80,86
+fan-atirador,Chateado,fan,atirador,26,85,85
+fan-suporte,Lospinha,fan,suporte,20,75,81
+abe-topo,Naco Naco,abe,topo,22,79,83
+abe-cacador,Lincão,abe,cacador,21,78,83
+abe-meio,Festança,abe,meio,24,79,79
+abe-atirador,Carzão,abe,atirador,24,82,84
+abe-suporte,Carnudo,abe,suporte,21,78,82
+gig-topo,Oscarito,gig,topo,23,80,82
+gig-cacador,Ismael,gig,cacador,22,79,83
+gig-meio,Jaquinho,gig,meio,22,80,84
+gig-atirador,Floquinho,gig,atirador,25,79,79
+gig-suporte,Junho,gig,suporte,24,80,80
+her-topo,Traciano,her,topo,21,75,80
+her-cacador,Daglão,her,cacador,22,76,79
+her-meio,Sereno,her,meio,21,77,82
+her-atirador,Modinha,her,atirador,20,77,83
+her-suporte,Caminho,her,suporte,22,76,79
+col-topo,Maravilha,col,topo,28,79,79
+col-cacador,Esqueanz,col,cacador,25,77,77
+col-meio,Devagar Quase Parando,col,meio,21,74,79
+col-atirador,Jopão,col,atirador,21,76,81
+col-suporte,Mique,col,suporte,28,83,83
+tur-topo,Galo Cego,tur,topo,21,77,81
+tur-cacador,Bucada,tur,cacador,22,76,79
+tur-meio,Nuque,tur,meio,24,78,78
+tur-atirador,Paduque,tur,atirador,22,77,80
+tur-suporte,Estendal,tur,suporte,24,75,75
+npv-topo,Mainter,npv,topo,21,77,82
+npv-cacador,Rilequê,npv,cacador,22,76,79
+npv-meio,Pobinho,npv,meio,20,78,84
+npv-atirador,Rans Samidei,npv,atirador,22,77,80
+npv-suporte,Parusco,npv,suporte,22,75,78
+cav-topo,Morgano,cav,topo,24,80,80
+cav-cacador,Jose de Ouro,cav,cacador,26,79,79
+cav-meio,Quidinho,cav,meio,24,83,85
+cav-atirador,Ionque,cav,atirador,24,82,84
+cav-suporte,Coração,cav,suporte,32,83,83
+leo-topo,Docla,leo,topo,27,78,78
+leo-cacador,Inspiradão,leo,cacador,24,84,86
+leo-meio,Santo,leo,meio,22,80,84
+leo-atirador,Berserque,leo,atirador,23,84,86
+leo-suporte,Ilhas,leo,suporte,24,78,78
+non-topo,Tânatos,non,topo,22,82,86
+non-cacador,Blábler,non,cacador,27,83,83
+non-meio,Loquinho,non,meio,21,79,85
+non-atirador,Táticas,non,atirador,26,79,79
+non-suporte,Vulcano,non,suporte,27,82,82
+voo-topo,Gacgos,voo,topo,20,74,81
+voo-cacador,Grifo,voo,cacador,20,75,82
+voo-meio,Quadrado,voo,meio,25,82,82
+voo-atirador,Massudo,voo,atirador,22,82,86
+voo-suporte,Criogênio,voo,suporte,20,73,79
+dig-topo,Denátor,dig,topo,22,74,77
+dig-cacador,Exiu,dig,cacador,22,76,80
+dig-meio,Palafita,dig,meio,27,76,76
+dig-atirador,Investigador,dig,atirador,27,78,78
+dig-suporte,Ignaro,dig,suporte,30,76,76
+sen-topo,Impacto,sen,topo,31,80,80
+sen-cacador,Rambaque,sen,cacador,22,76,79
+sen-meio,Asa Negra,sen,meio,21,74,80
+sen-atirador,Raelzinho,sen,atirador,23,77,79
+sen-suporte,Rurrí,sen,suporte,28,77,77
+reb-topo,Doce de Leite,reb,topo,24,77,77
+reb-cacador,Contrato,reb,cacador,27,76,76
+reb-meio,Zinié,reb,meio,22,77,80
+reb-atirador,Bevói,reb,atirador,28,77,77
+reb-suporte,Zeizal,reb,suporte,27,74,74
+dsf-topo,Sortinho,dsf,topo,21,73,78
+dsf-cacador,Criará,dsf,cacador,23,74,77
+dsf-meio,Me Liga,dsf,meio,21,73,78
+dsf-atirador,Sajado,dsf,atirador,21,72,77
+dsf-suporte,Leonzinho,dsf,suporte,21,72,77
+gra-topo,Raspa de Limão,gra,topo,24,78,78
+gra-cacador,Maldição,gra,cacador,23,77,80
+gra-meio,Feitiço,gra,meio,22,79,82
+gra-atirador,Dudurão,gra,atirador,21,78,84
+gra-suporte,Aquiles,gra,suporte,23,77,79
+pan-topo,Guigão,pan,topo,24,80,82
+pan-cacador,Tatu Bola,pan,cacador,22,79,83
+pan-meio,Tutisz,pan,meio,23,80,83
+pan-atirador,Ayrton,pan,atirador,21,79,84
+pan-suporte,Jojoca,pan,suporte,25,80,80
+ago-topo,Bolado,ago,topo,21,76,81
+ago-cacador,Cariocão,ago,cacador,27,80,80
+ago-meio,Quêine,ago,meio,23,79,81
+ago-atirador,Rena,ago,atirador,25,79,79
+ago-suporte,Céos,ago,suporte,25,79,79
+vol-topo,Xinó,vol,topo,20,76,82
+vol-cacador,Cinatra,vol,cacador,23,76,78
+vol-meio,Queize,vol,meio,21,77,82
+vol-atirador,Rabelão,vol,atirador,23,79,82
+vol-suporte,Uzênite,vol,suporte,21,74,79
+mat-topo,Zíntis,mat,topo,20,75,81
+mat-cacador,Passada,mat,cacador,24,77,77
+mat-meio,Fuá,mat,meio,22,76,80
+mat-atirador,Mortadelo,mat,atirador,21,77,82
+mat-suporte,Geladinho,mat,suporte,22,76,79
+est-topo,Zecas,est,topo,24,77,79
+est-cacador,Dizâmis,est,cacador,23,78,81
+est-meio,Mirelho,est,meio,22,78,81
+est-atirador,Jéscla,est,atirador,26,76,76
+est-suporte,Escambo,est,suporte,22,74,77
+cor-topo,Zotivé,cor,topo,21,74,79
+cor-cacador,Pêssego,cor,cacador,24,76,76
+cor-meio,Codinho,cor,meio,22,74,77
+cor-atirador,Bao de Carne,cor,atirador,24,76,76
+cor-suporte,Momótchi,cor,suporte,22,74,77
+mon-topo,Devostado,mon,topo,21,73,77
+mon-cacador,Bukinha,mon,cacador,23,74,76
+mon-meio,Engaço,mon,meio,23,75,77
+mon-atirador,Estrenxo,mon,atirador,22,75,79
+mon-suporte,Xicu,mon,suporte,22,73,76
+bal-topo,Trocadilho,bal,topo,21,81,86
+bal-cacador,Rizeto,bal,cacador,21,83,88
+bal-meio,Sinistro,bal,meio,21,81,86
+bal-atirador,Edinho,bal,atirador,22,82,86
+bal-suporte,Bié,bal,suporte,23,81,83
+ost-topo,Descanso,ost,topo,24,82,82
+ost-cacador,Sombra Zero,ost,cacador,25,81,81
+ost-meio,Beicinho,ost,meio,22,80,85
+ost-atirador,Doguinho,ost,atirador,24,84,84
+ost-suporte,Cinema,ost,suporte,24,81,81
+mek-topo,Cratos,mek,topo,23,77,80
+mek-cacador,Gurizinho,mek,cacador,22,77,81
+mek-meio,Xicão,mek,meio,22,76,79
+mek-atirador,Harquinho,mek,atirador,21,76,81
+mek-suporte,Siu Longo,mek,suporte,27,77,77
+cru-topo,Florenal,cru,topo,22,78,82
+cru-cacador,Seis Meia Cinco,cru,cacador,21,77,82
+cru-meio,Fengue,cru,meio,22,76,80
+cru-atirador,Pop Nove,cru,atirador,21,77,81
+cru-suporte,Rong Suó,cru,suporte,22,75,78
+mar-topo,Quiaia,mar,topo,25,78,78
+mar-cacador,Levita,mar,cacador,29,80,80
+mar-meio,Emô,mar,meio,21,76,81
+mar-atirador,Artemísio,mar,atirador,22,77,81
+mar-suporte,Elião,mar,suporte,24,76,76
+fal-topo,Eva,fal,topo,30,78,78
+fal-cacador,Vã,fal,cacador,23,77,79
+fal-meio,Ária,fal,meio,25,80,80
+fal-atirador,Mármore,fal,atirador,22,75,79
+fal-suporte,Vista,fal,suporte,27,79,79
+mze-topo,Jiang Um,mze,topo,22,74,77
+mze-cacador,Rúsquia,mze,cacador,24,75,75
+mze-meio,Jimenez,mze,meio,21,74,79
+mze-atirador,Xunão,mze,atirador,23,75,77
+mze-suporte,Orcinha,mze,suporte,22,73,76
+foc-topo,Tôpaz,foc,topo,21,71,76
+foc-cacador,Aço,foc,cacador,29,74,74
+foc-meio,Citrus,foc,meio,21,72,77
+foc-atirador,Iutapon,foc,atirador,28,74,74
+foc-suporte,Harpa,foc,suporte,23,71,74
