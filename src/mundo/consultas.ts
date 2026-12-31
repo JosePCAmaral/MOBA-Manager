@@ -1,20 +1,30 @@
-import type { Mundo } from '../tipos'
+import type { Competicao, FaseCompeticao, Mundo } from '../tipos'
+import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira, EnderecoFase } from './carreira'
 import { montarTabela, type LinhaTabela } from './classificacao'
-import type { Serie } from './formatos/formato'
+import type { NumerosCampeao, NumerosJogador } from './estatisticas'
+import { desenharChave, type CasaDaChave } from './formatos/chave'
+import { FORMATOS, type Serie } from './formatos/formato'
 import { dividirEmGrupos } from './formatos/grupos'
-import { configDaFase, type EstadoFase, type Temporada } from './temporada'
+import { configDaFase, inicioDe, type EstadoFase, type Temporada } from './temporada'
 
 /** A tabela de cada grupo da fase, do primeiro ao último. Nula em chaves, que não têm tabela. */
 export function tabelaDaFase(mundo: Mundo, t: Temporada, e: EnderecoFase): LinhaTabela[][] | null {
   const competicao = mundo.competicoes.find((c) => c.id === e.competicaoId)!
   const fase = competicao.fases.find((f) => f.id === e.faseId)!
   const estado = estadoDaFase(t, e)
-  if (!estado || (fase.tipo !== 'todosContraTodos' && fase.tipo !== 'suico')) return null
-  const { semente } = configDaFase(mundo, t, competicao, fase)
-  const grupos = fase.tipo === 'todosContraTodos' ? dividirEmGrupos(estado.times, fase.grupos) : [estado.times]
-  return grupos.map((times, i) => montarTabela(times, estado.series.filter((s) => s.grupo === i), semente))
+  if (!estado || !temTabela(fase)) return null
+  const config = configDaFase(mundo, t, competicao, fase)
+  const { semente } = config
+  if (fase.tipo === 'suico') {
+    // O suíço tem desempate próprio, e o mata-mata segue essa ordem.
+    const ordem = FORMATOS.suico.classificar(estado.times, estado.series.filter((s) => s.resultado), config)
+    return [montarTabela(estado.times, estado.series, semente).sort((x, y) => ordem.indexOf(x.timeId) - ordem.indexOf(y.timeId))]
+  }
+  return dividirEmGrupos(estado.times, fase.grupos).map((times, i) => montarTabela(times, estado.series.filter((s) => s.grupo === i), semente))
 }
+
+export const temTabela = (f: FaseCompeticao) => f.tipo === 'todosContraTodos' || f.tipo === 'suico'
 
 export const estadoDaFase = (t: Temporada, e: EnderecoFase): EstadoFase | undefined =>
   t.competicoes[e.competicaoId]?.fases.find((f) => f.faseId === e.faseId)
@@ -35,4 +45,57 @@ export function minhaFase(c: Carreira): EnderecoFase | null {
 export function colocacao(t: Temporada, competicaoId: string, timeId: string): number | null {
   const lugar = t.competicoes[competicaoId]?.classificacao?.indexOf(timeId) ?? -1
   return lugar < 0 ? null : lugar + 1
+}
+
+/** Cada casa da chave com a série dela, se já existe. Antes de a fase começar, os times são nulos. Vazia em fases por pontos. */
+export function chaveDaFase(mundo: Mundo, t: Temporada, e: EnderecoFase): (CasaDaChave & { serie?: Serie })[] {
+  const competicao = mundo.competicoes.find((c) => c.id === e.competicaoId)!
+  const fase = competicao.fases.find((f) => f.id === e.faseId)!
+  if (temTabela(fase)) return []
+  const config = configDaFase(mundo, t, competicao, fase)
+  const estado = estadoDaFase(t, e)
+  if (!estado) return desenharChave(Array.from({ length: fase.times }, (_, i) => String(i)), [], config).map((casa) => ({ ...casa, a: null, b: null }))
+  return desenharChave(estado.times, estado.series, config).map((casa) => {
+    const serie = estado.series.find((s) => s.id === casa.id)
+    // A série já criada diz quem é quem.
+    return serie ? { ...casa, a: serie.a, b: serie.b, serie } : casa
+  })
+}
+
+export const comecou = (c: Competicao, dia: number) => dia >= (inicioDe(c) - 1) * DIAS_DA_SEMANA
+
+/** As etapas da liga no ano, em ordem. */
+export const etapasDaLiga = (mundo: Mundo, ligaId: string) =>
+  mundo.competicoes.filter((c) => c.ligaId === ligaId).sort((x, y) => inicioDe(x) - inicioDe(y))
+
+/** A última etapa que já começou ou, antes de todas, a primeira. */
+export function etapaAtual(mundo: Mundo, ligaId: string, dia: number): Competicao {
+  const etapas = etapasDaLiga(mundo, ligaId)
+  return etapas.findLast((c) => comecou(c, dia)) ?? etapas[0]!
+}
+
+/** A primeira fase ainda em disputa ou, com tudo encerrado, a última. */
+export function faseAtual(c: Competicao, t: Temporada): FaseCompeticao {
+  return c.fases.find((f) => !estadoDaFase(t, { competicaoId: c.id, faseId: f.id })?.classificacao) ?? c.fases.at(-1)!
+}
+
+/** Abaixo disto, a média diz pouco: quem jogou menos fica depois dos outros. */
+export const JOGOS_PARA_LIDERAR = 5
+
+export type LinhaJogador = NumerosJogador & { id: string; kda: number }
+export type LinhaCampeao = NumerosCampeao & { id: string; taxa: number }
+
+export function listarJogadores(numeros: Record<string, NumerosJogador>, ordem: 'jogos' | 'abates' | 'mortes' | 'assistencias' | 'kda'): LinhaJogador[] {
+  const linhas = Object.entries(numeros).map(([id, n]) => ({ ...n, id, kda: (n.abates + n.assistencias) / Math.max(1, n.mortes) }))
+  return ordenar(linhas, ordem, ordem === 'kda' ? (x) => x.jogos : null, (x) => x.abates)
+}
+
+export function listarCampeoes(numeros: Record<string, NumerosCampeao>, ordem: 'escolhas' | 'bans' | 'taxa'): LinhaCampeao[] {
+  const linhas = Object.entries(numeros).map(([id, n]) => ({ ...n, id, taxa: n.escolhas > 0 ? n.vitorias / n.escolhas : 0 }))
+  return ordenar(linhas, ordem, ordem === 'taxa' ? (x) => x.escolhas : null, (x) => x.escolhas)
+}
+
+function ordenar<T extends { id: string }, K extends keyof T>(linhas: T[], ordem: K, jogos: ((x: T) => number) | null, desempate: (x: T) => number): T[] {
+  const poucos = (x: T) => (jogos && jogos(x) < JOGOS_PARA_LIDERAR ? 1 : 0)
+  return linhas.sort((x, y) => poucos(x) - poucos(y) || Number(y[ordem]) - Number(x[ordem]) || desempate(y) - desempate(x) || (x.id < y.id ? -1 : 1))
 }

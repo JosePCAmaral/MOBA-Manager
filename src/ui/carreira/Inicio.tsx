@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { Dia } from '../../dia/dia'
 import { escalarTitulares } from '../../motor/escalar'
 import { calcularOver } from '../../motor/jogador'
@@ -13,18 +13,14 @@ import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
 import { DIAS, DIAS_CURTOS, nomeDoDia } from '../nomes'
-import { Menu } from './Menu'
 import { LinhaDeSerie } from './Placares'
 
 const timeDe = (mundo: Mundo, id: string) => mundo.times.find((t) => t.id === id)!
 
-export function Inicio({ carreira: c, serie, erro, modosIniciais, avancar, jogar, continuar, sair }: {
-  carreira: Carreira; serie: Dia | null; erro: boolean; modosIniciais: ModosDaSerie
-  avancar: () => void; jogar: (m: ModosDaSerie) => void; continuar: () => void; sair: () => void
+export function Inicio({ carreira: c, serie, erro, menu, modos, mudarModos, avancar, jogar, continuar }: {
+  carreira: Carreira; serie: Dia | null; erro: boolean; menu: ReactNode; modos: ModosDaSerie; mudarModos: (m: Partial<ModosDaSerie>) => void
+  avancar: () => void; jogar: () => void; continuar: () => void
 }) {
-  const [modos, setModos] = useState<ModosDaSerie>({
-    modoDraft: modosIniciais.modoDraft, modoPartida: modosIniciais.modoPartida, estilo: modosIniciais.estilo, relogio: modosIniciais.relogio,
-  })
   const hoje = minhaSerieDeHoje(c)
   const proxima = useMemo(() => proximaSerie(c), [c])
   useTelaNova(`${c.dia} ${hoje?.serieId}`)
@@ -33,7 +29,7 @@ export function Inicio({ carreira: c, serie, erro, modosIniciais, avancar, jogar
   return (
     <main className="tela inicio">
       <Palco />
-      <Menu sair={sair} />
+      {menu}
       <header>
         <Escudo time={time} />
         <div><h1>{nomeDoDia(c.dia)}</h1><p>Temporada {c.temporada.numero}{periodo && `, ${periodo.nome}`}</p></div>
@@ -44,7 +40,7 @@ export function Inicio({ carreira: c, serie, erro, modosIniciais, avancar, jogar
       <footer>
         <Semana carreira={c} />
         {serie ? <button className="principal" onClick={continuar}>{serie.fase === 'fim' ? 'Ver resultado' : 'Continuar série'}</button>
-          : hoje ? <><ModosDaSerie modos={modos} mudar={(m) => setModos((antes) => ({ ...antes, ...m }))} /><button className="principal" onClick={() => jogar(modos)}>Jogar</button></>
+          : hoje ? <><ModosDaSerie modos={modos} mudar={mudarModos} /><button className="principal" onClick={jogar}>Jogar</button></>
           : <button className="principal" onClick={avancar}>Avançar</button>}
       </footer>
       {erro && <p className="aviso" role="alert">A simulação falhou e parou neste dia. Toque em Avançar para tentar de novo.</p>}

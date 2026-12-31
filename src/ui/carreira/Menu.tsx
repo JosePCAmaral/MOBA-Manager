@@ -1,10 +1,19 @@
+import type { ReactNode } from 'react'
 import { SetaVoltar } from '../comum/Voltar'
 
+const ABAS = {
+  'Início': <path d="M3 11.500 12 4l9 7.500V20h-6v-5H9v5H3Z" fill="currentColor" />,
+  Mundo: <><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" strokeWidth="2.200" /><path d="M3.500 12h17M12 3.500q-7.500 8.500 0 17 7.500-8.500 0-17" fill="none" stroke="currentColor" strokeWidth="2" /></>,
+} satisfies Record<string, ReactNode>
+export type AbaDaCarreira = keyof typeof ABAS
+
 /** Barra lateral da carreira. Mostra só as abas que já funcionam. */
-export function Menu({ sair }: { sair: () => void }) {
+export function Menu({ aba, mudar, sair }: { aba: AbaDaCarreira; mudar: (a: AbaDaCarreira) => void; sair: () => void }) {
   return (
     <nav className="menu" aria-label="Menu da carreira">
-      <button aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500V20h-6v-5H9v5H3Z" fill="currentColor" /></svg>Início</button>
+      {(Object.keys(ABAS) as AbaDaCarreira[]).map((x) => (
+        <button key={x} aria-current={x === aba ? 'page' : undefined} onClick={() => mudar(x)}><svg viewBox="0 0 24 24" aria-hidden="true">{ABAS[x]}</svg>{x}</button>
+      ))}
       <button className="sair" aria-label="Sair da carreira" onClick={sair}><SetaVoltar />Sair</button>
     </nav>
   )

@@ -135,7 +135,8 @@ function seguirCompeticao(mundo: Mundo, t: Temporada, c: Competicao, estado: Est
   return { ...estado, fases, classificacao }
 }
 
-const inicioDe = (c: Competicao) => Math.min(...c.fases.map((f) => f.semana))
+/** A primeira semana da competição. */
+export const inicioDe = (c: Competicao) => Math.min(...c.fases.map((f) => f.semana))
 const fimDe = (c: Competicao) => Math.max(...c.fases.map((f) => f.semana + f.semanas - 1))
 
 /** Abre as competições cujas anteriores, no calendário, já terminaram. */

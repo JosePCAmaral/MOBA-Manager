@@ -449,7 +449,7 @@ it('fim do ano mostra os campeões e começa o próximo', …)
 
 ### Tarefa 9: Aba Mundo
 
-**Arquivos:** criar `src/ui/mundo/{Mundo,Competicao,Tabela,Chave,Jogos,Estatisticas}` e `mundo.css`, `testes/ui/mundo.test.tsx`; modificar `src/ui/carreira/Menu.tsx`, `scripts/telas.mjs`.
+**Arquivos:** criar `src/ui/mundo/{Mundo,Competicao,Tabela,Chave,Jogos,Estatisticas,Campeoes,Passador}` e `mundo.css`, `testes/ui/mundo.test.tsx`; modificar `src/ui/carreira/{Menu,TelaCarreira,Inicio,FimDoAno}.tsx`, `src/mundo/consultas.ts`, `scripts/telas.mjs`.
 
 **Consome:** `EstadoCompeticao`, `montarTabela`, `desenharChave`, `Estatisticas`, `Ranking`.
 

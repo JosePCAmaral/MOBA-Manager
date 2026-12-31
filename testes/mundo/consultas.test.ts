@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { criarCarreira, avancarDia, type Carreira } from '../../src/mundo/carreira'
-import { colocacao, minhaFase, tabelaDaFase } from '../../src/mundo/consultas'
+import { chaveDaFase, colocacao, estadoDaFase, minhaFase, tabelaDaFase } from '../../src/mundo/consultas'
 import { lerPack } from '../../src/pack/lerPack'
 import { packComTorneio } from '../pack/packTeste'
 import { placar } from './apoio'
@@ -13,8 +13,8 @@ const jogar = (c: { melhorDe: number; escalacoes: { a: { timeId: string }; b: { 
   return forca(c.escalacoes.a.timeId) > forca(c.escalacoes.b.timeId) ? placar(n, 0) : placar(0, n)
 }
 /** Assiste ao ano como um time que não existe nas séries: troca o time só para não parar. */
-function ate(c: Carreira, parar: (c: Carreira) => boolean): Carreira {
-  while (!parar(c)) c = { ...avancarDia({ ...c, timeId: 'ninguem', mundo: { ...c.mundo, times: [...c.mundo.times, { ...c.mundo.times[0]!, id: 'ninguem' }] } }, jogar).carreira, timeId: c.timeId, mundo: c.mundo }
+function ate(c: Carreira, parar: (c: Carreira) => boolean, como: Parameters<typeof avancarDia>[1] = jogar): Carreira {
+  while (!parar(c)) c = { ...avancarDia({ ...c, timeId: 'ninguem', mundo: { ...c.mundo, times: [...c.mundo.times, { ...c.mundo.times[0]!, id: 'ninguem' }] } }, como).carreira, timeId: c.timeId, mundo: c.mundo }
   return c
 }
 const nova = (timeId: string) => criarCarreira(mundo, { id: 'x', manager: 'Zé', timeId, semente: 's' })
@@ -40,4 +40,24 @@ it('a colocação sai só da competição encerrada, e nula para quem não jogou
   expect(colocacao(c.temporada, 'l1-1', 't1')).toBe(8)
   expect(colocacao(c.temporada, 'l1-1', 't16')).toBeNull()
   expect(colocacao(nova('t8').temporada, 'l1-1', 't8')).toBeNull()
+})
+
+it('a tabela do suíço segue a ordem oficial da fase, com o desempate dela', () => {
+  for (const semente of ['a', 'b', 'c', 'd']) {
+    // Resultado conforme a semente da série, para ter empates.
+    const sorteio = (c: { melhorDe: number; semente: string }) => ((c.semente.length + [...c.semente].reduce((n, x) => n + x.charCodeAt(0), 0)) % 2 ? placar((c.melhorDe + 1) / 2, 0) : placar(0, (c.melhorDe + 1) / 2))
+    const c = ate({ ...criarCarreira(mundo, { id: 'x', manager: 'Zé', timeId: 't8', semente }) }, (x) => x.dia >= 84, sorteio)
+    const e = { competicaoId: 'final', faseId: 'suica' }
+    expect(tabelaDaFase(mundo, c.temporada, e)![0]!.map((l) => l.timeId)).toEqual(estadoDaFase(c.temporada, e)!.classificacao)
+  }
+})
+
+it('a chave existe antes da fase, sem times, e depois com as séries', () => {
+  const e = { competicaoId: 'l1-1', faseId: 'playoffs' }
+  const antes = chaveDaFase(mundo, nova('t8').temporada, e)
+  expect(antes).toHaveLength(8)
+  expect(antes.every((x) => x.a === null && x.b === null && !x.serie)).toBe(true)
+  const depois = chaveDaFase(mundo, ate(nova('t8'), (c) => c.dia >= 49).temporada, e)
+  expect(depois.every((x) => x.serie?.resultado && x.serie.a === x.a)).toBe(true)
+  expect(chaveDaFase(mundo, nova('t8').temporada, { ...e, faseId: 'regular' })).toEqual([])
 })
