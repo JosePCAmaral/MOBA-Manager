@@ -6,6 +6,7 @@ import type { SaidasDaSerie } from './resultado/Resultado'
 import './base.css'
 import { Escudo } from './comum/Escudo'
 import { Palco } from './comum/Palco'
+import { ToqueSeguro, useTelaNova } from './comum/ToqueSeguro'
 import { VireOCelular } from './comum/VireOCelular'
 import { Draft } from './draft/Draft'
 import { Lados } from './draft/Lados'
@@ -24,10 +25,12 @@ export interface AppProps {
   criarSemente: () => string
   /** Aviso mostrado só fora da série, para não cobrir o jogo. */
   faixa?: ReactNode
+  /** Quanto tempo, em ms, um botão recém-aparecido ignora toques. */
+  esperaToque?: number
 }
 
-export function App({ mundo, guarda, preferencias, criarSemente, faixa }: AppProps) {
-  const inicio = useMemo(() => retomar(guarda, mundo), [guarda, mundo])
+export function App({ mundo, guarda, preferencias, criarSemente, faixa, esperaToque }: AppProps) {
+  const inicio = useMemo(() => retomar(guarda), [guarda])
   const [salva, setSalva] = useState(inicio.dia)
   const [aviso, setAviso] = useState(inicio.aviso)
   const [dia, setDia] = useState<Dia | null>(null)
@@ -47,13 +50,19 @@ export function App({ mundo, guarda, preferencias, criarSemente, faixa }: AppPro
   }
 
   return (
-    <>
+    <ToqueSeguro espera={esperaToque}>
       {aviso && <p className="aviso" role="status">{aviso}</p>}
       {dia ? (
         <Tela
           dia={dia} enviar={enviar} concluir={() => esquecer(guarda)}
           sair={() => { setSalva(null); trocar(null) }}
-          jogarDeNovo={() => { if (atual.current === dia) guardar(criarDia(mundo, { ...dia.preparo, semente: criarSemente() })) }}
+          jogarDeNovo={() => {
+            if (atual.current !== dia) return
+            // A série usa o mundo em que começou; a próxima, o atual, que pode não ter mais estes times.
+            const existe = (id: string) => mundo.times.some((t) => t.id === id)
+            if (!existe(dia.preparo.meuTime) || !existe(dia.preparo.rival)) { setSalva(null); return trocar(null) }
+            guardar(criarDia(mundo, { ...dia.preparo, semente: criarSemente() }))
+          }}
         />
       ) : salva ? (
         <Retomada dia={salva} continuar={() => { trocar(salva) }} apagar={() => { setSalva(null); esquecer(guarda) }} />
@@ -66,7 +75,7 @@ export function App({ mundo, guarda, preferencias, criarSemente, faixa }: AppPro
       )}
       {!dia && faixa}
       <VireOCelular />
-    </>
+    </ToqueSeguro>
   )
 }
 
@@ -85,6 +94,7 @@ function Tela({ dia, enviar, ...saidas }: { dia: Dia; enviar: (a: Acao) => void 
 
 function Retomada({ dia, continuar, apagar }: { dia: Dia; continuar: () => void; apagar: () => void }) {
   const [confirmando, setConfirmando] = useState(false)
+  useTelaNova(String(confirmando))
   const { mundo, melhorDe } = dia.serie.config
   const time = (id: string) => mundo.times.find((t) => t.id === id)!
   const [meu, rival] = [time(dia.preparo.meuTime), time(dia.preparo.rival)]

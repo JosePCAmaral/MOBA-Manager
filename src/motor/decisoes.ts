@@ -164,12 +164,12 @@ const DEFINICOES: Record<Exclude<TipoDecisao, 'defesa'>, Definicao> = {
     compensacao: 600,
     bonusDefesa: -0.08,
     opcoes: [
-      o('disputar', 'aproveitar', 'Avançar com tudo', 'O rival está desfalcado agora'),
+      o('disputar', 'aproveitar', 'Avançar com tudo', 'O rival ainda se recompõe da luta'),
       o('trocar', 'limparMapa', 'Limpar o mapa', 'Ouro garantido nas rotas e na selva'),
       o('ceder', 'voltarBase', 'Voltar e comprar itens', 'Ouro seguro antes da próxima luta'),
     ],
     resposta: [
-      o('disputar', 'segurarAvanco', 'Segurar o avanço', 'Difícil com menos gente em pé'),
+      o('disputar', 'segurarAvanco', 'Segurar o avanço', 'Difícil logo depois de perder a luta'),
       o('trocar', 'pegarDeVolta', 'Pegar algo do outro lado', 'Diminui o prejuízo'),
       o('ceder', 'reorganizar', 'Reorganizar o time', 'Aceita a perda e evita outra'),
     ],

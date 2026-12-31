@@ -1,4 +1,4 @@
-/** Cobre a tela com o celular em pé. O jogo continua por baixo, do mesmo jeito. */
+/** Cobre a tela com o celular em pé. O jogo espera por baixo, do mesmo jeito. */
 export function VireOCelular() {
   return (
     <div className="vire">

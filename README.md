@@ -27,7 +27,7 @@ O endereço é público: quem tiver o link consegue abrir.
 2. Abra **Actions > Publicar o jogo** e aperte **Run workflow**.
 3. Ao terminar, o endereço aparece na própria execução.
 
-Nada é publicado sozinho. Para enviar uma versão nova, repita o passo 2. Quem já tem o jogo recebe um aviso e escolhe quando atualizar.
+Nada é publicado sozinho. Para enviar uma versão nova, repita o passo 2. Quem já tem o jogo recebe um aviso para atualizar na hora. Quem não tocar passa para a versão nova depois de fechar o jogo e abrir de novo. Uma série em andamento continua com os times e jogadores com que começou.
 
 ## Instalar no celular
 

@@ -7,6 +7,7 @@ import type { Lado, Time } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Grupo } from '../comum/Grupo'
 import { Palco } from '../comum/Palco'
+import { useTelaNova } from '../comum/ToqueSeguro'
 import { useVisivel } from '../comum/useVisivel'
 import { ESTILOS } from '../nomes'
 import { Resultado, type SaidasDaSerie } from '../resultado/Resultado'
@@ -48,6 +49,18 @@ function AoVivo({ dia, enviar, verResultado }: { dia: Dia; enviar: (a: Acao) => 
     if (naDecisao && !jogada && !pausado && visivel) enviar({ tipo: 'decidirPeloEstilo', estilo })
   })
 
+  // Na partida jogada, sair antes do fim entrega ao time as decisões que faltam. Por isso pede um segundo toque.
+  const [saindo, setSaindo] = useState(false)
+  useEffect(() => setSaindo(false), [partida.decisoes.length])
+  useTelaNova(`${naDecisao && jogada} ${acabou} ${saindo}`)
+  function irAoResultado() {
+    if (dia.fase === 'partida') {
+      if (jogada && !saindo) return setSaindo(true)
+      enviar({ tipo: 'irAoFim', estilo })
+    }
+    verResultado()
+  }
+
   const cena = montarCena(partida, tempo)
   // Com menos movimento, as peças trocam de lugar de tempos em tempos, em vez de deslizar.
   if (reduzido) cena.marcadores = montarCena(partida, Math.floor(tempo * 4) / 4).marcadores
@@ -84,7 +97,7 @@ function AoVivo({ dia, enviar, verResultado }: { dia: Dia; enviar: (a: Acao) => 
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={pausado ? 'M7 4 20 12 7 20Z' : 'M6 4h4v16H6ZM14 4h4v16h-4Z'} fill="currentColor" /></svg>
             </button>
             <Grupo nome="Velocidade" valor={velocidade} opcoes={VELOCIDADES} mudar={setVelocidade} />
-            <button className="longo" onClick={() => { if (dia.fase === 'partida') enviar({ tipo: 'irAoFim', estilo }); verResultado() }}>Ir para o resultado</button>
+            <button className="longo" onClick={irAoResultado}>{saindo ? 'Simular o resto?' : 'Ir para o resultado'}</button>
           </div>
         )}
       </section>

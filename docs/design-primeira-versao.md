@@ -393,7 +393,7 @@ TypeScript, React e Vite, sem servidor: tudo roda no aparelho.
 - Simulações rodam em segundo plano (Web Worker), para a tela não travar.
 - **Save:** IndexedDB, automático a cada semana e entre os jogos de uma série. Mantém os dois últimos estados. Tem número de versão e migração a cada atualização. Exporta e importa em arquivo, e lembra de fazer cópia a cada temporada.
 - **Desempenho:** avançar uma semana em até 2 segundos em um celular intermediário, e um jogo simulado em até 20 ms.
-- **Atualização:** o app avisa quando há versão nova e só atualiza com a sua confirmação.
+- **Atualização:** o app avisa quando há versão nova. Ela entra com o toque em Atualizar ou, depois de fechar tudo, na próxima abertura. Nunca troca com o jogo aberto sem o toque.
 - **Falhas:** save corrompido volta ao estado anterior; armazenamento cheio avisa e oferece exportar.
 
 **Testes:** unitários nas regras; estatísticos no balanceamento; uma simulação de 20 temporadas sem intervenção, para conferir se dinheiro, overs e elencos continuam saudáveis; e testes de tela nos fluxos principais.

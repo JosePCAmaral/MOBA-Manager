@@ -9,6 +9,7 @@ import { BustoCampeao, RetratoCampeao } from '../comum/Campeao'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
 import { BustoJogador } from '../comum/Rosto'
+import { useTelaNova } from '../comum/ToqueSeguro'
 import { useVisivel } from '../comum/useVisivel'
 import { COR_NIVEL, NOME_CLASSE, NOME_DANO, NOME_FASE, NOME_FUNCAO, NOME_POSICAO, NOME_TRACO } from '../nomes'
 import './draft.css'
@@ -65,9 +66,11 @@ export function Draft({ dia, enviar }: { dia: Dia; enviar: (a: Acao) => void }) 
     setSimulando(false)
   }, [draft.passo])
 
+  const minhaVez = dia.fase === 'draft' && mostrado === draft.passo
+  useTelaNova(`${draft.passo} ${minhaVez} ${simulando}`)
+
   if (dia.fase === 'posicoes' && mostrado >= draft.passo) return <Posicoes dia={dia} enviar={enviar} />
 
-  const minhaVez = dia.fase === 'draft' && mostrado === draft.passo
   const vez = vezes[mostrado] ?? vezes.at(-1)!
   const banindo = vez.tipo === 'ban'
   // Num ban, interessa quem do rival joga bem com o campeão.

@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { criarRng, sortear } from '../../motor/rng'
 import type { Lado } from '../../tipos'
+import { useTelaNova } from './ToqueSeguro'
 
 function fila(y: number, quantos: number) {
   const r = criarRng(`plateia:${y}`)
@@ -13,6 +14,8 @@ const FILAS = [fila(182, 40), fila(200, 32)] as const
 
 /** Ginásio com luzes e plateia, atrás de todas as telas. `luz` destaca o lado que está agindo; `invertido` põe o vermelho à esquerda. */
 export const Palco = memo(function Palco({ luz, invertido = false }: { luz?: Lado | null; invertido?: boolean }) {
+  // Toda tela tem o seu ginásio: ele aparecer quer dizer que a tela trocou.
+  useTelaNova('')
   return (
     <svg className={`palco${luz ? ` luz-${luz}` : ''}${invertido ? ' invertido' : ''}`} viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>

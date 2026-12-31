@@ -9,12 +9,13 @@ export interface Guarda {
   apagar(): void
 }
 
-interface Save { versao: number; preparo: Preparo; acoes: Acao[] }
+/** O mundo vai junto: a série termina com os dados em que começou, mesmo que o pack mude. */
+interface Save { versao: number; preparo: Preparo; acoes: Acao[]; mundo: Mundo }
 
 /** Devolve false se o aparelho recusar. O jogo continua, só não poderá ser retomado. */
 export function salvar(g: Guarda, d: Dia): boolean {
   try {
-    g.gravar(JSON.stringify({ versao: DIA.versaoSave, preparo: d.preparo, acoes: d.acoes } satisfies Save))
+    g.gravar(JSON.stringify({ versao: DIA.versaoSave, preparo: d.preparo, acoes: d.acoes, mundo: d.serie.config.mundo } satisfies Save))
     return true
   } catch {
     return false
@@ -22,7 +23,7 @@ export function salvar(g: Guarda, d: Dia): boolean {
 }
 
 /** Refaz a série repetindo as ações guardadas. */
-export function retomar(g: Guarda, mundo: Mundo): { dia: Dia | null; aviso: string | null } {
+export function retomar(g: Guarda): { dia: Dia | null; aviso: string | null } {
   let texto: string | null
   try {
     texto = g.ler()
@@ -33,7 +34,7 @@ export function retomar(g: Guarda, mundo: Mundo): { dia: Dia | null; aviso: stri
   try {
     const save = JSON.parse(texto) as Save
     if (save.versao !== DIA.versaoSave) throw new Error('versão diferente')
-    const dia = save.acoes.reduce(agir, criarDia(mundo, save.preparo))
+    const dia = save.acoes.reduce(agir, criarDia(save.mundo, save.preparo))
     return { dia, aviso: null }
   } catch {
     esquecer(g)

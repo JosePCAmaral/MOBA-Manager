@@ -45,7 +45,9 @@ try {
     throw new Error(`Não aconteceu: ${cond}`)
   }
   const achar = (texto) => `[...document.querySelectorAll('button')].find(b => b.textContent.startsWith(${JSON.stringify(texto)}))`
-  const tocar = async (texto) => { await esperar(achar(texto)); await js(`${achar(texto)}.click()`) }
+  // Botões recém-aparecidos ignoram toques por 400 ms.
+  const clicar = async (expressao) => { await dormir(450); await js(expressao) }
+  const tocar = async (texto) => { await esperar(achar(texto)); await clicar(`${achar(texto)}.click()`) }
 
   await cmd('Runtime.enable')
   await cmd('Page.enable')
@@ -80,35 +82,35 @@ try {
     await esperar(achar('Jogar'))
     await dormir(600)
     await foto('preparo')
-    await js(`document.querySelector('.equipe h2 button').click()`)
+    await clicar(`document.querySelector('.equipe h2 button').click()`)
     await dormir(250)
     await foto('escolher-time')
     await tocar('Fechar')
-    await js(`document.querySelector('.resumo').click()`)
+    await clicar(`document.querySelector('.resumo').click()`)
     await esperar(`document.querySelector('.opcoes')`)
-    await js(`document.querySelectorAll('.opcoes input[type=radio]')[3].click()`)
+    await clicar(`document.querySelectorAll('.opcoes input[type=radio]')[3].click()`)
     await dormir(250)
     await foto('opcoes')
-    await js(`document.querySelectorAll('.opcoes input[type=radio]')[2].click()`)
+    await clicar(`document.querySelectorAll('.opcoes input[type=radio]')[2].click()`)
     await tocar('Pronto')
     await tocar('Jogar')
     await foto('lados')
     await esperar(`document.querySelector('.escolhas button')`)
-    await js(`document.querySelector('.escolhas button').click()`)
+    await clicar(`document.querySelector('.escolhas button').click()`)
     for (let i = 0; i < 10; i++) {
       await esperar(achar('Simular o resto'))
       if (i === 5) {
         await foto('draft')
-        await js(`document.querySelector('[role=tab]').click()`)
+        await clicar(`document.querySelector('[role=tab]').click()`)
         await foto('draft-todos')
-        await js(`document.querySelector('.lupa').click()`)
+        await clicar(`document.querySelector('.lupa').click()`)
         await foto('draft-busca')
-        await js(`document.querySelector('.lupa').click()`)
-        await js(`document.querySelectorAll('[role=tab]')[1].click()`)
+        await clicar(`document.querySelector('.lupa').click()`)
+        await clicar(`document.querySelectorAll('[role=tab]')[1].click()`)
       }
-      await js(`document.querySelector('.opinioes button')?.click()`)
+      await clicar(`document.querySelector('.opinioes button')?.click()`)
       await dormir(50)
-      if (!(await js(`!!document.querySelector('.painel .principal')`))) await js(`document.querySelector('.grade button:not(.fora)').click()`)
+      if (!(await js(`!!document.querySelector('.painel .principal')`))) await clicar(`document.querySelector('.grade button:not(.fora)').click()`)
       await esperar(`document.querySelector('.painel .principal')`)
       if (i === 5) await foto('draft-selecao')
       if (i === 5) {
@@ -129,7 +131,7 @@ try {
         if (estouram) reclamar(`draft em ${width}x${height}: detalhe do campeão não cabe: ${estouram}`)
       }
       if (i === 5 && (await js(`(() => { const g = document.querySelector('.grade').getBoundingClientRect(); return g.bottom <= innerHeight && g.height >= 121 })()`)) !== true) reclamar(`draft em ${width}x${height}: menos de duas linhas da grade visíveis`)
-      await js(`document.querySelector('.painel .principal').click()`)
+      await clicar(`document.querySelector('.painel .principal').click()`)
       await dormir(100)
     }
     await esperar(achar('Começar partida'))
@@ -148,7 +150,7 @@ try {
       if (i === 4) await foto('decisao')
       if (await js(`${opcoes}.length`) === 4) { viuQuatro = true; await foto('decisao-4-opcoes') }
       if (await js(`(() => { const d = document.querySelector('.decisao > div'); return d.scrollHeight > d.clientHeight + 1 })()`)) reclamar(`decisão ${i + 1} em ${width}x${height}: as opções precisam rolar`)
-      await js(`${opcoes}[0].click()`)
+      await clicar(`${opcoes}[0].click()`)
       if (i === 4) { await dormir(700); await foto('partida') }
       await dormir(80)
     }
@@ -162,14 +164,16 @@ try {
       if (quadros < 30) reclamar(`partida em ${width}x${height}: ${quadros} quadros por segundo`)
     }
     if (!(await js(`!!document.querySelector('.desfecho')`))) {
-      if (await js(`${opcoes}.length`)) await js(`${opcoes}[0].click()`)
+      if (await js(`${opcoes}.length`)) await clicar(`${opcoes}[0].click()`)
       await tocar('Ir para o resultado')
+      await foto('confirmar-resultado')
+      await tocar('Simular o resto?')
     } else await tocar('Ver resultado')
     await esperar(`document.querySelector('.pos-jogo')`)
     await dormir(500)
     await foto('resultado')
     for (const [i, x] of [[1, 'ouro'], [2, 'jogadores']]) {
-      await js(`document.querySelectorAll('[role=tab]')[${i}].click()`)
+      await clicar(`document.querySelectorAll('[role=tab]')[${i}].click()`)
       await dormir(150)
       await foto(`resultado-${x}`)
     }
@@ -179,7 +183,7 @@ try {
     await tocar('Jogar')
     for (let i = 0; i < 5; i++) {
       await esperar(`document.querySelector('.escolhas button')`)
-      await js(`document.querySelector('.escolhas button').click()`)
+      await clicar(`document.querySelector('.escolhas button').click()`)
       await esperar(`document.querySelector('.pos-jogo footer .principal')`)
       if (await js(`!!${achar('Ver a série')}`)) break
       await tocar('Próximo jogo')
@@ -192,11 +196,11 @@ try {
     await dormir(300)
     await tocar('Jogar')
     await esperar(`document.querySelector('.escolhas button')`)
-    await js(`document.querySelector('.escolhas button').click()`)
+    await clicar(`document.querySelector('.escolhas button').click()`)
     await esperar(`document.querySelector('.controles')`)
-    await js(`document.querySelectorAll('.controles input')[5].click()`)
+    await clicar(`document.querySelectorAll('.controles input')[5].click()`)
     await dormir(nome === 'celular' ? 14000 : 4000)
-    await js(`document.querySelector('.pausa').click()`)
+    await clicar(`document.querySelector('.pausa').click()`)
     await foto('assistida')
   }
   await cmd('Page.navigate', { url: 'http://localhost:4199/#confronto' })

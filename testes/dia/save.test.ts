@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { criarDia } from '../../src/dia/dia'
 import { esquecer, retomar, salvar, type Guarda } from '../../src/dia/save'
-import { jogarAte, mundo, mundoMD, novo } from './apoio'
+import { ATRIBUTOS } from '../../src/tipos'
+import { jogarAte, mundo, novo } from './apoio'
 
 function memoria(inicial: string | null = null): Guarda & { valor: string | null } {
   return {
@@ -17,14 +19,14 @@ describe('retomar a série', () => {
     const g = memoria()
     jogarAte(novo({ melhorDe: 3 }), (d) => d.fase === 'fim', (d) => {
       expect(salvar(g, d)).toBe(true)
-      const { dia, aviso } = retomar(g, mundoMD(3))
+      const { dia, aviso } = retomar(g)
       expect(aviso).toBeNull()
       expect(dia).toEqual(d)
     })
   })
 
   it('sem nada salvo, não há dia nem aviso', () => {
-    expect(retomar(memoria(), mundo)).toEqual({ dia: null, aviso: null })
+    expect(retomar(memoria())).toEqual({ dia: null, aviso: null })
   })
 
   it('save estragado, de outra versão ou com dados que não existem: avisa e apaga', () => {
@@ -41,34 +43,46 @@ describe('retomar a série', () => {
     ]
     for (const texto of ruins) {
       const x = memoria(texto)
-      expect(retomar(x, mundo), texto.slice(0, 60)).toEqual({ dia: null, aviso: AVISO })
+      expect(retomar(x), texto.slice(0, 60)).toEqual({ dia: null, aviso: AVISO })
       expect(x.valor).toBeNull()
     }
+  })
+
+  it('a série continua com o mundo em que começou, mesmo que o pack mude', () => {
+    const g = memoria()
+    const pack = structuredClone(mundo)
+    const d = jogarAte(criarDia(pack, novo().preparo), (x) => x.fase === 'resultado')
+    salvar(g, d)
+    for (const j of pack.jogadores) for (const a of ATRIBUTOS) j.atributos[a] = 1
+    const { dia, aviso } = retomar(g)
+    expect(aviso).toBeNull()
+    expect(dia!.serie.jogos).toEqual(d.serie.jogos)
+    expect(dia!.serie.config.mundo.jogadores[0]!.atributos.rota).not.toBe(1)
   })
 
   it('série terminada fica guardada até o resultado ser visto', () => {
     const g = memoria('antigo')
     const d = jogarAte(novo({ melhorDe: 1, modoDraft: 'simulado', modoPartida: 'direta' }), (x) => x.fase === 'fim')
     salvar(g, d)
-    expect(retomar(g, mundoMD(1)).dia).toEqual(d)
+    expect(retomar(g).dia).toEqual(d)
     esquecer(g)
-    expect(retomar(g, mundoMD(1))).toEqual({ dia: null, aviso: null })
+    expect(retomar(g)).toEqual({ dia: null, aviso: null })
   })
 
   it('aparelho sem espaço ou bloqueado não derruba o jogo', () => {
     const falha = () => { throw new Error('QuotaExceededError') }
     const g: Guarda = { ler: falha, gravar: falha, apagar: falha }
     expect(salvar(g, novo())).toBe(false)
-    expect(retomar(g, mundo)).toEqual({ dia: null, aviso: null })
+    expect(retomar(g)).toEqual({ dia: null, aviso: null })
   })
 
   it('retomar uma MD5 quase no fim leva até 200 ms', () => {
     const g = memoria()
     const d = jogarAte(novo(), (x) => x.fase === 'fim' || x.serie.jogos.length === 4)
     salvar(g, d.fase === 'fim' ? jogarAte(novo(), (x) => x.serie.jogos.length === 2 && x.fase === 'resultado') : d)
-    retomar(g, mundo)
+    retomar(g)
     const t = performance.now()
-    retomar(g, mundo)
+    retomar(g)
     expect(performance.now() - t).toBeLessThan(200)
   })
 })

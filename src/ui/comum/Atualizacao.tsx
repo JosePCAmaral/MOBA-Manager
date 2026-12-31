@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-/** Aviso de versão nova. O jogo nunca atualiza sem o toque. */
+/** Aviso de versão nova. Troca com o toque ou, depois de fechar tudo, na próxima vez que o jogo abrir. */
 export function Atualizacao({ nova, atualizar }: { nova: boolean; atualizar: () => void }) {
   const [estado, setEstado] = useState<'aviso' | 'atualizando' | 'fechado'>('aviso')
   if (!nova || estado === 'fechado') return null

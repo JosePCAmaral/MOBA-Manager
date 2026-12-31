@@ -9,7 +9,7 @@ import { memoria, mundo, tocar } from './apoio'
 
 function abrir(nova: boolean, guarda = memoria()) {
   const atualizar = vi.fn()
-  render(<App mundo={mundo} guarda={guarda} preferencias={memoria()} criarSemente={() => 'x'} faixa={<Atualizacao nova={nova} atualizar={atualizar} />} />)
+  render(<App mundo={mundo} guarda={guarda} preferencias={memoria()} criarSemente={() => 'x'} esperaToque={0} faixa={<Atualizacao nova={nova} atualizar={atualizar} />} />)
   return { atualizar, guarda }
 }
 const AVISO = 'Há uma versão nova do jogo.'

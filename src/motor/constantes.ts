@@ -175,6 +175,6 @@ export const TRACOS_JOGADA = {
 } as const
 
 export const DIA = {
-  /** Aumentar quando uma mudança no motor puder fazer uma série salva terminar diferente. */
-  versaoSave: 3,
+  /** Aumentar quando uma mudança no motor puder fazer uma série salva terminar diferente, ou quando o formato do save mudar. */
+  versaoSave: 4,
 } as const
