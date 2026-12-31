@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run pack && vite",
+    "celular": "npm run pack && vite --host",
     "build": "npm run pack && tsc --noEmit && vite build",
     "test": "node scripts/testar.mjs --exclude \"testes/balanceamento/**\"",
     "test:balanceamento": "node scripts/testar.mjs testes/balanceamento",
@@ -30,6 +31,9 @@
     "tsx": "^4.23.18",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
   }
 }

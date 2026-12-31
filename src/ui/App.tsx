@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { agir, criarDia, type Acao, type Dia } from '../dia/dia'
 import { esquecer, retomar, salvar, type Guarda } from '../dia/save'
 import type { Mundo } from '../tipos'
@@ -22,9 +22,11 @@ export interface AppProps {
   /** As escolhas da última vez. */
   preferencias: Guarda
   criarSemente: () => string
+  /** Aviso mostrado só fora da série, para não cobrir o jogo. */
+  faixa?: ReactNode
 }
 
-export function App({ mundo, guarda, preferencias, criarSemente }: AppProps) {
+export function App({ mundo, guarda, preferencias, criarSemente, faixa }: AppProps) {
   const inicio = useMemo(() => retomar(guarda, mundo), [guarda, mundo])
   const [salva, setSalva] = useState(inicio.dia)
   const [aviso, setAviso] = useState(inicio.aviso)
@@ -62,6 +64,7 @@ export function App({ mundo, guarda, preferencias, criarSemente }: AppProps) {
           jogar={(p) => { gravarPreferencias(preferencias, p); guardar(criarDia(mundo, { ...p, semente: criarSemente() })) }}
         />
       )}
+      {!dia && faixa}
       <VireOCelular />
     </>
   )

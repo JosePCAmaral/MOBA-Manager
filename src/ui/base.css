@@ -30,6 +30,8 @@ button:active:not(:disabled, [aria-disabled='true']) { transform: scale(.96); }
 }
 .tela-rolavel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .aviso { position: fixed; z-index: 5; top: calc(6px + env(safe-area-inset-top)); left: 50%; translate: -50%; width: max-content; max-width: 92vw; padding: 6px 18px; background: var(--escuro); border: 2px solid var(--amarelo); border-radius: 22px; font-size: 14px; pointer-events: none; animation: aviso 6s forwards; }
+.atualizacao { position: fixed; z-index: 5; top: calc(6px + env(safe-area-inset-top)); left: 50%; translate: -50%; display: flex; align-items: center; gap: 6px; width: max-content; max-width: 96vw; padding: 4px 4px 4px 18px; border-radius: 28px; background: var(--escuro); box-shadow: 0 8px 26px #000b, inset 0 0 0 2px var(--amarelo); font-weight: 600; animation: surgir .3s; }
+.atualizacao .agora { background: var(--amarelo); color: var(--tinta); }
 @keyframes aviso { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
 .voce { font: 600 13px/1.3 Barlow, sans-serif; background: #fff; color: #14242e; padding: 1px 9px 2px; border-radius: 12px; }
 

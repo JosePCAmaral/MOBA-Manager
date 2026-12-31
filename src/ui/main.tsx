@@ -8,14 +8,29 @@ import { createRoot } from 'react-dom/client'
 import imagens from '../gerado/imagens.json'
 import mundoBase from '../gerado/mundoBase.json'
 import type { Mundo } from '../tipos'
+import { useRegisterSW } from 'virtual:pwa-register/react'
 import { App } from './App'
 import { guardaLocal } from './armazenamento'
+import { Atualizacao } from './comum/Atualizacao'
 import { ContextoImagens } from './comum/Imagens'
 import { Confronto } from './Confronto'
 import { criarMotorWorker } from './motorWorker'
 
 const mundo = mundoBase as unknown as Mundo
 const semente = () => Math.random().toString(36).slice(2, 10)
+
+/** Guarda o jogo no aparelho e procura versão nova ao abrir e ao voltar para ele. */
+function VersaoNova() {
+  const { needRefresh: [nova], updateServiceWorker } = useRegisterSW({
+    onRegisteredSW: (_url, registro) => {
+      document.addEventListener('visibilitychange', () => {
+        // Sem internet a procura falha, e o jogo segue com a versão guardada.
+        if (document.visibilityState === 'visible') registro?.update().catch(() => {})
+      })
+    },
+  })
+  return <Atualizacao nova={nova} atualizar={() => void updateServiceWorker()} />
+}
 
 window.addEventListener('hashchange', () => location.reload())
 createRoot(document.getElementById('root')!).render(
@@ -24,7 +39,7 @@ createRoot(document.getElementById('root')!).render(
       {location.hash === '#confronto' ? (
         <Confronto mundo={mundo} motor={criarMotorWorker(mundo)} />
       ) : (
-        <App mundo={mundo} guarda={guardaLocal('moba:serie')} preferencias={guardaLocal('moba:preferencias')} criarSemente={semente} />
+        <App mundo={mundo} guarda={guardaLocal('moba:serie')} preferencias={guardaLocal('moba:preferencias')} criarSemente={semente} faixa={<VersaoNova />} />
       )}
     </ContextoImagens>
   </StrictMode>,
