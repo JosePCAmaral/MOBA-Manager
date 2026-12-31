@@ -4,9 +4,12 @@ import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, virarAno, type 
 import type { Carreiras, Gravacao } from '../../save/carreiras'
 import type { Avancador } from '../carreiraWorker'
 import type { ModosDaSerie } from '../comum/Modos'
-import { aplicarPasso } from './avancarDias'
+import { aplicarPasso, temPlacares } from './avancarDias'
 
 const DIAS_ENTRE_GRAVACOES = 7
+
+/** `dia` é o último concluído. `lendo`: os placares dele esperam o jogador. `ultimo`: depois dele vem uma parada. */
+export interface Avanco { dia: number | null; lendo: boolean; ultimo: boolean; pulando: boolean; parando: boolean }
 
 interface Estado {
   carreira: Carreira
@@ -14,8 +17,8 @@ interface Estado {
   serie: Dia | null
   /** Se as telas da série estão abertas. */
   jogando: boolean
-  /** Nulo se os dias não estão passando. `dia` é o último concluído. */
-  avancando: { dia: number | null; parando: boolean } | null
+  /** Nulo se os dias não estão passando. */
+  avancando: Avanco | null
   /** As fases que acabaram no último dia, até o jogador ler. */
   novidades: EnderecoFase[]
   gravacao: Gravacao | 'falha'
@@ -84,13 +87,13 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     async avancar() {
       if (atual.current.avancando || minhaSerieDeHoje(atual.current.carreira)) return
       const inicio = atual.current.carreira
-      mudar({ avancando: { dia: null, parando: false }, novidades: [], erro: null })
+      mudar({ avancando: { dia: null, lendo: false, ultimo: false, pulando: false, parando: false }, novidades: [], erro: null })
       try {
         await avancador.avancar(inicio, (p) => {
-          const { avancando } = atual.current
+          const { pulando, parando } = atual.current.avancando!
           mudar({
             carreira: aplicarPasso(atual.current.carreira, p),
-            avancando: { dia: p.dia - 1, parando: avancando?.parando ?? false },
+            avancando: { dia: p.dia - 1, lendo: temPlacares(p) && !pulando && !parando, ultimo: p.parada !== null, pulando, parando },
             novidades: p.parada?.tipo === 'faseEncerrada' ? p.parada.fases : [],
           })
           if (p.dia % DIAS_ENTRE_GRAVACOES === 0) void gravarCarreira()
@@ -101,11 +104,23 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
       mudar({ avancando: null })
       if (guardada.current !== atual.current.carreira) await gravarCarreira()
     },
+    proximoDia() {
+      const { avancando } = atual.current
+      if (!avancando?.lendo) return
+      mudar({ avancando: { ...avancando, lendo: false } })
+      avancador.continuar()
+    },
+    pularPlacares() {
+      const { avancando } = atual.current
+      if (!avancando) return
+      mudar({ avancando: { ...avancando, lendo: false, pulando: true } })
+      avancador.pular()
+    },
     parar() {
       const { avancando } = atual.current
       if (!avancando) return
+      mudar({ avancando: { ...avancando, lendo: false, parando: true } })
       avancador.parar()
-      mudar({ avancando: { ...avancando, parando: true } })
     },
     lerNovidades: () => mudar({ novidades: [] }),
 

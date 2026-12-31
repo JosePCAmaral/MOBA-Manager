@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { SetaVoltar } from '../comum/Voltar'
+import { BotaoSom } from '../som/ComSom'
 
 const ABAS = {
   'Início': <path d="M3 11.500 12 4l9 7.500V20h-6v-5H9v5H3Z" fill="currentColor" />,
@@ -14,6 +15,7 @@ export function Menu({ aba, mudar, sair }: { aba: AbaDaCarreira; mudar: (a: AbaD
       {(Object.keys(ABAS) as AbaDaCarreira[]).map((x) => (
         <button key={x} aria-current={x === aba ? 'page' : undefined} onClick={() => mudar(x)}><svg viewBox="0 0 24 24" aria-hidden="true">{ABAS[x]}</svg>{x}</button>
       ))}
+      <BotaoSom />
       <button className="sair" aria-label="Sair da carreira" onClick={sair}><SetaVoltar />Sair</button>
     </nav>
   )

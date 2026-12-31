@@ -1,0 +1,175 @@
+id,nome,time,funcao,qualidade
+din-tecnico,Quecoma,din,tecnico,61
+din-analista,Planilhão,din,analista,71
+din-olheiro,Olho de Águia,din,olheiro,71
+tig-tecnico,Professor Quim,tig,tecnico,81
+tig-analista,Tabela Dinâmica,tig,analista,61
+tig-olheiro,Luneta,tig,olheiro,64
+vid-tecnico,Laranjão,vid,tecnico,73
+vid-analista,Média Móvel,vid,analista,72
+vid-olheiro,Binóculo,vid,olheiro,78
+dmm-tecnico,Mestre Dê,dmm,tecnico,66
+dmm-analista,Desvio Padrão,dmm,analista,71
+dmm-olheiro,Lupa,dmm,olheiro,72
+mru-tecnico,Condutor,mru,tecnico,72
+mru-analista,Gráfico de Pizza,mru,analista,68
+mru-olheiro,Telescópio,mru,olheiro,59
+lam-tecnico,Caldo Quente,lam,tecnico,68
+lam-analista,Vírgula,lam,analista,55
+lam-olheiro,Periscópio,lam,olheiro,74
+mdb-tecnico,Prancheta de Busan,mdb,tecnico,63
+mdb-analista,Casa Decimal,mdb,analista,73
+mdb-olheiro,Farol Alto,mdb,olheiro,69
+drx-tecnico,Escamoso,drx,tecnico,66
+drx-analista,Regra de Três,drx,analista,54
+drx-olheiro,Radar,drx,olheiro,55
+bri-tecnico,Doutor Brio,bri,tecnico,74
+bri-analista,Raiz Quadrada,bri,analista,72
+bri-olheiro,Garimpeiro,bri,olheiro,69
+sfl-tecnico,Guarda Florestal,sfl,tecnico,76
+sfl-analista,Pi Aproximado,sfl,analista,63
+sfl-olheiro,Detetive,sfl,olheiro,52
+tva-tecnico,Canal Aberto,tva,tecnico,68
+tva-analista,Mediana,tva,analista,74
+tva-olheiro,Caça-Talentos,tva,olheiro,67
+len-tecnico,Contador de Lendas,len,tecnico,67
+len-analista,Hipotenusa,len,analista,78
+len-olheiro,Peneira,len,olheiro,74
+top-tecnico,Alpinista-Chefe,top,tecnico,69
+top-analista,Fração,top,analista,55
+top-olheiro,Bússola,top,olheiro,72
+cao-tecnico,Adestrador,cao,tecnico,62
+cao-analista,Calculadora,cao,analista,63
+cao-olheiro,Mapa do Tesouro,cao,olheiro,63
+inv-tecnico,Irredutível,inv,tecnico,68
+inv-analista,Ábaco,inv,analista,66
+inv-olheiro,Pescador,inv,olheiro,56
+olh-tecnico,Colírio,olh,tecnico,65
+olh-analista,Logaritmo,olh,analista,71
+olh-olheiro,Faro Fino,olh,olheiro,67
+nin-tecnico,Sensei Shen,nin,tecnico,62
+nin-analista,Porcentagem,nin,analista,73
+nin-olheiro,Rastro,nin,olheiro,56
+dsu-tecnico,Domador,dsu,tecnico,60
+dsu-analista,Replay Infinito,dsu,analista,73
+dsu-olheiro,Pegada,dsu,olheiro,61
+fio-tecnico,Afiador,fio,tecnico,64
+fio-analista,Câmera Lenta,fio,analista,51
+fio-olheiro,Espião,fio,olheiro,56
+trv-tecnico,Para-Raios,trv,tecnico,51
+trv-analista,Pausa o Vídeo,trv,analista,49
+trv-olheiro,Sombra Discreta,trv,olheiro,66
+nos-tecnico,Primeira Pessoa,nos,tecnico,73
+nos-analista,Caderninho,nos,analista,53
+nos-olheiro,Arquibancada,nos,olheiro,67
+pcm-tecnico,Empurrão,pcm,tecnico,59
+pcm-analista,Rodapé,pcm,analista,59
+pcm-olheiro,Última Fila,pcm,olheiro,53
+lot-tecnico,Flor de Lótus,lot,tecnico,72
+lot-analista,Nota de Aula,lot,analista,65
+lot-olheiro,Boné Baixo,lot,olheiro,61
+mdc-tecnico,Valha-me,mdc,tecnico,59
+mdc-analista,Asterisco,mdc,analista,71
+mdc-olheiro,Óculos Escuros,mdc,olheiro,72
+sam-tecnico,Ronin Alemão,sam,tecnico,67
+sam-analista,Hipótese,sam,analista,68
+sam-olheiro,Colecionador,sam,olheiro,71
+mur-tecnico,Pedreiro Azul,mur,tecnico,59
+mur-analista,Variável X,mur,analista,72
+mur-olheiro,Achados e Perdidos,mur,olheiro,64
+car-tecnico,Aquarista,car,tecnico,63
+car-analista,Estatístico,car,analista,74
+car-olheiro,Joia Rara,car,olheiro,62
+fan-tecnico,Torcedor Nº 1,fan,tecnico,56
+fan-analista,Amostra Grátis,fan,analista,56
+fan-olheiro,Diamante Bruto,fan,olheiro,50
+abe-tecnico,Apicultor,abe,tecnico,65
+abe-analista,Margem de Erro,abe,analista,64
+abe-olheiro,Pepita,abe,olheiro,60
+gig-tecnico,João do Pé de Feijão,gig,tecnico,62
+gig-analista,Outlier,gig,analista,61
+gig-olheiro,Escavador,gig,olheiro,73
+her-tecnico,Excomungado,her,tecnico,53
+her-analista,Matriz,her,analista,59
+her-olheiro,Arqueólogo,her,olheiro,59
+col-tecnico,Vovô Colônia,col,tecnico,69
+col-analista,Vetor,col,analista,68
+col-olheiro,Andarilho,col,olheiro,62
+tur-tecnico,Vigia Noturno,tur,tecnico,70
+tur-analista,Algoritmo,tur,analista,68
+tur-olheiro,Mochileiro,tur,olheiro,55
+npv-tecnico,Parteiro,npv,tecnico,70
+npv-analista,Banco de Dados,npv,analista,49
+npv-olheiro,Passaporte,npv,olheiro,64
+cav-tecnico,Encantador de Cavalos,cav,tecnico,71
+cav-analista,Backup,cav,analista,64
+cav-olheiro,Milhas Aéreas,cav,olheiro,62
+leo-tecnico,Juba,leo,tecnico,75
+leo-analista,Segunda Tela,leo,analista,75
+leo-olheiro,Rodoviário,leo,olheiro,72
+non-tecnico,Meteorologista,non,tecnico,62
+non-analista,Terceiro Monitor,non,analista,51
+non-olheiro,Carona,non,olheiro,57
+voo-tecnico,Comandante Verde,voo,tecnico,60
+voo-analista,Aba Aberta,voo,analista,49
+voo-olheiro,Estradeiro,voo,olheiro,66
+dig-tecnico,Vossa Dignidade,dig,tecnico,56
+dig-analista,Atalho,dig,analista,57
+dig-olheiro,Madrugadão,dig,olheiro,46
+sen-tecnico,Sentinela-Mor,sen,tecnico,46
+sen-analista,Copia e Cola,sen,analista,62
+sen-olheiro,Coruja,sen,olheiro,71
+reb-tecnico,Gerente da Loja,reb,tecnico,48
+reb-analista,Somatório,reb,analista,67
+reb-olheiro,Lanterna,reb,olheiro,52
+dsf-tecnico,Bigode Falso,dsf,tecnico,59
+dsf-analista,Coluna B,dsf,analista,63
+dsf-olheiro,Vela Acesa,dsf,olheiro,68
+gra-tecnico,Vozeirão,gra,tecnico,65
+gra-analista,Linha 42,gra,analista,64
+gra-olheiro,Janela Aberta,gra,olheiro,51
+pan-tecnico,Pantera-Mãe,pan,tecnico,57
+pan-analista,Célula Vazia,pan,analista,64
+pan-olheiro,Porteiro,pan,olheiro,69
+ago-tecnico,Angustiado,ago,tecnico,73
+ago-analista,Fórmula Certa,ago,analista,61
+ago-olheiro,Campainha,ago,olheiro,67
+vol-tecnico,Caixa de Som,vol,tecnico,50
+vol-analista,Probabilidade,vol,analista,52
+vol-olheiro,Vizinho,vol,olheiro,61
+mat-tecnico,Uivo,mat,tecnico,71
+mat-analista,Dado Viciado,mat,analista,69
+mat-olheiro,Conhece Todo Mundo,mat,olheiro,59
+est-tecnico,Astrônomo,est,tecnico,48
+est-analista,Moeda ao Ar,est,analista,64
+est-olheiro,Agenda Cheia,est,olheiro,71
+cor-tecnico,Elo Perdido,cor,tecnico,65
+cor-analista,Previsão,cor,analista,69
+cor-olheiro,Cartão de Visita,cor,olheiro,53
+mon-tecnico,Doutor Frank,mon,tecnico,55
+mon-analista,Bola de Cristal,mon,analista,65
+mon-olheiro,Telefone Fixo,mon,olheiro,58
+bal-tecnico,Capitão Acabe,bal,tecnico,55
+bal-analista,Cronômetro,bal,analista,51
+bal-olheiro,Recado,bal,olheiro,53
+ost-tecnico,Ostreiro,ost,tecnico,73
+ost-analista,Minuto Vinte,ost,analista,52
+ost-olheiro,Primeira Impressão,ost,olheiro,59
+mek-tecnico,Barqueiro,mek,tecnico,55
+mek-analista,Curva de Poder,mek,analista,66
+mek-olheiro,Segunda Chance,mek,olheiro,47
+cru-tecnico,Escafandro,cru,tecnico,60
+cru-analista,Tier List,cru,analista,55
+cru-olheiro,Aposta Alta,cru,olheiro,54
+mar-tecnico,Sargento Nguyen,mar,tecnico,55
+mar-analista,Patch Notes,mar,analista,50
+mar-olheiro,Pé-Quente,mar,olheiro,72
+fal-tecnico,Falcoeiro,fal,tecnico,62
+fal-analista,Contra-Escolha,fal,analista,68
+fal-olheiro,Trevo,fal,olheiro,51
+mze-tecnico,Quilômetro Zero,mze,tecnico,58
+mze-analista,Quinta Opção,mze,analista,56
+mze-olheiro,Ferradura,mze,olheiro,53
+foc-tecnico,Pavio Curto,foc,tecnico,58
+foc-analista,Plano B,foc,analista,61
+foc-olheiro,Vaga-Lume,foc,olheiro,45

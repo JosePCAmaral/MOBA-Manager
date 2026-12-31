@@ -98,6 +98,7 @@ export function criarMundoTeste(): Mundo {
     ligas: [{ id: 'l1', nome: 'Liga', regiaoId: 'r1', tier: 1 }],
     times: [time('t1', 'AAA'), time('t2', 'BBB')],
     jogadores: ['t1', 't2'].flatMap((id) => Object.values(criarEscalacao(75, id, campeoes).jogadores)),
+    staff: [],
     campeoes,
     sinergias: [{ campeaoA: 'c1', campeaoB: 'c2', bonus: 0.01 }],
     regras: {

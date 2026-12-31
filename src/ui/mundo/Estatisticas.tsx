@@ -4,6 +4,7 @@ import { JOGOS_PARA_LIDERAR, listarCampeoes, listarJogadores } from '../../mundo
 import type { Estatisticas } from '../../mundo/estatisticas'
 import { RetratoCampeao } from '../comum/Campeao'
 import { Escudo } from '../comum/Escudo'
+import { LinkTime } from '../time/LinkTime'
 import { Grupo } from '../comum/Grupo'
 import { NOME_POSICAO } from '../nomes'
 
@@ -28,7 +29,7 @@ export function TelaEstatisticas({ carreira: c, numeros }: { carreira: Carreira;
             const time = c.mundo.times.find((y) => y.id === j.timeId)!
             return (
               <tr key={x.id} className={time.id === c.timeId ? 'eu' : ''}>
-                <th scope="row"><span><Escudo time={time} />{j.nick}<small>{NOME_POSICAO[j.posicao]}</small></span></th>
+                <th scope="row"><span><LinkTime time={time}><Escudo time={time} />{j.nick}<small>{NOME_POSICAO[j.posicao]}</small></LinkTime></span></th>
                 <td>{x.jogos}</td><td>{x.abates}</td><td>{x.mortes}</td><td>{x.assistencias}</td><td>{x.kda.toFixed(1).replace('.', ',')}</td>
               </tr>
             )

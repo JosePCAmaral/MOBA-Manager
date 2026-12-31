@@ -1,0 +1,65 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { Folha } from '../comum/Folha'
+import { Grupo } from '../comum/Grupo'
+import type { Efeito } from './sintetizador'
+import type { Ajustes, Som } from './tocador'
+
+const Contexto = createContext<Som | null>(null)
+
+/** O som de cada toque: os botões principais e os de voltar têm o seu. */
+function efeitoDe(alvo: Element): Efeito | null {
+  if (alvo.matches('input[type=radio], input[type=checkbox]')) return 'escolha'
+  const b = alvo.closest('button')
+  if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return null
+  if (b.matches('.principal')) return 'principal'
+  return b.matches('.voltar, .sair') ? 'voltar' : 'toque'
+}
+
+/** Dá som aos toques do jogo inteiro. Os toques que o ToqueSeguro ignora não chegam aqui, e ficam mudos. */
+export function ComSom({ som, children }: { som: Som | null; children: ReactNode }) {
+  useEffect(() => {
+    if (!som) return
+    const toque = (e: MouseEvent) => {
+      som.acordar()
+      const efeito = e.target instanceof Element ? efeitoDe(e.target) : null
+      if (efeito) som.efeito(efeito)
+    }
+    const visivel = () => som.visivel(document.visibilityState !== 'hidden')
+    document.addEventListener('click', toque)
+    document.addEventListener('visibilitychange', visivel)
+    return () => {
+      document.removeEventListener('click', toque)
+      document.removeEventListener('visibilitychange', visivel)
+    }
+  }, [som])
+  return <Contexto value={som}>{children}</Contexto>
+}
+
+/** Botão que abre os ajustes de som. */
+export function BotaoSom() {
+  const som = useContext(Contexto)
+  const [aberto, setAberto] = useState(false)
+  const [ajustes, setAjustes] = useState<Ajustes | null>(null)
+  if (!som) return null
+  const a = ajustes ?? som.ajustes()
+  const mudar = (x: Partial<Ajustes>) => {
+    som.mudar(x)
+    setAjustes(som.ajustes())
+  }
+  return (
+    <>
+      <button className="botao-som" onClick={() => setAberto(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z" fill="currentColor" /><path d="M16 8.500q3 3.500 0 7M18.500 6q5 6 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        Som
+      </button>
+      {aberto && (
+        <Folha titulo="Som" fechar={() => setAberto(false)}>
+          <div className="opcoes">
+            <Grupo nome="Música" valor={a.musica} opcoes={[['desligada', 'Desligada'], ['baixa', 'Baixa'], ['alta', 'Alta']]} mudar={(musica) => mudar({ musica })} />
+            <Grupo nome="Sons dos botões" valor={a.efeitos ? 'sim' : 'nao'} opcoes={[['nao', 'Desligados'], ['sim', 'Ligados']]} mudar={(x) => mudar({ efeitos: x === 'sim' })} />
+          </div>
+        </Folha>
+      )}
+    </>
+  )
+}

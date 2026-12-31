@@ -34,7 +34,8 @@ export function retomar(g: Guarda): { dia: Dia | null; aviso: string | null } {
   try {
     const save = JSON.parse(texto) as Save
     if (save.versao !== DIA.versaoSave) throw new Error('versão diferente')
-    const dia = save.acoes.reduce(agir, criarDia(save.mundo, save.preparo))
+    const dia = save.acoes.reduce(agir, // As séries guardadas antes de existir staff não a têm.
+    criarDia({ ...save.mundo, staff: save.mundo.staff ?? [] }, save.preparo))
     return { dia, aviso: null }
   } catch {
     esquecer(g)

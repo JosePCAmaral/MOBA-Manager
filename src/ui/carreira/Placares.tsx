@@ -1,6 +1,7 @@
 import type { Serie } from '../../mundo/formatos/formato'
 import type { Mundo } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
+import { LinkTime } from '../time/LinkTime'
 
 /** Uma série em uma linha: os dois times e o placar, ou o dia dela. */
 export function LinhaDeSerie({ mundo, serie, eu, dia }: { mundo: Mundo; serie: Serie; eu: string; dia?: string }) {
@@ -8,9 +9,9 @@ export function LinhaDeSerie({ mundo, serie, eu, dia }: { mundo: Mundo; serie: S
   const { resultado: r } = serie
   return (
     <li className={`serie${eu === serie.a || eu === serie.b ? ' minha' : ''}`}>
-      <span className={r?.vencedor === 'b' ? 'perdeu' : ''}><abbr title={a.nome}>{a.sigla}</abbr><Escudo time={a} /></span>
+      <span className={r?.vencedor === 'b' ? 'perdeu' : ''}><LinkTime time={a}><abbr title={a.nome}>{a.sigla}</abbr><Escudo time={a} /></LinkTime></span>
       <b>{r ? `${r.placar.a} a ${r.placar.b}` : dia}</b>
-      <span className={r?.vencedor === 'a' ? 'perdeu' : ''}><Escudo time={b} /><abbr title={b.nome}>{b.sigla}</abbr></span>
+      <span className={r?.vencedor === 'a' ? 'perdeu' : ''}><LinkTime time={b}><Escudo time={b} /><abbr title={b.nome}>{b.sigla}</abbr></LinkTime></span>
     </li>
   )
 }

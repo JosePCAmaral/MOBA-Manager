@@ -13,6 +13,7 @@ import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
 import { DIAS, DIAS_CURTOS, nomeDoDia } from '../nomes'
+import { LinkTime } from '../time/LinkTime'
 import { LinhaDeSerie } from './Placares'
 
 const timeDe = (mundo: Mundo, id: string) => mundo.times.find((t) => t.id === id)!
@@ -31,7 +32,7 @@ export function Inicio({ carreira: c, serie, erro, menu, modos, mudarModos, avan
       <Palco />
       {menu}
       <header>
-        <Escudo time={time} />
+        <LinkTime time={time}><Escudo time={time} /></LinkTime>
         <div><h1>{nomeDoDia(c.dia)}</h1><p>Temporada {c.temporada.numero}{periodo && `, ${periodo.nome}`}</p></div>
         <p className="quem"><b>{c.manager}</b>{time.nome}</p>
       </header>
@@ -89,8 +90,7 @@ function Metade({ mundo, time }: { mundo: Mundo; time: Time }) {
   return (
     <div className="metade" style={{ '--cor': time.cor1 } as React.CSSProperties}>
       <Rosto id={astro.id} cor={time.cor1} cor2={time.cor2} />
-      <Escudo time={time} />
-      <strong>{time.nome}</strong>
+      <LinkTime time={time}><Escudo time={time} /><strong>{time.nome}</strong></LinkTime>
     </div>
   )
 }
@@ -120,14 +120,14 @@ function Resumo({ carreira: c }: { carreira: Carreira }) {
       <section className="painel-resumo" aria-label="Sua competição">
         {cabeca}
         <table>
-          <colgroup><col className="lugar" /><col /><col className="campanha-do-time" /><col className="saldo" /></colgroup>
+          <colgroup><col className="posto" /><col /><col className="campanha-do-time" /><col className="saldo" /></colgroup>
           <thead className="oculto"><tr><th>Lugar</th><th>Time</th><th>Vitórias e derrotas</th><th>Saldo de jogos</th></tr></thead>
           <tbody>
             {itens.map((l, i) => {
               const [t, saldo] = [timeDe(c.mundo, l.timeId), l.jogosGanhos - l.jogosPerdidos]
               return (
                 <tr key={l.timeId} className={l.timeId === c.timeId ? 'eu' : ''}>
-                  <td>{comecou ? `${de + i + 1}º` : '–'}</td><td><span><Escudo time={t} />{t.nome}</span></td><td>{l.vitorias}-{l.derrotas}</td><td>{saldo > 0 ? `+${saldo}` : saldo}</td>
+                  <td>{comecou ? `${de + i + 1}º` : '–'}</td><td><span><LinkTime time={t}><Escudo time={t} />{t.nome}</LinkTime></span></td><td>{l.vitorias}-{l.derrotas}</td><td>{saldo > 0 ? `+${saldo}` : saldo}</td>
                 </tr>
               )
             })}

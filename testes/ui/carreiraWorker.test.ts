@@ -38,6 +38,16 @@ it('um avanço novo com o antigo ainda em andamento não recebe nada do antigo',
   expect(novos).toHaveBeenCalledTimes(1)
 })
 
+it('os botões da tela dos placares chegam ao worker', () => {
+  vi.stubGlobal('Worker', Falso)
+  const a = criarAvancador()
+  void a.avancar(carreira('c'), vi.fn())
+  a.continuar()
+  a.pular()
+  a.parar()
+  expect(abertos[0]!.pedidos.map((p) => p.tipo)).toEqual(['avancar', 'continuar', 'pular', 'parar'])
+})
+
 it('depois de terminar, o mesmo worker serve para o próximo avanço', async () => {
   vi.stubGlobal('Worker', Falso)
   const a = criarAvancador()

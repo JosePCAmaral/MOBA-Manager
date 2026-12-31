@@ -11,7 +11,7 @@ import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco } from '../../src/save/banco'
 import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
 import { App } from '../../src/ui/App'
-import { avancarDias } from '../../src/ui/carreira/avancarDias'
+import { avancarDias, criarLeitura } from '../../src/ui/carreira/avancarDias'
 import type { Avancador } from '../../src/ui/carreiraWorker'
 import { nomeDoDia } from '../../src/ui/nomes'
 import { jogarAte } from '../dia/apoio'
@@ -24,7 +24,7 @@ vi.mock('../../src/mundo/carreira', { spy: true })
 const mundo = lerPack(packComTorneio()).mundo!
 const RAPIDO = { modoDraft: 'simulado', modoPartida: 'direta', estilo: 'medio', relogio: false } as const
 const jogar = (c: ConfigSerie) => (sortear(criarRng(c.semente)) < 0.5 ? placar((c.melhorDe + 1) / 2, 0) : placar(0, (c.melhorDe + 1) / 2))
-const nova = (semente = 'tela') => criarCarreira(mundo, { id: 'c', manager: 'Zé', timeId: 't16', semente })
+const nova = (semente = 'tela', timeId = 't16') => criarCarreira(mundo, { id: 'c', manager: 'Zé', timeId, semente })
 const ateMinha = (c: Carreira): Carreira => {
   const { carreira, parada } = avancarDia(c, jogar)
   return parada?.tipo === 'minhaSerie' ? carreira : ateMinha(carreira)
@@ -32,19 +32,20 @@ const ateMinha = (c: Carreira): Carreira => {
 
 let fabrica: IDBFactory
 let carreiras: Carreiras
-/** Cada passo espera `liberar`, quando `passoAPasso` está ligado. */
-let passoAPasso = false
-let liberar = () => {}
+/** Com `ler`, cada dia com jogos espera o jogador, como no jogo. Sem ele, os dias passam direto. */
+let ler = false
+/** Segura o avanço no fim do primeiro dia, sem ouvir nem Parar. */
+let preso: Promise<void> | null = null
 const chamadas = { avancar: 0 }
 function criarAvancador(): Avancador {
-  let parou = false
+  const leitura = criarLeitura(() => Promise.resolve())
   return {
     avancar(c, passo) {
       chamadas.avancar++
-      parou = false
-      return avancarDias(c, { passo, parou: () => parou, jogar, esperar: () => (passoAPasso ? new Promise((ok) => { liberar = ok }) : Promise.resolve()) })
+      leitura.comecar()
+      return avancarDias(c, { passo, parou: leitura.parou, jogar, esperar: preso ? () => preso! : ler ? leitura.esperar : () => Promise.resolve() })
     },
-    parar: () => { parou = true },
+    ...leitura,
   }
 }
 function abrirJogo(extra: { guarda?: ReturnType<typeof memoria>; modoPartida?: 'jogada' } = {}) {
@@ -75,7 +76,8 @@ const jogarSerie = () => {
 beforeEach(() => {
   fabrica = new IDBFactory()
   carreiras = outraAba()
-  passoAPasso = false
+  ler = false
+  preso = null
   chamadas.avancar = 0
 })
 afterEach(() => { vi.restoreAllMocks() })
@@ -87,6 +89,7 @@ it('cria a carreira, avança até o primeiro jogo, joga e vê a tabela mudar', a
   fireEvent.change(screen.getByRole('textbox', { name: 'Nome do manager' }), { target: { value: '  Zé ' } })
   fireEvent.click(screen.getByRole('radio', { name: 'Liga Dois' }))
   tocar('Time t16')
+  expect(within(screen.getByRole('list', { name: 'Jogadores' })).getAllByRole('listitem')).toHaveLength(5)
   expect(screen.getByRole('region', { name: 'Seu time' }).textContent).toMatch(/Time t16.*85.*R\$/)
   tocar('Começar carreira')
   await screen.findByRole('navigation', { name: 'Menu da carreira' })
@@ -109,7 +112,7 @@ it('cria a carreira, avança até o primeiro jogo, joga e vê a tabela mudar', a
 
 it('dois toques em Avançar valem um', async () => {
   await carreiras.guardar(1, nova())
-  passoAPasso = true
+  ler = true
   abrirJogo()
   await abrirCarreira()
   const b = botao('Avançar')
@@ -118,36 +121,55 @@ it('dois toques em Avançar valem um', async () => {
   expect(chamadas.avancar).toBe(1)
 })
 
-it('Parar interrompe no fim do dia, e o Início mostra esse dia', async () => {
-  await carreiras.guardar(1, nova())
-  passoAPasso = true
-  abrirJogo()
-  await abrirCarreira()
-  tocar('Avançar')
-  expect(await screen.findByRole('heading', { name: nomeDoDia(0) })).toBeTruthy()
-  await act(async () => liberar())
-  expect(await screen.findByRole('heading', { name: nomeDoDia(1) })).toBeTruthy()
-  tocar('Parar')
-  await act(async () => liberar())
-  await esperarBotao('Avançar')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(2))
-  await waitFor(async () => expect((await guardada()).carreira.dia).toBe(2))
-})
+describe('placares dos outros jogos', () => {
+  // O t8 joga no dia 5. Antes dele, só os dias 3 e 4 têm jogos, de outra liga.
+  const avancar = async () => {
+    await carreiras.guardar(1, nova('tela', 't8'))
+    ler = true
+    abrirJogo()
+    await abrirCarreira()
+    tocar('Avançar')
+    await waitFor(() => expect(botao('Próximo dia').disabled).toBe(false))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(3))
+  }
+  const umTempo = () => act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
 
-it('minimizar ou fechar enquanto os dias passam guarda até o último dia concluído', async () => {
-  await carreiras.guardar(1, nova())
-  passoAPasso = true
-  abrirJogo()
-  await abrirCarreira()
-  tocar('Avançar')
-  await screen.findByRole('heading', { name: nomeDoDia(0) })
-  await act(async () => liberar())
-  await screen.findByRole('heading', { name: nomeDoDia(1) })
-  expect((await guardada()).carreira.dia).toBe(0)
-  const tela = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
-  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
-  await waitFor(async () => expect((await guardada()).carreira.dia).toBe(2))
-  tela.mockRestore()
+  it('cada dia com jogos fica na tela até o toque, inclusive o último antes da minha série', async () => {
+    await avancar()
+    await umTempo()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(3))
+    expect(within(screen.getByRole('list', { name: 'Placares do dia' })).getAllByRole('listitem')).toHaveLength(4)
+    tocar('Próximo dia')
+    await esperarBotao('Continuar')
+    await umTempo()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(4))
+    tocar('Continuar')
+    expect(await esperarBotao('Jogar')).toBeTruthy()
+  })
+
+  it('Pular placares vai direto até a minha série', async () => {
+    await avancar()
+    tocar('Pular placares')
+    expect(await esperarBotao('Jogar')).toBeTruthy()
+    await waitFor(async () => expect((await guardada()).carreira.dia).toBe(5))
+  })
+
+  it('Parar volta ao Início no dia seguinte ao da tela', async () => {
+    await avancar()
+    tocar('Parar')
+    await esperarBotao('Avançar')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(4))
+    await waitFor(async () => expect((await guardada()).carreira.dia).toBe(4))
+  })
+
+  it('minimizar ou fechar com os placares na tela guarda até o dia deles', async () => {
+    await avancar()
+    expect((await guardada()).carreira.dia).toBe(0)
+    const tela = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    tela.mockRestore()
+    await waitFor(async () => expect((await guardada()).carreira.dia).toBe(4))
+  })
 })
 
 it('reabrir no meio da minha série continua a série', async () => {
@@ -256,7 +278,8 @@ describe('problemas ao guardar', () => {
 
   it('depois de perder a carreira para outra aba, um avanço que ainda termina não grava', async () => {
     await carreiras.guardar(1, nova())
-    passoAPasso = true
+    let soltar = () => {}
+    preso = new Promise((ok) => { soltar = ok })
     abrirJogo()
     await abrirCarreira()
     tocar('Avançar')
@@ -272,7 +295,7 @@ describe('problemas ao guardar', () => {
     tocar('Voltar à entrada')
     // Reabrir devolve o controle da vaga a esta aba.
     await abrirCarreira()
-    await act(async () => { liberar(); await new Promise((ok) => setTimeout(ok, 50)) })
+    await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) })
     expect((await guardada()).carreira).toEqual(deLa)
   })
 
@@ -402,6 +425,22 @@ it('fim do ano mostra os campeões e a minha campanha, e começa o próximo', as
   tocar('Começar a temporada 2')
   expect(await esperarBotao('Avançar')).toBeTruthy()
   await waitFor(async () => expect((await guardada()).carreira).toMatchObject({ dia: 0, temporada: { numero: 2 } }))
+})
+
+it('tocar em um time abre a ficha dele, e fechar volta ao mesmo lugar', async () => {
+  await carreiras.guardar(1, ateMinha(nova()))
+  abrirJogo()
+  await abrirCarreira()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Ver Time t16' })[0]!)
+  expect(screen.getByRole('dialog', { name: 'Time t16' })).toBeTruthy()
+  tocar('Fechar')
+  tocar('Mundo')
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Competições' })).getByRole('button', { name: /Liga Um/ }))
+  fireEvent.click(botao('Ver Time t3'))
+  expect(screen.getByRole('dialog', { name: 'Time t3' })).toBeTruthy()
+  tocar('Fechar')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Liga Um')
 })
 
 it('a aba Mundo abre pelo menu, e voltar ao Início mantém como vou jogar', async () => {

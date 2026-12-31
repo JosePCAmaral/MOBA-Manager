@@ -6,6 +6,7 @@ import type { ConfigSerie } from '../../src/motor/serie'
 import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco, type Banco } from '../../src/save/banco'
+import { MIGRACOES } from '../../src/save/formato'
 import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
 import { jogarAte } from '../dia/apoio'
 import { placar } from '../mundo/apoio'
@@ -105,6 +106,7 @@ describe('carreiras salvas', () => {
     const r = await abrir(1, outra({ migracoes: {
       [-1]: (x: { nome: string }) => { const { nome, ...y } = x; return { ...y, versao: 0, tecnico: nome } },
       0: (x: { tecnico: string }) => { const { tecnico, ...y } = x; return { ...y, versao: 1, manager: tecnico } },
+      1: MIGRACOES[1]!,
     } }))
     expect(r).toMatchObject({ carreira: c, aviso: null })
   })
@@ -227,6 +229,14 @@ describe('duas abas', () => {
   it('não cria uma carreira por cima de outra que não foi aberta', async () => {
     await carreiras.guardar(1, nova())
     expect(await outra().guardar(1, nova('t2'))).toBe('outraAba')
+  })
+
+  it('uma carreira de antes da staff abre, com a staff vazia', async () => {
+    const c = nova()
+    await carreiras.guardar(1, c)
+    const { staff: _, ...antigo } = c.mundo
+    await mudar('1:0', { ...c, versao: 1, mundo: antigo })
+    expect((await abrir(1)).carreira).toEqual(c)
   })
 
   it('gravações seguidas sem esperar valem na ordem', async () => {

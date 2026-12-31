@@ -4,6 +4,7 @@ import { chaveDaFase, estadoDaFase, temTabela } from '../../mundo/consultas'
 import type { Serie } from '../../mundo/formatos/formato'
 import type { Competicao, FaseCompeticao } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
+import { LinkTime } from '../time/LinkTime'
 import { nomeDoDia } from '../nomes'
 import { nomeDoGrupo } from './Tabela'
 
@@ -90,7 +91,7 @@ function CasaDaSerie({ carreira: c, casa, rodada, atual, abrir }: { carreira: Ca
   const lados = (['a', 'b'] as const).map((e) => ({ e, time: time(casa[e]) }))
   const conteudo = lados.map(({ e, time: x }) => (
     <span key={e} className={`${r && r.vencedor !== e ? 'perdeu' : ''}${x?.id === c.timeId ? ' eu' : ''}`}>
-      {x ? <><Escudo time={x} /><i>{x.nome}</i></> : <i className="indefinido">A definir</i>}{r && <b>{r.placar[e]}</b>}
+      {x ? (r ? <><Escudo time={x} /><i>{x.nome}</i></> : <LinkTime time={x}><Escudo time={x} /><i>{x.nome}</i></LinkTime>) : <i className="indefinido">A definir</i>}{r && <b>{r.placar[e]}</b>}
     </span>
   ))
   return (

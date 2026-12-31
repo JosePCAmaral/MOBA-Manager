@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { escalarTitulares } from '../../motor/escalar'
-import { calcularOver } from '../../motor/jogador'
 import { criarCarreira, type Carreira } from '../../mundo/carreira'
 import type { Carreiras } from '../../save/carreiras'
 import type { Mundo } from '../../tipos'
@@ -9,14 +7,10 @@ import { Grupo } from '../comum/Grupo'
 import { Palco } from '../comum/Palco'
 import { Voltar } from '../comum/Voltar'
 import { dinheiro } from '../nomes'
+import { Elenco, overMedio } from '../time/Elenco'
 import './carreira.css'
 
 const TAMANHO_DO_NOME = 18
-
-function overMedio(mundo: Mundo, timeId: string): number {
-  const overs = Object.values(escalarTitulares(mundo, timeId).jogadores).map((j) => calcularOver(j))
-  return Math.round(overs.reduce((s, x) => s + x, 0) / overs.length)
-}
 
 export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, voltar }: {
   mundo: Mundo; vaga: number; carreiras: Carreiras; criarSemente: () => string; criada: (c: Carreira) => void; voltar: () => void
@@ -73,6 +67,7 @@ export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, vol
             <li key={t.id}><button type="button" aria-pressed={t.id === timeId} onClick={() => setTimeId(t.id)}><Escudo time={t} />{t.nome}</button></li>
           ))}
         </ul>
+        {time && <Elenco mundo={mundo} timeId={time.id} />}
       </section>
     </main>
   )

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { DIAS_DA_SEMANA } from '../../mundo/agenda'
 import type { Carreira } from '../../mundo/carreira'
 import { estadoDaFase } from '../../mundo/consultas'
@@ -6,6 +6,7 @@ import type { Serie } from '../../mundo/formatos/formato'
 import { POSICOES, type Competicao, type Mundo } from '../../tipos'
 import { RetratoCampeao } from '../comum/Campeao'
 import { Escudo } from '../comum/Escudo'
+import { LinkTime } from '../time/LinkTime'
 import { Folha } from '../comum/Folha'
 import { DIAS_CURTOS } from '../nomes'
 import { Passador } from './Passador'
@@ -38,11 +39,13 @@ const timeDe = (mundo: Mundo, id: string) => mundo.times.find((t) => t.id === id
 function Linha({ mundo, serie, eu, abrir }: { mundo: Mundo; serie: Serie; eu: string; abrir: (s: Serie) => void }) {
   const [a, b] = [timeDe(mundo, serie.a), timeDe(mundo, serie.b)]
   const { resultado: r } = serie
+  // Uma série encerrada abre os jogos dela, e os times ficam lá dentro.
+  const time = (t: typeof a, conteudo: ReactNode) => (r ? conteudo : <LinkTime time={t}>{conteudo}</LinkTime>)
   const conteudo = (
     <>
-      <span className={r?.vencedor === 'b' ? 'perdeu' : ''}>{a.nome}<Escudo time={a} /></span>
+      <span className={r?.vencedor === 'b' ? 'perdeu' : ''}>{time(a, <>{a.nome}<Escudo time={a} /></>)}</span>
       <b>{r ? `${r.placar.a} a ${r.placar.b}` : DIAS_CURTOS[serie.dia % DIAS_DA_SEMANA]}</b>
-      <span className={r?.vencedor === 'a' ? 'perdeu' : ''}><Escudo time={b} />{b.nome}</span>
+      <span className={r?.vencedor === 'a' ? 'perdeu' : ''}>{time(b, <><Escudo time={b} />{b.nome}</>)}</span>
     </>
   )
   return (
@@ -65,7 +68,7 @@ export function DetalheSerie({ mundo, serie, fechar }: { mundo: Mundo; serie: Se
             const campeoes = POSICOES.flatMap((p) => mundo.campeoes.find((x) => x.id === j.campeoes[e][p]) ?? [])
             return (
               <div className={j.vencedor === e ? 'venceu' : ''}>
-                <strong><Escudo time={time} />{time.nome}{j.vencedor === e && <em>Venceu</em>}</strong>
+                <strong><LinkTime time={time}><Escudo time={time} />{time.nome}</LinkTime>{j.vencedor === e && <em>Venceu</em>}</strong>
                 <span className="retratos">{campeoes.map((x) => <RetratoCampeao key={x.id} campeao={x} forma="hexagono" />)}</span>
                 <small>{campeoes.map((x) => x.nome).join(', ')}</small>
               </div>

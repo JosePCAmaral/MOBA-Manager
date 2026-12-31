@@ -18,21 +18,53 @@ interface Opcoes {
   passo: (p: Passo) => void
   parou: () => boolean
   jogar?: (c: ConfigSerie) => ResumoSerie
-  /** A pausa depois de cada dia: `n` conta os dias a partir de 1. Também dá a vez para o pedido de parar chegar. */
-  esperar?: (p: Passo, n: number) => Promise<void>
+  /** A pausa depois de cada dia, inclusive o último. Também dá a vez para os pedidos da tela chegarem. */
+  esperar?: (p: Passo) => Promise<void>
+}
+
+export const temPlacares = (p: Passo) => Object.keys(p.competicoes).length > 0
+
+/** Tempo na tela de um dia sem jogos e, ao pular os placares, de um dia com jogos, em ms. */
+const PAUSA = { semJogos: 60, pulando: 130 }
+const dormir = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms) })
+
+/** Segura cada dia com jogos até o jogador pedir o próximo. */
+export function criarLeitura(pausa: (ms: number) => Promise<void> = dormir) {
+  let parado = false
+  let pulando = false
+  let liberar = () => {}
+  return {
+    comecar() { parado = pulando = false },
+    parou: () => parado,
+    esperar(p: Passo): Promise<void> {
+      if (parado) return Promise.resolve()
+      if (!temPlacares(p)) return p.parada ? Promise.resolve() : pausa(PAUSA.semJogos)
+      return pulando ? pausa(PAUSA.pulando) : new Promise((ok) => { liberar = ok })
+    },
+    continuar: () => liberar(),
+    /** Os dias seguintes passam sozinhos até a parada. */
+    pular() {
+      pulando = true
+      liberar()
+    },
+    parar() {
+      parado = true
+      liberar()
+    },
+  }
 }
 
 const umaVez = () => new Promise<void>((ok) => { setTimeout(ok, 0) })
 
 /** Avança até uma parada ou um pedido para parar. */
 export async function avancarDias(c: Carreira, { passo, parou, jogar, esperar = umaVez }: Opcoes): Promise<void> {
-  for (let n = 1; !parou(); n++) {
+  while (!parou()) {
     const { carreira, parada } = avancarDia(c, jogar)
     const mudou = Object.entries(carreira.temporada.competicoes).filter(([id, x]) => x !== c.temporada.competicoes[id])
     const feito: Passo = { dia: carreira.dia, competicoes: Object.fromEntries(mudou), parada }
     passo(feito)
+    await esperar(feito)
     if (parada) return
     c = carreira
-    await esperar(feito, n)
   }
 }

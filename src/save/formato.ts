@@ -9,7 +9,10 @@ export interface SaveSerie { versao: number; preparo: Preparo; acoes: Acao[] }
 
 export type Migracoes = Record<number, (antiga: never) => unknown>
 /** Versão -> como passar dela para a seguinte. Ao mudar o formato da carreira, some 1 em CARREIRA.versaoSave e escreva a passagem aqui. */
-export const MIGRACOES: Migracoes = {}
+export const MIGRACOES: Migracoes = {
+  // A staff entrou nas planilhas. A carreira antiga segue sem ela, com a qualidade mediana de antes.
+  1: (c: { mundo: object }) => ({ ...c, versao: 2, mundo: { ...c.mundo, staff: [] } }),
+}
 
 export class VersaoNova extends Error {}
 

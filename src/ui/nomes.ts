@@ -1,10 +1,11 @@
 import type { Estilo } from '../motor/decisoesIA'
 import { DIAS_DA_SEMANA } from '../mundo/agenda'
-import type { Classe, Dano, Fase, Funcao, Posicao, Traco } from '../tipos'
+import type { Classe, Dano, Fase, Funcao, FuncaoStaff, Posicao, Traco } from '../tipos'
 
 export const NOME_POSICAO: Record<Posicao, string> = {
   topo: 'Topo', cacador: 'Caçador', meio: 'Meio', atirador: 'Atirador', suporte: 'Suporte',
 }
+export const NOME_STAFF: Record<FuncaoStaff, string> = { tecnico: 'Técnico', analista: 'Analista', olheiro: 'Olheiro' }
 export const NOME_CLASSE: Record<Classe, string> = {
   tanque: 'Tanque', lutador: 'Lutador', assassino: 'Assassino', mago: 'Mago', atirador: 'Atirador', suporte: 'Suporte',
 }

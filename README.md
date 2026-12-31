@@ -24,9 +24,11 @@ npm run dev
 ## Carreira
 
 - **Três vagas.** Cada carreira tem um manager e um time de qualquer liga.
-- **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Dá para parar antes.
+- **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Os placares de cada dia ficam na tela até você tocar em **Próximo dia**; **Pular placares** vai direto à próxima parada, e **Parar** interrompe.
 - **Sua série.** O draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
-- **Mundo.** Tabelas, chaves, jogos e estatísticas de todas as ligas e torneios. As estatísticas zeram na virada do ano.
+- **Times.** Toque em um time para ver over, jogadores, staff e títulos.
+- **Som.** Música e sons dos botões se ajustam em **Som**, no menu e na entrada.
+- **Mundo.** Campeões ano a ano, tabelas, chaves, jogos e estatísticas de todas as ligas e torneios. As estatísticas zeram na virada do ano.
 
 O jogo salva sozinho, só no aparelho. Ao fechar enquanto os dias passam, você volta ao último dia guardado: nada fica pela metade, e refazer os dias dá os mesmos resultados. No meio da sua série, você continua de onde parou.
 
@@ -52,6 +54,10 @@ Nada é publicado sozinho. Para enviar uma versão nova, repita o passo 2. Quem 
 ## Mudar times, jogadores e campeões
 
 As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/imagens/LEIA-ME.md`.
+
+### Staff
+
+`staff.csv` tem o técnico, o analista e o olheiro de cada time, com `qualidade` de 1 a 99. A qualidade do técnico e do analista influencia o draft. A do olheiro ainda não tem efeito. A planilha é opcional: função sem ninguém vale 50.
 
 ### Ligas, torneios e calendário
 

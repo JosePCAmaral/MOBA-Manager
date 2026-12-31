@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { avancarDia, criarCarreira, virarAno, type Carreira } from '../../src/mundo/carreira'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
-import { tabelaDaFase } from '../../src/mundo/consultas'
+import { tabelaDaFase, titulosDoTime } from '../../src/mundo/consultas'
 import { Novidades } from '../../src/ui/carreira/Novidades'
+import { FichaTime } from '../../src/ui/time/FichaTime'
 import { TelaMundo } from '../../src/ui/mundo/Mundo'
 import { POSICOES } from '../../src/tipos'
 import { placar } from '../mundo/apoio'
@@ -174,10 +175,12 @@ it('o ranking e os campeões mostram o ano, e o histórico guarda os anteriores'
   expect(linhas(screen.getByRole('table', { name: 'Times' }))[0]!.textContent).toMatch(/^1º.*Time t16/)
   expect(linhas(screen.getByRole('table', { name: 'Ligas' }))[0]!.textContent).toMatch(/^1ºLiga Dois/)
   escolher('Campeões')
-  expect(screen.getByText('Nenhuma competição terminou nesta temporada.')).toBeTruthy()
-  tocar('Temporada anterior')
-  expect(screen.getByText('Temporada 1')).toBeTruthy()
-  expect(within(screen.getByRole('region', { name: 'Campeões' })).getByText('Mundial').parentElement!.textContent).toContain('Time t16')
+  const quadro = () => linhas(screen.getByRole('table')).map((l) => l.textContent)
+  // O ano atual vem primeiro, ainda sem campeões. Os torneios abrem a tela.
+  expect(quadro()).toEqual(['2' + 'A definir'.repeat(2), expect.stringMatching(/^1T\d+Time t\d+T16Time t16$/)])
+  expect(screen.getAllByRole('columnheader').map((x) => x.textContent)).toEqual(['Temporada', 'Copa', 'Mundial'])
+  fireEvent.click(screen.getByRole('radio', { name: 'Liga Um' }))
+  expect(quadro()).toEqual(['2A definir', '1T8Time t8'])
 })
 
 it('mostra os campeões escolhidos por cada lado', () => {
@@ -193,4 +196,25 @@ it('mostra os campeões escolhidos por cada lado', () => {
   const janela = within(screen.getByRole('dialog', { hidden: true }))
   expect(janela.getAllByText('17 a 8').length).toBeGreaterThan(0)
   expect(janela.getAllByText(new RegExp(k!.nome)).length).toBeGreaterThan(0)
+})
+
+it('títulos do time: conta cada competição e diz as temporadas, com os torneios primeiro', () => {
+  let c = virarAno(criar('t16', 98))
+  expect(titulosDoTime(c, 't16')).toEqual([
+    { nome: 'Copa', temporadas: [1] }, { nome: 'Mundial', temporadas: [1] }, { nome: 'Liga Dois etapa 1', temporadas: [1] },
+  ])
+  expect(titulosDoTime(c, 't1')).toEqual([])
+  c = { ...c, historico: [...c.historico, { ...c.historico[0]!, temporada: 2 }] }
+  expect(titulosDoTime(c, 't16')[0]!.temporadas).toEqual([1, 2])
+})
+
+it('a ficha do time mostra over, jogadores, staff e títulos', () => {
+  const c = virarAno(criar('t16', 98))
+  const staff = [{ id: 's1', nome: 'Mestre', timeId: 't16', funcao: 'tecnico' as const, qualidade: 71 }]
+  render(<FichaTime carreira={{ ...c, mundo: { ...c.mundo, staff } }} timeId="t16" fechar={() => {}} />)
+  const ficha = screen.getByRole('dialog', { name: 'Time t16' })
+  expect(ficha.textContent).toMatch(/Liga Dois.*Over médio 85.*Títulos 3/)
+  expect(within(screen.getByRole('list', { name: 'Jogadores' })).getAllByRole('listitem')).toHaveLength(5)
+  expect(screen.getByRole('list', { name: 'Staff' }).textContent).toBe('MestreTécnico71')
+  expect(screen.getByRole('region', { name: 'Títulos' }).textContent).toMatch(/1MundialTemporada 1/)
 })

@@ -11,6 +11,8 @@ import { TelaCarreira } from './carreira/TelaCarreira'
 import type { Avancador } from './carreiraWorker'
 import { ToqueSeguro } from './comum/ToqueSeguro'
 import { VireOCelular } from './comum/VireOCelular'
+import { ComSom } from './som/ComSom'
+import type { Som } from './som/tocador'
 
 export interface AppProps {
   mundo: Mundo
@@ -21,6 +23,8 @@ export interface AppProps {
   /** As escolhas da última vez. */
   preferencias: Guarda
   criarSemente: () => string
+  /** Nulo deixa o jogo mudo e sem o botão. */
+  som?: Som | null
   /** Aviso mostrado só fora do jogo, para não cobri-lo. */
   faixa?: ReactNode
   /** Quanto tempo, em ms, um botão recém-aparecido ignora toques. */
@@ -33,11 +37,11 @@ type Tela =
   | { tipo: 'nova'; vaga: number }
   | { tipo: 'carreira'; vaga: number; aberta: Extract<Abertura, { ok: true }> }
 
-export function App({ mundo, carreiras, avancador, guarda, preferencias, criarSemente, faixa, esperaToque }: AppProps) {
+export function App({ mundo, carreiras, avancador, guarda, preferencias, criarSemente, som = null, faixa, esperaToque }: AppProps) {
   const [tela, setTela] = useState<Tela>({ tipo: 'entrada' })
   const voltar = () => setTela({ tipo: 'entrada' })
   return (
-    <ToqueSeguro espera={esperaToque}>
+    <ComSom som={som}><ToqueSeguro espera={esperaToque}>
       {tela.tipo === 'entrada' && (
         <>
           <Entrada
@@ -60,6 +64,6 @@ export function App({ mundo, carreiras, avancador, guarda, preferencias, criarSe
         <TelaCarreira vaga={tela.vaga} aberta={tela.aberta} carreiras={carreiras} avancador={avancador} preferencias={preferencias} sair={voltar} />
       )}
       <VireOCelular />
-    </ToqueSeguro>
+    </ToqueSeguro></ComSom>
   )
 }

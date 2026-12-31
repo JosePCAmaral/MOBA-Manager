@@ -59,6 +59,18 @@ export interface Jogador {
   maestrias: Record<string, number>
 }
 
+export const FUNCOES_STAFF = ['tecnico', 'analista', 'olheiro'] as const
+export type FuncaoStaff = (typeof FUNCOES_STAFF)[number]
+
+export interface MembroStaff {
+  id: string
+  nome: string
+  timeId: string
+  funcao: FuncaoStaff
+  /** 1 a 99 */
+  qualidade: number
+}
+
 export interface Campeao {
   id: string
   nome: string
@@ -183,6 +195,8 @@ export interface Mundo {
   ligas: Liga[]
   times: Time[]
   jogadores: Jogador[]
+  /** Até um por função em cada time. Vazia em packs sem staff.csv. */
+  staff: MembroStaff[]
   campeoes: Campeao[]
   sinergias: Sinergia[]
   /** Valem para toda liga que não tenha a sua. */

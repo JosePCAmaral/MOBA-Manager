@@ -176,7 +176,7 @@ export const TRACOS_JOGADA = {
 
 export const CARREIRA = {
   /** Aumentar quando o formato da carreira guardada mudar, com a migração da versão anterior. */
-  versaoSave: 1,
+  versaoSave: 2,
 } as const
 
 export const DIA = {

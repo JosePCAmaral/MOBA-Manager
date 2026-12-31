@@ -6,6 +6,7 @@ import { Folha } from '../comum/Folha'
 import { Palco } from '../comum/Palco'
 import { useTelaNova } from '../comum/ToqueSeguro'
 import { nomeDoArquivo, nomeDoDia } from '../nomes'
+import { BotaoSom } from '../som/ComSom'
 import './carreira.css'
 
 type Janela =
@@ -101,7 +102,7 @@ export function Entrada({ carreiras, abrir, nova, amistoso }: {
           })}
         </ul>
       )}
-      <footer><button onClick={amistoso}>Amistoso</button></footer>
+      <footer><BotaoSom /><button onClick={amistoso}>Amistoso</button></footer>
       <input ref={campo} type="file" hidden onChange={(e) => {
         const arquivo = e.target.files?.[0]
         // Sem limpar, escolher o mesmo arquivo outra vez não avisaria.

@@ -10,6 +10,8 @@ import { nomeDoArquivo } from '../nomes'
 import { TelaMundo } from '../mundo/Mundo'
 import { gravarPreferencias, lerPreferencias } from '../preparo/preferencias'
 import { Serie } from '../Serie'
+import { FichaTime } from '../time/FichaTime'
+import { ContextoTime } from '../time/LinkTime'
 import { Avancando } from './Avancando'
 import './carreira.css'
 import { FimDoAno } from './FimDoAno'
@@ -30,6 +32,7 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
     const { modoDraft, modoPartida, estilo, relogio } = lerPreferencias(preferencias, c.mundo)
     return { modoDraft, modoPartida, estilo, relogio }
   })
+  const [ficha, setFicha] = useState<string | null>(null)
   const jogar = () => {
     gravarPreferencias(preferencias, { ...lerPreferencias(preferencias, c.mundo), ...modos })
     x.comecarSerie(modos)
@@ -39,10 +42,10 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
   const menu = <Menu aba={aba} mudar={setAba} sair={sair} />
   const acabou = c.dia >= diasDoAno(c.mundo)
   return (
-    <>
+    <ContextoTime value={setFicha}>
       {aberta.aviso && <p className="aviso" role="status">{aberta.aviso}</p>}
       {naSerie ? <Serie dia={serie} enviar={x.enviar} concluir={x.concluirSerie} pausar={x.pausarSerie} sair={x.sairDaSerie} textoSair="Voltar à carreira" />
-        : x.avancando ? <Avancando carreira={c} avancando={x.avancando} parar={x.parar} />
+        : x.avancando ? <Avancando carreira={c} avancando={x.avancando} proximo={x.proximoDia} pular={x.pularPlacares} parar={x.parar} />
         : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
         : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} avancar={() => void x.avancar()} jogar={jogar} continuar={x.continuarSerie} />}
@@ -58,6 +61,7 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
           <p>Ela foi aberta e mudou em outra aba ou janela. Para não apagar o que foi feito lá, o que você fez aqui desde então não foi guardado.</p>
         </Folha>
       )}
-    </>
+      {ficha && <FichaTime carreira={c} timeId={ficha} fechar={() => setFicha(null)} />}
+    </ContextoTime>
   )
 }

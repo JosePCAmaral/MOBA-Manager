@@ -17,10 +17,12 @@ import { criarAvancador } from './carreiraWorker'
 import { ContextoImagens } from './comum/Imagens'
 import { Confronto } from './Confronto'
 import { criarMotorWorker } from './motorWorker'
+import { criarSom } from './som/tocador'
 
 const mundo = mundoBase as unknown as Mundo
 const carreiras = criarCarreiras()
 const avancador = criarAvancador()
+const som = criarSom(guardaLocal('moba:som'))
 const semente = () => Math.random().toString(36).slice(2, 10)
 
 /** Guarda o jogo no aparelho e procura versão nova ao abrir e ao voltar para ele. */
@@ -43,7 +45,7 @@ createRoot(document.getElementById('root')!).render(
       {location.hash === '#confronto' ? (
         <Confronto mundo={mundo} motor={criarMotorWorker(mundo)} />
       ) : (
-        <App mundo={mundo} carreiras={carreiras} avancador={avancador} guarda={guardaLocal('moba:serie')} preferencias={guardaLocal('moba:preferencias')} criarSemente={semente} faixa={<VersaoNova />} />
+        <App mundo={mundo} carreiras={carreiras} avancador={avancador} guarda={guardaLocal('moba:serie')} preferencias={guardaLocal('moba:preferencias')} criarSemente={semente} som={som} faixa={<VersaoNova />} />
       )}
     </ContextoImagens>
   </StrictMode>,

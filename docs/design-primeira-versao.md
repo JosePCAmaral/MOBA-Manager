@@ -17,7 +17,7 @@ Um jogo de gerenciamento de times de MOBA para celular, com o espírito do World
 - Mundo inteiramente editável por data packs.
 
 **Fora da primeira versão**
-- Tier 2 e abaixo, multiplayer, contas online, som e música, publicação em lojas, outros idiomas.
+- Tier 2 e abaixo, multiplayer, contas online, publicação em lojas, outros idiomas.
 
 **O que seria um fracasso, mesmo funcionando**
 - Partida jogada longa ou repetitiva.
@@ -386,6 +386,8 @@ O editor do PC é o mesmo site em tela grande: tabelas editáveis, validação n
 - Menu das cinco abas à esquerda, respeitando a área da câmera. Partida e draft usam a tela toda, sem o menu.
 - **Estilo Palco:** toda tela se passa em um ginásio com luzes e plateia, azul de um lado e vermelho do outro. Formas arredondadas, faixas curvas e hexágonos no lugar de blocos retos. Referência em `docs/mockups/versoes-visual.html`, versão A.
 - **Cores:** fundo `#07131c`, painéis `#0c2230` e `#16384d`, azul `#1f7ae0`, vermelho `#d93a45` e dourado `#ffc93c` para a ação principal.
+- **Som:** efeitos nos botões e trilha de fundo, criados pelo próprio jogo, sem arquivos. A música tem três níveis (desligada, baixa e alta), e tudo se cala com o jogo minimizado.
+- **Times tocáveis:** na carreira, tocar em um time abre a ficha dele, com over, titulares, staff e títulos.
 - **Fontes:** Barlow Condensed itálica em títulos e números, Barlow em textos. Ficam embutidas no app, para funcionar offline.
 - **Ilustrações:** escudos, jogadores e campeões são desenhados a partir do ID e das cores. Uma imagem no pack substitui o desenho.
 - **Mapa da partida:** quadrado, com três rotas, rio, dois covis, bases em cantos opostos e seis acampamentos por lado, no arranjo clássico do gênero. Referência em `docs/mockups/mapa-da-partida.png`.

@@ -3,6 +3,7 @@ import type { Carreira } from '../../mundo/carreira'
 import { tabelaDaFase } from '../../mundo/consultas'
 import type { Competicao, FaseCompeticao } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
+import { LinkTime } from '../time/LinkTime'
 
 export const nomeDoGrupo = (i: number) => `Grupo ${String.fromCharCode(65 + i)}`
 
@@ -39,7 +40,7 @@ export function Tabela({ carreira: c, competicao, fase }: { carreira: Carreira; 
                   return (
                     <tr key={l.timeId} className={`${l.timeId === c.timeId ? 'eu ' : ''}${passa ? 'passa' : ''}`}>
                       <td>{comecou ? `${i + 1}º` : '–'}{passa && <span className="oculto">Zona de classificação</span>}</td>
-                      <th scope="row"><span><Escudo time={time} />{time.nome}</span></th>
+                      <th scope="row"><span><LinkTime time={time}><Escudo time={time} />{time.nome}</LinkTime></span></th>
                       <td>{l.vitorias}-{l.derrotas}</td>
                       {!separados && <td>{l.jogosGanhos}-{l.jogosPerdidos}</td>}
                       <td>{saldo > 0 ? `+${saldo}` : saldo}</td>

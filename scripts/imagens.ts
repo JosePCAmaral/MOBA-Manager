@@ -26,7 +26,9 @@ export function mapearImagens(arquivos: ArquivoImagem[], mundo: Mundo): { imagen
     const formato = extname(caminho).toLowerCase()
     if (!tipo || ![...FORMATOS, ...OUTRAS_IMAGENS].includes(formato)) continue
     const id = basename(caminho, extname(caminho))
-    if (!mundo[tipo].some((x) => x.id === id)) avisos.push(`${caminho}: não existe "${id}" em ${tipo}.csv.`)
+    // A staff usa a mesma pasta e o mesmo desenho dos jogadores.
+    const donos: { id: string }[] = tipo === 'jogadores' ? [...mundo.jogadores, ...mundo.staff] : mundo[tipo]
+    if (!donos.some((x) => x.id === id)) avisos.push(`${caminho}: não existe "${id}" em ${tipo}.csv.`)
     else if (!FORMATOS.includes(formato)) avisos.push(`${caminho}: use .webp, .png ou .jpg em vez de ${formato}.`)
     else if (tamanho > LIMITE) avisos.push(`${caminho}: passa de 2 MB.`)
     else if (Object.hasOwn(imagens[tipo], id)) avisos.push(`${caminho}: há mais de uma imagem para "${id}". Esta foi ignorada.`)

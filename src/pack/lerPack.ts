@@ -5,6 +5,7 @@ import {
   CLASSES,
   DANOS,
   FUNCOES,
+  FUNCOES_STAFF,
   POSICOES,
   TRACOS,
   type Atributo,
@@ -12,6 +13,7 @@ import {
   type Funcao,
   type Jogador,
   type Liga,
+  type MembroStaff,
   type Mundo,
   type PassoDraft,
   type Regiao,
@@ -161,6 +163,19 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
   )
   const idsJogadores = ids(jogadores)
 
+  // A planilha é opcional: sem ela, todo time tem uma staff mediana.
+  const ocupadas = new Set<string>()
+  const staff = arquivos['staff.csv'] === undefined ? [] : comId(planilha('staff.csv', ['id', 'nome', 'time', 'funcao', 'qualidade']), (l, id): MembroStaff => {
+    const membro = {
+      id, nome: l.texto('nome'), timeId: l.referencia('time', 'O time', idsTimes, 'times.csv'),
+      funcao: l.lista('funcao', 'Função', FUNCOES_STAFF), qualidade: Math.round(l.numero('qualidade', 1, 99)),
+    }
+    const lugar = `${membro.timeId} ${membro.funcao}`
+    if (ocupadas.has(lugar)) l.problema('funcao', `O time "${membro.timeId}" já tem alguém nesta função.`)
+    ocupadas.add(lugar)
+    return membro
+  })
+
   const informadas = new Map<string, Record<string, number>>()
   for (const l of planilha('maestrias.csv', ['jogador', 'campeao', 'valor'])) {
     const jogador = l.referencia('jogador', 'O jogador', idsJogadores, 'jogadores.csv')
@@ -203,7 +218,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   if (problemas.some((p) => p.nivel === 'erro')) return { problemas }
   for (const j of jogadores) j.maestrias = gerarMaestrias(j, informadas.get(j.id) ?? {}, campeoes)
-  return { mundo: { regioes, ligas, times, jogadores, campeoes, sinergias, regras, regrasDasLigas, competicoes, calendario }, problemas }
+  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, competicoes, calendario }, problemas }
 }
 
 type Erro = (arquivo: string, mensagem: string, onde?: Partial<Problema>) => void

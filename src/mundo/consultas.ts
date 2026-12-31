@@ -73,6 +73,20 @@ export function chaveDaFase(mundo: Mundo, t: Temporada, e: EnderecoFase): (CasaD
   })
 }
 
+/** Os campeões de cada ano, do primeiro ao atual: competicaoId -> timeId. No atual, só as competições que já acabaram. */
+export const campeoesPorAno = (c: Carreira): Carreira['historico'] => [
+  ...c.historico,
+  { temporada: c.temporada.numero, campeoes: Object.fromEntries(Object.entries(c.temporada.competicoes).flatMap(([id, x]) => (x.classificacao ? [[id, x.classificacao[0]!]] : []))) },
+]
+
+/** O que o time ganhou na carreira, com os torneios primeiro. */
+export function titulosDoTime(c: Carreira, timeId: string): { nome: string; temporadas: number[] }[] {
+  const anos = campeoesPorAno(c)
+  return [...c.mundo.competicoes].sort((x, y) => Number(x.ligaId !== undefined) - Number(y.ligaId !== undefined))
+    .map((x) => ({ nome: x.nome, temporadas: anos.filter((a) => a.campeoes[x.id] === timeId).map((a) => a.temporada) }))
+    .filter((x) => x.temporadas.length > 0)
+}
+
 export const comecou = (c: Competicao, dia: number) => dia >= (inicioDe(c) - 1) * DIAS_DA_SEMANA
 
 /** As etapas da liga no ano, em ordem. */

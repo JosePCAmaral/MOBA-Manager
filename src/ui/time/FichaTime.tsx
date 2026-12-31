@@ -1,0 +1,31 @@
+import type { Carreira } from '../../mundo/carreira'
+import { titulosDoTime } from '../../mundo/consultas'
+import { Escudo } from '../comum/Escudo'
+import { Folha } from '../comum/Folha'
+import { Elenco, overMedio } from './Elenco'
+
+/** Um time por dentro: over, jogadores, staff e o que já ganhou nesta carreira. */
+export function FichaTime({ carreira: c, timeId, fechar }: { carreira: Carreira; timeId: string; fechar: () => void }) {
+  const time = c.mundo.times.find((t) => t.id === timeId)!
+  const titulos = titulosDoTime(c, timeId)
+  const total = titulos.reduce((n, t) => n + t.temporadas.length, 0)
+  return (
+    <Folha titulo={time.nome} botao="Fechar" fechar={fechar}>
+      <div className="ficha-time">
+        <header>
+          <Escudo time={time} />
+          <p>{c.mundo.ligas.find((l) => l.id === time.ligaId)!.nome}</p>
+          <p>Over médio <b>{overMedio(c.mundo, timeId)}</b></p>
+          <p>Títulos <b>{total}</b></p>
+        </header>
+        <Elenco mundo={c.mundo} timeId={timeId} />
+        <section aria-label="Títulos">
+          <h3>Títulos na carreira</h3>
+          {total === 0 ? <p>Nenhum título desde a temporada 1.</p> : (
+            <ul>{titulos.map((t) => <li key={t.nome}><b>{t.temporadas.length}</b><span>{t.nome}<small>Temporada{t.temporadas.length > 1 && 's'} {t.temporadas.join(', ')}</small></span></li>)}</ul>
+          )}
+        </section>
+      </div>
+    </Folha>
+  )
+}

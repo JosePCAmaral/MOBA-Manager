@@ -6,10 +6,10 @@ import { inicioDe } from '../../mundo/temporada'
 import type { Competicao } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
-import { Campeoes } from './Campeoes'
+import { LinkTime } from '../time/LinkTime'
 import { TelaCompeticao } from './Competicao'
+import { Historico } from './Historico'
 import './mundo.css'
-import { Passador } from './Passador'
 
 /** O que está aberto à direita: uma liga, um torneio ou uma das listas gerais. */
 type Lugar = { liga: string } | { torneio: string } | 'Rankings' | 'Campeões'
@@ -77,7 +77,7 @@ function Rankings({ carreira: c }: { carreira: Carreira }) {
     <section className="lugar" aria-label="Rankings">
       <header><div><h1>Rankings</h1><p>{semPontos ? 'Ainda sem pontos: a ordem segue o nível dos elencos.' : 'Resultados deste ano e dos dois anteriores. Torneios valem mais.'}</p></div></header>
       <div className="classificacoes rolar">
-        <Postos nome="Times" postos={times} eu={c.timeId} linha={(id) => { const x = c.mundo.times.find((y) => y.id === id)!; return <><Escudo time={x} />{x.nome}</> }} />
+        <Postos nome="Times" postos={times} eu={c.timeId} linha={(id) => { const x = c.mundo.times.find((y) => y.id === id)!; return <LinkTime time={x}><Escudo time={x} />{x.nome}</LinkTime> }} />
         <Postos nome="Ligas" postos={ligas} eu={minhaLiga} linha={(id) => c.mundo.ligas.find((l) => l.id === id)!.nome} />
       </div>
     </section>
@@ -92,25 +92,5 @@ function Postos({ nome, postos, eu, linha }: { nome: string; postos: Posto[]; eu
       <thead><tr><th><span className="oculto">Lugar</span></th><th><span className="oculto">Nome</span></th><th>Pontos</th></tr></thead>
       <tbody>{postos.map((x, i) => <tr key={x.id} className={x.id === eu ? 'eu' : ''}><td>{i + 1}º</td><th scope="row"><span>{linha(x.id)}</span></th><td>{x.pontos}</td></tr>)}</tbody>
     </table>
-  )
-}
-
-function Historico({ carreira: c }: { carreira: Carreira }) {
-  const anos: Carreira['historico'] = [
-    ...c.historico,
-    { temporada: c.temporada.numero, campeoes: Object.fromEntries(Object.entries(c.temporada.competicoes).flatMap(([id, x]) => (x.classificacao ? [[id, x.classificacao[0]!]] : []))) },
-  ]
-  const [i, setI] = useState(anos.length - 1)
-  const { temporada, campeoes } = anos[i]!
-  return (
-    <section className="lugar" aria-label="Campeões">
-      <header>
-        <h1>Campeões</h1>
-        <Passador texto={`Temporada ${temporada}`} anterior="Temporada anterior" proximo="Próxima temporada" i={i} total={anos.length} mudar={setI} />
-      </header>
-      <div className="rolar galeria">
-        {Object.keys(campeoes).length === 0 ? <p>Nenhuma competição terminou nesta temporada.</p> : <Campeoes mundo={c.mundo} campeoes={campeoes} eu={c.timeId} />}
-      </div>
-    </section>
   )
 }
