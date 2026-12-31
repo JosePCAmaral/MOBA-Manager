@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fimDoTrecho, horarios, montarCena, type Cena } from '../../dia/cena'
 import { meuLado, type Acao, type Dia } from '../../dia/dia'
+import { apresentar, desfecho, emMil } from '../../dia/textos'
 import { ROTAS, type EstadoPartida, type EventoPartida } from '../../motor/estado'
 import type { Lado, Time } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
@@ -9,7 +10,7 @@ import { Palco } from '../comum/Palco'
 import { useVisivel } from '../comum/useVisivel'
 import { ESTILOS } from '../nomes'
 import { ResultadoProvisorio } from '../resultado/ResultadoProvisorio'
-import { Decisao } from './Decisao'
+import { Decisao, Fala } from './Decisao'
 import { COR_LADO, Mapa, useMovimentoReduzido } from './Mapa'
 import { Batedor, Dragao, Torre } from './MapaIlustrado'
 import './partida.css'
@@ -18,6 +19,8 @@ import { useReproducao } from './useReproducao'
 const LADOS: Lado[] = ['azul', 'vermelho']
 const VELOCIDADES: [number, string][] = [[1, '1x'], [2, '2x'], [4, '4x']]
 const FALAS = 6
+/** Tempo real mínimo para ler as escolhas dos times, mesmo em 4x. */
+const LEITURA = 4000
 
 export function Partida({ dia, enviar, sair }: { dia: Dia; enviar: (a: Acao) => void; sair: () => void }) {
   // Quem retoma já no resultado, ou escolheu ver só o resultado, não passa pelo mapa.
@@ -51,25 +54,28 @@ function AoVivo({ dia, enviar, verResultado }: { dia: Dia; enviar: (a: Acao) => 
   const eu = meuLado(dia)
   const time = (l: Lado) => partida.config.mundo.times.find((t) => t.id === partida.config.escalacoes[l].timeId)!
   const vistos = quantosVistos(partida, tempo)
+  const momento = naDecisao && jogada ? apresentar(partida.pendente!, partida, eu) : null
 
   return (
     <main className="tela partida">
       <Palco />
       <div className="quadro">
         <Mapa partida={partida} cena={cena} tempo={tempo} />
-        <Escolhas partida={partida} tempo={tempo} time={time} />
+        {momento
+          ? <Fala fala={momento.fala} time={time(eu)} jogador={partida.config.mundo.jogadores.find((j) => j.id === momento.fala.jogadorId)!} />
+          : <Escolhas key={partida.decisoes.length} partida={partida} tempo={tempo} time={time} />}
       </div>
       <section className="lateral">
         <Placar cena={cena} time={time} eu={eu} />
-        {naDecisao && jogada
-          ? <Decisao decisao={partida.pendente!} lado={eu} escolher={(opcaoId) => enviar({ tipo: 'decidir', opcaoId })} />
+        {momento
+          ? <Decisao decisao={partida.pendente!} titulo={momento.titulo} lado={eu} escolher={(opcaoId) => enviar({ tipo: 'decidir', opcaoId })} />
           : <Narracao eventos={partida.eventos} vistos={vistos} />}
         {acabou ? (
           <div className="desfecho">
             <strong>{time(partida.vencedor!).nome} venceu</strong>
             <button className="principal" onClick={verResultado}>Ver resultado</button>
           </div>
-        ) : !(naDecisao && jogada) && (
+        ) : !momento && (
           <div className="controles">
             {jogada
               ? <button className="longo" onClick={pular}>{partida.pendente ? 'Pular até a decisão' : 'Pular até o fim'}</button>
@@ -93,8 +99,6 @@ function quantosVistos(e: EstadoPartida, tempo: number): number {
   return n
 }
 
-const mil = (n: number) => `${(n / 1000).toFixed(1).replace('.', ',')} mil`
-
 function Placar({ cena, time, eu }: { cena: Cena; time: (l: Lado) => Time; eu: Lado }) {
   const { azul, vermelho } = cena.ouro
   const caidas = (l: Lado) => 9 - ROTAS.reduce((n, r) => n + cena.torres[l === 'azul' ? 'vermelho' : 'azul'][r], 0)
@@ -108,7 +112,7 @@ function Placar({ cena, time, eu }: { cena: Cena; time: (l: Lado) => Time; eu: L
           <span className="sigla">{time(l).sigla}{l === eu && <span className="voce">Você</span>}</span>
           <b aria-label={`${cena.abates[l]} abates`}>{cena.abates[l]}</b>
           <ul>
-            <li aria-label={`${mil(cena.ouro[l])} de ouro`}><i className="moeda" />{mil(cena.ouro[l])}</li>
+            <li aria-label={`${emMil(cena.ouro[l])} de ouro`}><i className="moeda" />{emMil(cena.ouro[l])}</li>
             <li aria-label={`${caidas(l)} torres derrubadas`}><svg viewBox="-12 -36 24 44" aria-hidden="true"><Torre cor="#8fa9b8" brilho="#fff" /></svg>{caidas(l)}</li>
             <li aria-label={`${cena.dragoes[l]} dragões`}><svg viewBox="-20 -18 40 38" aria-hidden="true"><Dragao /></svg>{cena.dragoes[l]}</li>
           </ul>
@@ -148,18 +152,28 @@ function Narracao({ eventos, vistos }: { eventos: EventoPartida[]; vistos: numbe
   )
 }
 
-/** Faixa sobre o mapa com o que cada time escolheu, até o fim daquele minuto. */
+/** O que cada time escolheu na última decisão e o que ganhou com isso. */
 function Escolhas({ partida, tempo, time }: { partida: EstadoPartida; tempo: number; time: (l: Lado) => Time }) {
-  const minuto = Math.floor(tempo)
+  const [lida, setLida] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setLida(true), LEITURA)
+    return () => clearTimeout(t)
+  }, [])
+  const indice = partida.decisoes.length - 1
+  const decisao = partida.decisoes[indice]
+  if (!decisao || (lida && tempo >= decisao.minuto + 1)) return null
+  // O resultado só aparece depois que tudo o que a jogada causou já passou no mapa.
   const h = horarios(partida)
-  const escolhas = partida.eventos.filter((x, i) => x.tipo === 'decisao' && x.minuto === minuto && h[i]! <= tempo)
-  if (escolhas.length < 2) return null
+  const resolvida = partida.eventos.every((x, i) => x.minuto !== decisao.minuto || h[i]! <= tempo)
+  const ganhos = resolvida ? desfecho(partida, indice) : null
   return (
-    <ul className="escolhas-jogo" aria-label="Escolhas dos times" key={minuto}>
-      {LADOS.map((l) => {
-        const { nome, sigla } = time(l)
-        return <li key={l} className={l}><b>{sigla}</b>{escolhas.find((x) => x.lado === l)!.texto.slice(nome.length + 2)}</li>
-      })}
+    <ul className="escolhas-jogo" aria-label="Escolhas dos times">
+      {LADOS.map((l) => (
+        <li key={l} className={l}>
+          <b>{time(l).sigla}</b>{decisao.escolhas[l].texto}
+          <small>{ganhos?.[l] ?? '…'}</small>
+        </li>
+      ))}
     </ul>
   )
 }

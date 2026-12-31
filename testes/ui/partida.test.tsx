@@ -129,6 +129,42 @@ describe('partida jogada', () => {
     expect(relogio()).toBeGreaterThan(90)
   })
 
+  it('na decisão, mostra o momento, a fala de um jogador e o risco escrito', () => {
+    abrirPartida(naPartida())
+    tocar('Pular até a decisão')
+    const painel = within(screen.getByRole('group', { name: 'Decisão' }))
+    expect(painel.getByRole('heading').textContent).toMatch(/plano|base|começar/)
+    for (const b of painel.getAllByRole('button')) expect(b.textContent).toMatch(/Risco (alto|médio|baixo)/)
+    expect(screen.getByRole('figure', { name: /^Fala de / })).toBeTruthy()
+    expect(screen.queryByLabelText('Escolhas dos times')).toBeNull()
+  })
+
+  it('depois da escolha, mostra as duas jogadas e o ganho por tempo de leitura, mesmo em 4x', () => {
+    abrirPartida(naPartida())
+    tocar('Pular até a decisão')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Decisão' })).getAllByRole('button')[0]!)
+    expect(screen.queryByRole('figure')).toBeNull()
+    passar(3000)
+    const linhas = within(screen.getByLabelText('Escolhas dos times')).getAllByRole('listitem')
+    expect(linhas).toHaveLength(2)
+    for (const l of linhas) expect(l.textContent).toMatch(/\+ .+|Não ganhou nada/)
+    passar(1500)
+    expect(screen.queryByLabelText('Escolhas dos times')).toBeNull()
+  })
+
+  it('uma partida jogada inteira chega ao resultado', () => {
+    abrirPartida(naPartida())
+    for (let i = 0; i < 40 && !screen.queryByRole('button', { name: 'Ver resultado' }); i++) {
+      const pular = screen.queryByRole('button', { name: /^Pular até/ })
+      if (pular) fireEvent.click(pular)
+      const grupo = screen.queryByRole('group', { name: 'Decisão' })
+      if (grupo) fireEvent.click(within(grupo).getAllByRole('button')[0]!)
+      passar(100)
+    }
+    tocar('Ver resultado')
+    expect(document.querySelector('[data-resultado]')).not.toBeNull()
+  })
+
   it('a escolha não aparece antes da decisão ser mostrada', () => {
     abrirPartida(naPartida())
     expect(screen.queryByRole('group', { name: 'Decisão' })).toBeNull()

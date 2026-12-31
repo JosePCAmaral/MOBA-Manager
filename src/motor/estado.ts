@@ -3,7 +3,7 @@ import {
 } from '../tipos'
 import type { EfeitoDraft } from './composicao'
 import { PARTIDA, TRACOS_JOGADA } from './constantes'
-import type { Decisao, TipoDecisao } from './decisoes'
+import type { Decisao, Postura, TipoDecisao } from './decisoes'
 import { outroLado, type Patch } from './draft'
 import type { RegistroFatores } from './fatores'
 import { indexar, obterCampeao } from './indice'
@@ -47,6 +47,15 @@ export interface EventoPartida {
   local?: Local
 }
 
+/** Uma decisão já tomada, com o que cada lado escolheu e ganhou nela. */
+export interface DecisaoTomada {
+  tipo: TipoDecisao
+  minuto: number
+  escolhas: Record<Lado, { texto: string; postura: Postura }>
+  /** Ouro que a jogada rendeu a cada lado. */
+  ouro: Record<Lado, number>
+}
+
 export interface EstadoPartida {
   config: ConfigPartida
   minuto: number
@@ -69,6 +78,7 @@ export interface EstadoPartida {
   proximoPonto: number
   ultimaDecisao: number
   totalDecisoes: number
+  decisoes: DecisaoTomada[]
   aposLuta: { lado: Lado; minuto: number } | null
   stats: StatsJogador[]
   eventos: EventoPartida[]
@@ -158,4 +168,10 @@ export const TODOS = POSICOES
 export function rotaMaisAberta(e: EstadoPartida, atacante: Lado): Rota {
   const t = e.torres[outroLado(atacante)]
   return (['meio', 'topo', 'baixo'] as Rota[]).reduce((melhor, r) => (t[r] < t[melhor] ? r : melhor))
+}
+
+/** A rota com mais torres do rival de pé, para abrir o mapa. */
+export function rotaLateral(e: EstadoPartida, lado: Lado): Rota {
+  const t = e.torres[outroLado(lado)]
+  return ROTAS.reduce((a, b) => (t[b] > t[a] ? b : a))
 }

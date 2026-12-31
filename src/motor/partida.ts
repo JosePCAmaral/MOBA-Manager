@@ -5,7 +5,7 @@ import { bonusDefesa, chanceTroca, montarDecisao, resolverPosturas, trocaPorTorr
 import type { Politica } from './decisoesIA'
 import { outroLado } from './draft'
 import {
-  campeaoDe, chanceJogada, forcaJogada, jogadorDe, ROTAS, rotaMaisAberta, TODOS,
+  campeaoDe, chanceJogada, forcaJogada, jogadorDe, ROTAS, rotaLateral, rotaMaisAberta, TODOS,
   type ConfigPartida, type EstadoPartida, type EventoPartida, type Jogada, type Local, type Rota, type StatsJogador,
 } from './estado'
 import { criarRegistro, registrarDecisao, registrarDisputa } from './fatores'
@@ -57,6 +57,7 @@ export function criarPartida(config: ConfigPartida): EstadoPartida {
     proximoPonto: 0,
     ultimaDecisao: -99,
     totalDecisoes: 0,
+    decisoes: [],
     aposLuta: null,
     stats: LADOS.flatMap((l) =>
       POSICOES.map((p): StatsJogador => ({
@@ -169,11 +170,6 @@ function avancarBase(e: EstadoPartida, lado: Lado) {
   anotar(e, { tipo: 'fim', lado, local: baseDe(outroLado(lado)), texto: `${nomeTime(e, lado)} destruiu o Núcleo e venceu a partida!` })
 }
 
-/** A rota com mais torres de pé, para abrir o mapa. */
-function rotaLateral(e: EstadoPartida, lado: Lado): Rota {
-  const t = e.torres[outroLado(lado)]
-  return ROTAS.reduce((a, b) => (t[b] > t[a] ? b : a))
-}
 const torreLateral = (e: EstadoPartida, lado: Lado) => derrubarTorre(e, lado, rotaLateral(e, lado))
 
 function pegarDragao(e: EstadoPartida, lado: Lado) {
@@ -431,7 +427,15 @@ function aplicar(e: EstadoPartida, escolhas: Record<Lado, string>) {
   e.ultimaDecisao = e.minuto
   for (const l of LADOS) anotar(e, { tipo: 'decisao', lado: l, texto: `${nomeTime(e, l)}: ${escolhidas[l].texto}.` })
   registrarDecisao(e, d, escolhas)
+  const antes = { ...e.ouro }
   resolver(e, d, escolhidas)
+  const resumo = ({ texto, postura }: Opcao) => ({ texto, postura })
+  e.decisoes.push({
+    tipo: d.tipo,
+    minuto: e.minuto,
+    escolhas: { azul: resumo(escolhidas.azul), vermelho: resumo(escolhidas.vermelho) },
+    ouro: { azul: Math.round(e.ouro.azul - antes.azul), vermelho: Math.round(e.ouro.vermelho - antes.vermelho) },
+  })
   // A decisão acontece no mesmo minuto, então o último ponto do gráfico precisa incluí-la.
   anotarOuro(e)
 }

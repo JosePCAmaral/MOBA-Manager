@@ -67,7 +67,7 @@ try {
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
       const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
-      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
       if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }
@@ -132,16 +132,19 @@ try {
     await tocar('Continuar série')
     await tocar('Começar partida')
     const opcoes = `document.querySelectorAll('.decisao button')`
+    let viuQuatro = false
     for (let i = 0; i < 6; i++) {
       await tocar('Pular até')
       await esperar(`${opcoes}.length || document.querySelector('.desfecho')`)
       if (!(await js(`${opcoes}.length`))) break
       if (i === 4) await foto('decisao')
+      if (await js(`${opcoes}.length`) === 4) { viuQuatro = true; await foto('decisao-4-opcoes') }
       if (await js(`(() => { const d = document.querySelector('.decisao > div'); return d.scrollHeight > d.clientHeight + 1 })()`)) reclamar(`decisão ${i + 1} em ${width}x${height}: as opções precisam rolar`)
       await js(`${opcoes}[0].click()`)
       if (i === 4) { await dormir(700); await foto('partida') }
       await dormir(80)
     }
+    if (!viuQuatro) console.log(`Em ${width}x${height}, nenhuma decisão com quatro opções apareceu.`)
     if (nome !== 'pc') {
       // Celular modesto: processador 4x mais lento.
       await cmd('Emulation.setCPUThrottlingRate', { rate: 4 })

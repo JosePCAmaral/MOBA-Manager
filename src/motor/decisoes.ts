@@ -94,7 +94,7 @@ const DEFINICOES: Record<Exclude<TipoDecisao, 'defesa'>, Definicao> = {
     compensacao: 550,
     opcoes: [
       o('disputar', 'lutarBatedor', 'Lutar pelo Batedor', 'Ele ajuda a derrubar uma torre'),
-      o('trocar', 'trocarBatedor', 'Buscar o dragão ou ouro', 'Aproveita o outro lado do mapa'),
+      o('trocar', 'trocarBatedor', 'Buscar ouro do outro lado', 'Entrega o Batedor e tenta compensar'),
       o('ceder', 'cederBatedor', 'Ceder e farmar', 'Evita a luta'),
     ],
   },
@@ -105,7 +105,7 @@ const DEFINICOES: Record<Exclude<TipoDecisao, 'defesa'>, Definicao> = {
     opcoes: [
       o('disputar', 'mergulhar', 'Mergulhar sob a torre', 'Vale abates e a torre, mas a torre também luta'),
       o('trocar', 'pressionarOutra', 'Pressionar outra rota', 'Menos ganho, menos perigo'),
-      o('ceder', 'recuar', 'Recuar e farmar', 'Guarda a vantagem'),
+      o('ceder', 'recuar', 'Recuar e farmar', 'Ouro nas rotas, sem luta'),
     ],
     resposta: [
       o('disputar', 'segurarTorre', 'Segurar a torre', 'A torre ajuda quem defende'),
@@ -119,7 +119,7 @@ const DEFINICOES: Record<Exclude<TipoDecisao, 'defesa'>, Definicao> = {
     opcoes: [
       o('disputar', 'lutarColosso', 'Lutar pelo Colosso', 'Ouro para o time e um cerco muito mais forte'),
       o('trocar', 'trocarColosso', 'Trocar por torre', 'O rival fica com o Colosso, vocês avançam'),
-      o('ceder', 'cederColosso', 'Ceder e defender', 'Prepara a defesa da base'),
+      o('ceder', 'cederColosso', 'Ceder e defender', 'Entrega o Colosso e ganha ouro nas rotas'),
     ],
   },
   pressaoLateral: {
@@ -156,7 +156,7 @@ const DEFINICOES: Record<Exclude<TipoDecisao, 'defesa'>, Definicao> = {
     opcoes: [
       o('disputar', 'forcarLuta', 'Forçar a luta', 'Tudo ou nada: pode abrir o caminho para o Núcleo'),
       o('trocar', 'jogarOMapa', 'Jogar o mapa', 'Ouro e espaço longe da luta'),
-      o('ceder', 'esperarErro', 'Esperar o erro deles', 'Ganha tempo para os campeões de fim de jogo'),
+      o('ceder', 'esperarErro', 'Esperar o erro deles', 'Ganha tempo e um pouco de ouro'),
     ],
   },
   aposLuta: {
@@ -166,7 +166,7 @@ const DEFINICOES: Record<Exclude<TipoDecisao, 'defesa'>, Definicao> = {
     opcoes: [
       o('disputar', 'aproveitar', 'Avançar com tudo', 'O rival está desfalcado agora'),
       o('trocar', 'limparMapa', 'Limpar o mapa', 'Ouro garantido nas rotas e na selva'),
-      o('ceder', 'voltarBase', 'Voltar e comprar itens', 'Guarda a vantagem para a próxima luta'),
+      o('ceder', 'voltarBase', 'Voltar e comprar itens', 'Ouro seguro antes da próxima luta'),
     ],
     resposta: [
       o('disputar', 'segurarAvanco', 'Segurar o avanço', 'Difícil com menos gente em pé'),
