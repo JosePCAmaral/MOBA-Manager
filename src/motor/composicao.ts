@@ -66,7 +66,10 @@ export function calcularReferencia(campeoes: Campeao[]): ReferenciaPlanos {
 }
 
 export function identificarPlano(c: Composicao, r: ReferenciaPlanos): Plano {
-  const time = POSICOES.map((p) => c[p])
+  return planoDoTime(POSICOES.map((p) => c[p]), r)
+}
+
+function planoDoTime(time: Campeao[], r: ReferenciaPlanos): Plano {
   const nota = (p: Plano) => (media(time.map((x) => notaPlano(x, p))) - r.media[p]) / r.desvio[p]
   return PLANOS.reduce((melhor, p) => (nota(p) > nota(melhor) ? p : melhor))
 }
@@ -113,4 +116,14 @@ export function efeitoDraft(meu: Composicao, rival: Composicao, sinergias: Siner
   const sinergia = calcularSinergia(time, sinergias)
   const penalidade = calcularPenalidade(time)
   return { total: limitar(plano + rotas + sinergia + penalidade, DRAFT.limiteTotal), plano, rotas, sinergia, penalidade }
+}
+
+/** Avaliação de um draft em andamento, usada pela IA. O confronto de rotas só entra no efeito final. */
+export function efeitoParcial(meus: Campeao[], rivais: Campeao[], sinergias: Sinergia[], r: ReferenciaPlanos): number {
+  if (meus.length === 0) return 0
+  const certeza = (Math.min(meus.length, rivais.length) / POSICOES.length) ** 2
+  const plano = rivais.length > 0 ? vantagemPlano(planoDoTime(meus, r), planoDoTime(rivais, r)) * certeza : 0
+  // Cedo no draft ainda dá tempo de corrigir o que falta.
+  const penalidade = calcularPenalidade(meus) * (meus.length / POSICOES.length) ** 2
+  return limitar(plano + calcularSinergia(meus, sinergias) + penalidade, DRAFT.limiteTotal)
 }

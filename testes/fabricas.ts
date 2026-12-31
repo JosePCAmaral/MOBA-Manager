@@ -1,3 +1,4 @@
+import type { ConfigPartida } from '../src/motor/partida'
 import { criarRng, sortear } from '../src/motor/rng'
 import {
   ATRIBUTOS,
@@ -106,5 +107,21 @@ export function criarMundoTeste(): Mundo {
         vez: p[1] === '1' ? 1 : 2,
       })),
     },
+  }
+}
+
+/** Partida entre dois times com atributos iguais aos overs pedidos e a mesma composição. */
+export function criarConfig(semente: string, azul = 75, vermelho = 75, mundo = criarMundoTeste()): ConfigPartida {
+  const time = (lado: 0 | 1) =>
+    Object.fromEntries(
+      POSICOES.map((p) => [p, mundo.campeoes.filter((c) => c.posicao === p)[lado]!.id]),
+    ) as Record<Posicao, string>
+  return {
+    semente,
+    mundo,
+    escalacoes: { azul: criarEscalacao(azul, 't1', mundo.campeoes), vermelho: criarEscalacao(vermelho, 't2', mundo.campeoes) },
+    campeoes: { azul: time(0), vermelho: time(1) },
+    patch: {},
+    decisivo: false,
   }
 }

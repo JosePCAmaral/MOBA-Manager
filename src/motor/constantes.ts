@@ -37,3 +37,108 @@ export const DRAFT = {
   /** Um campeão com este valor já cobre a função. */
   funcaoCoberta: 6,
 } as const
+
+/** Rendimento conforme a nota do campeão na fase: 1 vale 0,92 e 10 vale 1,08. */
+export const FORCA_FASE = { minimo: 0.92, amplitude: 0.16 } as const
+
+export const DRAFT_IA = {
+  /** Desvio do erro na avaliação, com qualidade 1 e com qualidade 99. */
+  erroPior: 0.12,
+  erroMelhor: 0.01,
+  pesoTecnico: 0.6,
+  /** Desempata campeões do mesmo nível de maestria. */
+  desempateMaestria: 0.03,
+} as const
+
+export const RENDIMENTO = {
+  /** Primeiro minuto do meio e do fim de jogo. */
+  inicioDoMeio: 14,
+  inicioDoFim: 26,
+  pesoIndividual: 0.5,
+  foraDePosicao: 0.85,
+  pressao: 0.04,
+  variacaoMinima: 0.01,
+  variacaoPorInconsistencia: 0.06,
+  bolaDeNeve: 0.03,
+  ouroBolaDeNeve: 5000,
+  escalaPorMinuto: 0.004,
+  escalaMaxima: 0.06,
+  escalaInicio: 20,
+  invasor: 0.04,
+  invasorFim: 10,
+} as const
+
+export const DISPUTA = {
+  /** Quanto a diferença de força decide uma disputa. */
+  k: 3.1,
+  minimo: 0.02,
+  ouroMaximo: 0.1,
+  ouroEscala: 10_000,
+} as const
+
+export const PARTIDA = {
+  /** Ouro por minuto de cada jogador, do pior ao melhor farm. */
+  rendaMinima: 250,
+  rendaMaxima: 450,
+  pesoFarm: { topo: 0.9, cacador: 0.7, meio: 0.95, atirador: 1, suporte: 0.25 } as Record<Posicao, number>,
+  ouroPorMinion: 21,
+  ouroAbate: 300,
+  ouroAssistencias: 150,
+  ouroTorre: 550,
+
+  /** Chance por minuto de um abate comum e de uma torre comum. */
+  chanceAbate: 0.5,
+  chanceTorre: 0.155,
+  inicioTorres: 9,
+
+  /** Investidas comuns contra a base. */
+  inicioInvestidas: 21,
+  chanceInvestida: 0.18,
+  crescimentoInvestida: 0.012,
+  minutoAcelera: 40,
+  crescimentoFinal: 0.05,
+  minutoFinal: 55,
+  /** Chance de a luta vencida virar avanço na base, a partir de `inicioInvestidas`. */
+  avancoAposLuta: 0.55,
+  bonusDefesaBase: 0.05,
+
+  dragao: { inicio: 5, intervalo: 5, espera: 3, bonus: 0.01, bonusQuarto: 0.05 },
+  batedor: { inicio: 8, fim: 18 },
+  colosso: { inicio: 20, intervalo: 6, espera: 3, duracao: 3, bonus: 0.1, ouro: 1500, chanceTorre: 0.35 },
+
+  falhaExecucao: { comunicacaoMinima: 60, chanceMaxima: 0.15, perda: 0.1 },
+} as const
+
+export const DECISOES = {
+  /** Minutos em que surgem pontos de ação. O espaço cresce para caber em jogos longos. */
+  minutos: [1, 4, 7, 10, 14, 18, 22, 26, 31, 37, 43],
+  maximo: 10,
+  espacoMinimo: 2,
+  /** Quanto o posicionamento varia de um ponto de ação para outro, em fração da força. */
+  desvioSituacao: 0.18,
+  ouroCeder: 700,
+  bonusTroca: 0.3,
+  /** Ouro que acompanha a torre quando a troca dá certo. */
+  ouroTrocaTorre: 900,
+  /** Quanto custa uma troca que falha: um abate para o rival. */
+  custoTrocaFalha: 450,
+  /** Escala das compensações em ouro. */
+  escalaCompensacao: 2,
+  riscoAlto: 0.45,
+  riscoMedio: 0.65,
+  erroRisco: 0.15,
+  /** Peso de uma luta além do prêmio, em ouro, para a IA comparar opções. */
+  valorLuta: 900,
+  erroIA: { pior: 700, melhor: 30 },
+  viesEstilo: 150,
+} as const
+
+export const TRACOS_JOGADA = {
+  cacadorDeMonstros: 0.04,
+  presencaGlobal: 0.03,
+  fortaleza: 0.05,
+  demolidor: 0.1,
+  sobrevivente: 0.7,
+  executor: 0.35,
+  guardiao: 0.75,
+} as const
