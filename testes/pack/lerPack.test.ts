@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest'
+import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
+import { packValido, trocarCelula } from './packTeste'
+
+const semLinha = (p: ArquivosPack, arquivo: string, linha: number): ArquivosPack => ({
+  ...p,
+  [arquivo]: p[arquivo]!.split('\n').filter((_, i) => i !== linha - 1).join('\n'),
+})
+
+function esperaErro(p: ArquivosPack, parcial: object) {
+  const { mundo, problemas } = lerPack(p)
+  expect(problemas).toContainEqual(expect.objectContaining({ nivel: 'erro', ...parcial }))
+  expect(mundo).toBeUndefined()
+}
+
+describe('lerPack', () => {
+  it('lê um pack válido sem problemas', () => {
+    const { mundo, problemas } = lerPack(packValido())
+    expect(problemas).toEqual([])
+    expect(mundo!.times).toHaveLength(2)
+    expect(mundo!.jogadores).toHaveLength(10)
+    expect(mundo!.campeoes).toHaveLength(80)
+    expect(mundo!.campeoes[0]!.traco).toBe('bolaDeNeve')
+    expect(mundo!.regras.fearless).toBe(true)
+    expect(mundo!.regras.draft).toHaveLength(20)
+    expect(mundo!.regras.draft[6]).toEqual({ tipo: 'pick', vez: 1 })
+  })
+
+  it('lê CSV do Excel: BOM, ponto e vírgula e CRLF', () => {
+    const excel = Object.fromEntries(
+      Object.entries(packValido()).map(([nome, texto]) =>
+        nome.endsWith('.csv') ? [nome, '\uFEFF' + texto.replaceAll(',', ';').replaceAll('\n', '\r\n')] : [nome, texto],
+      ),
+    )
+    const { mundo, problemas } = lerPack(excel)
+    expect(problemas).toEqual([])
+    expect(mundo).toEqual(lerPack(packValido()).mundo)
+  })
+
+  it('aceita 0,02 e 0.02', () => {
+    const comVirgula = { ...packValido(), 'sinergias.csv': 'campeao_a;campeao_b;bonus\nc1;c2;0,02\n' }
+    expect(lerPack(comVirgula).mundo!.sinergias[0]!.bonus).toBe(0.02)
+    expect(lerPack(packValido()).mundo!.sinergias[0]!.bonus).toBe(0.02)
+  })
+
+  it('ignora linhas em branco sem errar a numeração', () => {
+    const p = packValido()
+    p['jogadores.csv'] = p['jogadores.csv']!.replace('\nt1-meio', '\n,,,,,,\n\nt1-meio')
+    expect(lerPack(p).problemas).toEqual([])
+    esperaErro(trocarCelula(p, 'jogadores.csv', 6, 'posicao', 'mid'), { linha: 6, coluna: 'posicao' })
+  })
+
+  it('reúne todos os erros com arquivo, linha e coluna', () => {
+    let p = trocarCelula(packValido(), 'jogadores.csv', 3, 'posicao', 'jungle')
+    p = trocarCelula(p, 'jogadores.csv', 5, 'id', 't1-topo')
+    esperaErro(p, { arquivo: 'jogadores.csv', linha: 3, coluna: 'posicao' })
+    esperaErro(p, { arquivo: 'jogadores.csv', linha: 5, coluna: 'id' })
+    const msg = lerPack(p).problemas.find((x) => x.linha === 3)!.mensagem
+    expect(msg).toBe('Posição "jungle" não existe. Use topo, cacador, meio, atirador ou suporte.')
+  })
+
+  it.each([
+    ['jogadores.csv', 2, 'time', 't9'],
+    ['times.csv', 2, 'liga', 'l9'],
+    ['ligas.csv', 2, 'regiao', 'r9'],
+    ['maestrias.csv', 2, 'campeao', 'c999'],
+    ['maestrias.csv', 2, 'jogador', 'ninguem'],
+    ['sinergias.csv', 2, 'campeao_b', 'c999'],
+  ])('erro: referência inexistente em %s linha %i, %s', (arquivo, linha, coluna, valor) => {
+    esperaErro(trocarCelula(packValido(), arquivo, linha, coluna, valor), { arquivo, linha, coluna })
+  })
+
+  it.each([
+    ['jogadores.csv', 'over', '120'],
+    ['jogadores.csv', 'over', 'oitenta'],
+    ['jogadores.csv', 'idade', '7'],
+    ['maestrias.csv', 'valor', '101'],
+    ['campeoes.csv', 'inicio', '11'],
+    ['campeoes.csv', 'iniciacao', '-1'],
+    ['times.csv', 'cor1', 'azul'],
+    ['times.csv', 'nome', ''],
+  ])('erro: valor inválido em %s, %s = "%s"', (arquivo, coluna, valor) => {
+    esperaErro(trocarCelula(packValido(), arquivo, 2, coluna, valor), { arquivo, linha: 2, coluna })
+  })
+
+  it('erro: planilha ausente', () => {
+    const { 'times.csv': _, ...resto } = packValido()
+    esperaErro(resto, { arquivo: 'times.csv' })
+  })
+
+  it('erro: coluna obrigatória ausente', () => {
+    const p = packValido()
+    esperaErro({ ...p, 'jogadores.csv': p['jogadores.csv']!.replace('idade', 'anos') }, { arquivo: 'jogadores.csv', coluna: 'idade' })
+  })
+
+  it('erro: pack.json inválido ou de formato mais novo', () => {
+    esperaErro({ ...packValido(), 'pack.json': '{' }, { arquivo: 'pack.json' })
+    esperaErro({ ...packValido(), 'pack.json': '{"id":"x","nome":"x","versaoFormato":2}' }, { arquivo: 'pack.json' })
+  })
+
+  it('erro: time sem uma das 5 posições', () => {
+    esperaErro(semLinha(packValido(), 'jogadores.csv', 2), { arquivo: 'times.csv', linha: 2 })
+  })
+
+  it('erro: 59 campeões com Fearless; aceita 60', () => {
+    esperaErro(packValido(59), { arquivo: 'campeoes.csv' })
+    expect(lerPack(packValido(60)).problemas).toEqual([])
+  })
+
+  it('erro: menos de 12 campeões em uma posição', () => {
+    let p = packValido(60)
+    p = trocarCelula(p, 'campeoes.csv', 2, 'posicao', 'suporte')
+    esperaErro(p, { arquivo: 'campeoes.csv', mensagem: expect.stringContaining('topo') })
+  })
+
+  it('erro: sequência de draft sem 5 escolhas por time', () => {
+    esperaErro(trocarCelula(packValido(), 'regras.csv', 3, 'valor', 'B1 P1 P2'), { arquivo: 'regras.csv', linha: 3 })
+  })
+
+  it('aviso: coluna desconhecida não impede a leitura', () => {
+    const p = packValido()
+    const { mundo, problemas } = lerPack({ ...p, 'regioes.csv': 'id,nome,clima\nr1,Região Um,frio\n' })
+    expect(mundo).toBeDefined()
+    expect(problemas).toEqual([expect.objectContaining({ nivel: 'aviso', arquivo: 'regioes.csv', coluna: 'clima' })])
+  })
+})

@@ -1,0 +1,301 @@
+import { ajustarOver, calcularOver } from '../motor/jogador'
+import {
+  ATRIBUTOS,
+  CLASSES,
+  DANOS,
+  FUNCOES,
+  POSICOES,
+  TRACOS,
+  type Atributo,
+  type Campeao,
+  type Funcao,
+  type Jogador,
+  type Liga,
+  type Mundo,
+  type PassoDraft,
+  type Regiao,
+  type Regras,
+  type Sinergia,
+  type Time,
+} from '../tipos'
+import { gerarAtributos, gerarMaestrias } from './completar'
+import { lerCsv, type Linha, type Problema } from './csv'
+
+export type { Problema } from './csv'
+
+/** Nome do arquivo -> conteúdo em texto. */
+export type ArquivosPack = Record<string, string>
+
+export const VERSAO_FORMATO = 1
+const JOGOS_MD5 = 5
+const MINIMO_POR_POSICAO = 12
+
+const paraSnake = (s: string) => s.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)
+const listar = (itens: readonly string[]) =>
+  itens.length < 2 ? itens.join('') : `${itens.slice(0, -1).join(', ')} ou ${itens[itens.length - 1]}`
+
+/** Lê as células de uma linha e anota cada problema com o lugar exato. */
+class Leitor {
+  constructor(
+    private arquivo: string,
+    private item: Linha,
+    private problemas: Problema[],
+  ) {}
+
+  get linha() {
+    return this.item.linha
+  }
+
+  problema(coluna: string, mensagem: string, nivel: Problema['nivel'] = 'erro') {
+    this.problemas.push({ nivel, arquivo: this.arquivo, linha: this.item.linha, coluna, mensagem })
+  }
+
+  opcional(coluna: string): string {
+    return this.item.valores[coluna] ?? ''
+  }
+
+  texto(coluna: string): string {
+    const v = this.opcional(coluna)
+    if (v === '') this.problema(coluna, `Preencha a coluna "${coluna}".`)
+    return v
+  }
+
+  numero(coluna: string, min: number, max: number): number {
+    const v = this.texto(coluna)
+    if (v === '') return min
+    const n = Number(v.replace(',', '.'))
+    if (Number.isFinite(n) && n >= min && n <= max) return n
+    this.problema(coluna, `"${v}" não é válido. Use um número de ${min} a ${max}.`)
+    return min
+  }
+
+  /** Aceita o valor na planilha em snake_case (bola_de_neve). */
+  lista<T extends string>(coluna: string, nome: string, valores: readonly T[], artigo: 'o' | 'a' = 'a'): T {
+    const v = this.texto(coluna)
+    const achado = valores.find((x) => paraSnake(x) === v.toLowerCase())
+    if (achado === undefined && v !== '') {
+      const opcoes = listar(valores.map(paraSnake))
+      this.problema(coluna, `${nome} "${v}" não existe. Use ${artigo === 'o' ? 'um destes: ' : ''}${opcoes}.`)
+    }
+    return achado ?? valores[0]!
+  }
+
+  referencia(coluna: string, nome: string, ids: Set<string>, arquivo: string): string {
+    const v = this.texto(coluna)
+    if (v !== '' && !ids.has(v)) this.problema(coluna, `${nome} "${v}" não está em ${arquivo}.`)
+    return v
+  }
+
+  cor(coluna: string): string {
+    const v = this.texto(coluna)
+    if (v !== '' && !/^#[0-9a-f]{6}$/i.test(v)) this.problema(coluna, `"${v}" não é uma cor. Use o formato #1f7ae0.`)
+    return v
+  }
+}
+
+export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Problema[] } {
+  const problemas: Problema[] = []
+  const erro = (arquivo: string, mensagem: string, onde: Partial<Problema> = {}) =>
+    problemas.push({ nivel: 'erro', arquivo, mensagem, ...onde })
+
+  function planilha(arquivo: string, obrigatorias: string[], opcionais: string[] = []): Leitor[] {
+    const texto = arquivos[arquivo]
+    if (texto === undefined) {
+      erro(arquivo, 'A planilha não está no pack.')
+      return []
+    }
+    const { colunas, linhas } = lerCsv(texto)
+    const ausentes = obrigatorias.filter((c) => !colunas.includes(c))
+    for (const coluna of ausentes) erro(arquivo, `Falta a coluna "${coluna}".`, { linha: 1, coluna })
+    for (const coluna of colunas) {
+      if (coluna !== '' && !obrigatorias.includes(coluna) && !opcionais.includes(coluna)) {
+        problemas.push({ nivel: 'aviso', arquivo, linha: 1, coluna, mensagem: `A coluna "${coluna}" não é usada.` })
+      }
+    }
+    // Sem uma coluna obrigatória, cada linha repetiria o mesmo erro.
+    return ausentes.length > 0 ? [] : linhas.map((l) => new Leitor(arquivo, l, problemas))
+  }
+
+  function comId<T extends { id: string }>(leitores: Leitor[], ler: (l: Leitor, id: string) => T): T[] {
+    const vistos = new Set<string>()
+    return leitores.map((l) => {
+      const id = l.texto('id')
+      if (id !== '' && vistos.has(id)) l.problema('id', `O id "${id}" está repetido.`)
+      vistos.add(id)
+      return ler(l, id)
+    })
+  }
+  const ids = (itens: { id: string }[]) => new Set(itens.map((i) => i.id))
+
+  lerManifesto(arquivos['pack.json'], erro)
+
+  const regioes = comId(planilha('regioes.csv', ['id', 'nome']), (l, id): Regiao => ({ id, nome: l.texto('nome') }))
+  const idsRegioes = ids(regioes)
+
+  const ligas = comId(planilha('ligas.csv', ['id', 'nome', 'regiao', 'tier']), (l, id): Liga => ({
+    id,
+    nome: l.texto('nome'),
+    regiaoId: l.referencia('regiao', 'A região', idsRegioes, 'regioes.csv'),
+    tier: l.numero('tier', 1, 10),
+  }))
+  const idsLigas = ids(ligas)
+
+  const leitoresTimes = planilha('times.csv', ['id', 'nome', 'sigla', 'liga', 'cor1', 'cor2', 'orcamento'])
+  const times = comId(leitoresTimes, (l, id): Time => ({
+    id,
+    nome: l.texto('nome'),
+    sigla: l.texto('sigla'),
+    ligaId: l.referencia('liga', 'A liga', idsLigas, 'ligas.csv'),
+    cor1: l.cor('cor1'),
+    cor2: l.cor('cor2'),
+    orcamento: l.numero('orcamento', 0, 1e12),
+  }))
+  const idsTimes = ids(times)
+
+  const colunasFuncoes = FUNCOES.map(paraSnake)
+  const campeoes = comId(
+    planilha(
+      'campeoes.csv',
+      ['id', 'nome', 'posicao', 'classe', 'dano', 'inicio', 'meio', 'fim', ...colunasFuncoes, 'dificuldade', 'traco'],
+      ['posicao2'],
+    ),
+    (l, id): Campeao => ({
+      id,
+      nome: l.texto('nome'),
+      posicao: l.lista('posicao', 'Posição', POSICOES),
+      ...(l.opcional('posicao2') !== '' && { posicao2: l.lista('posicao2', 'Posição', POSICOES) }),
+      classe: l.lista('classe', 'Classe', CLASSES),
+      dano: l.lista('dano', 'Dano', DANOS),
+      forca: { inicio: l.numero('inicio', 1, 10), meio: l.numero('meio', 1, 10), fim: l.numero('fim', 1, 10) },
+      funcoes: Object.fromEntries(FUNCOES.map((f) => [f, l.numero(paraSnake(f), 0, 10)])) as Record<Funcao, number>,
+      dificuldade: Math.round(l.numero('dificuldade', 1, 3)) as 1 | 2 | 3,
+      traco: l.lista('traco', 'Traço', TRACOS, 'o'),
+    }),
+  )
+  const idsCampeoes = ids(campeoes)
+
+  const colunasAtributos = ATRIBUTOS.map(paraSnake)
+  const jogadores = comId(
+    planilha('jogadores.csv', ['id', 'nick', 'time', 'posicao', 'idade', 'over', 'potencial'], colunasAtributos),
+    (l, id): Jogador => {
+      const posicao = l.lista('posicao', 'Posição', POSICOES)
+      const over = Math.round(l.numero('over', 1, 99))
+      const preenchidos = colunasAtributos.filter((c) => l.opcional(c) !== '')
+      let atributos: Record<Atributo, number>
+      if (preenchidos.length === ATRIBUTOS.length) {
+        atributos = Object.fromEntries(ATRIBUTOS.map((a) => [a, l.numero(paraSnake(a), 1, 99)])) as Record<Atributo, number>
+        if (calcularOver({ posicao, atributos }) !== over) {
+          atributos = ajustarOver({ posicao, atributos } as Jogador, over).atributos
+        }
+      } else {
+        if (preenchidos.length > 0) {
+          const falta = colunasAtributos.find((c) => l.opcional(c) === '')!
+          l.problema(falta, 'Preencha os 8 atributos ou deixe todos vazios para o jogo gerar.')
+        }
+        atributos = gerarAtributos({ id, posicao }, over)
+      }
+      let potencial = Math.round(l.numero('potencial', 1, 99))
+      if (potencial < over) {
+        l.problema('potencial', `O potencial (${potencial}) é menor que o over (${over}) e será usado ${over}.`, 'aviso')
+        potencial = over
+      }
+      return {
+        id,
+        nick: l.texto('nick'),
+        timeId: l.referencia('time', 'O time', idsTimes, 'times.csv'),
+        posicao,
+        idade: l.numero('idade', 14, 60),
+        potencial,
+        atributos,
+        maestrias: {},
+      }
+    },
+  )
+  const idsJogadores = ids(jogadores)
+
+  const informadas = new Map<string, Record<string, number>>()
+  for (const l of planilha('maestrias.csv', ['jogador', 'campeao', 'valor'])) {
+    const jogador = l.referencia('jogador', 'O jogador', idsJogadores, 'jogadores.csv')
+    const campeao = l.referencia('campeao', 'O campeão', idsCampeoes, 'campeoes.csv')
+    const doJogador = informadas.get(jogador) ?? {}
+    if (doJogador[campeao] !== undefined) l.problema('campeao', `A maestria de "${jogador}" em "${campeao}" está repetida.`)
+    doJogador[campeao] = l.numero('valor', 0, 100)
+    informadas.set(jogador, doJogador)
+  }
+
+  const sinergias = planilha('sinergias.csv', ['campeao_a', 'campeao_b', 'bonus']).map((l): Sinergia => ({
+    campeaoA: l.referencia('campeao_a', 'O campeão', idsCampeoes, 'campeoes.csv'),
+    campeaoB: l.referencia('campeao_b', 'O campeão', idsCampeoes, 'campeoes.csv'),
+    bonus: l.numero('bonus', 0, 0.02),
+  }))
+
+  const regras = lerRegras(planilha('regras.csv', ['chave', 'valor']), arquivos['regras.csv'] !== undefined, erro)
+
+  leitoresTimes.forEach((l, i) => {
+    const doTime = jogadores.filter((j) => j.timeId === times[i]!.id)
+    const faltam = POSICOES.filter((p) => !doTime.some((j) => j.posicao === p))
+    if (faltam.length > 0) l.problema('id', `O time "${times[i]!.nome}" não tem jogador para: ${faltam.join(', ')}.`)
+  })
+
+  if (arquivos['campeoes.csv'] !== undefined) {
+    const minimo = regras.draft.length + (regras.fearless ? 10 * (JOGOS_MD5 - 1) : 0)
+    if (campeoes.length < minimo) {
+      erro('campeoes.csv', `São necessários pelo menos ${minimo} campeões para uma MD5 com estas regras. Há ${campeoes.length}.`)
+    }
+    for (const p of POSICOES) {
+      const quantos = campeoes.filter((c) => c.posicao === p).length
+      if (quantos < MINIMO_POR_POSICAO) {
+        erro('campeoes.csv', `A posição ${p} tem ${quantos} campeões. São necessários pelo menos ${MINIMO_POR_POSICAO}.`)
+      }
+    }
+  }
+
+  if (problemas.some((p) => p.nivel === 'erro')) return { problemas }
+  for (const j of jogadores) j.maestrias = gerarMaestrias(j, informadas.get(j.id) ?? {}, campeoes)
+  return { mundo: { regioes, ligas, times, jogadores, campeoes, sinergias, regras }, problemas }
+}
+
+type Erro = (arquivo: string, mensagem: string, onde?: Partial<Problema>) => void
+
+function lerManifesto(texto: string | undefined, erro: Erro) {
+  if (texto === undefined) return erro('pack.json', 'O arquivo não está no pack.')
+  let dados: unknown
+  try {
+    dados = JSON.parse(texto.replace(/^\uFEFF/, ''))
+  } catch {
+    return erro('pack.json', 'O arquivo não é um JSON válido.')
+  }
+  const m = (typeof dados === 'object' && dados !== null ? dados : {}) as Record<string, unknown>
+  for (const campo of ['id', 'nome']) {
+    if (typeof m[campo] !== 'string' || m[campo] === '') erro('pack.json', `Falta o campo "${campo}".`)
+  }
+  if (m['versaoFormato'] !== VERSAO_FORMATO) {
+    erro('pack.json', `Este jogo lê packs com versaoFormato ${VERSAO_FORMATO}. O pack usa "${String(m['versaoFormato'])}".`)
+  }
+}
+
+function lerRegras(leitores: Leitor[], existe: boolean, erro: Erro): Regras {
+  const regras: Regras = { fearless: true, draft: [] }
+  const vistas = new Set<string>()
+  for (const l of leitores) {
+    const chave = l.texto('chave').toLowerCase()
+    const valor = l.texto('valor')
+    vistas.add(chave)
+    if (chave === 'fearless') {
+      if (!['sim', 'nao', 'não'].includes(valor.toLowerCase())) l.problema('valor', `"${valor}" não é válido. Use sim ou nao.`)
+      regras.fearless = valor.toLowerCase() === 'sim'
+    } else if (chave === 'draft') {
+      const passos = valor.toUpperCase().split(/\s+/)
+      const picks = (vez: string) => passos.filter((p) => p === `P${vez}`).length
+      if (!passos.every((p) => /^[BP][12]$/.test(p)) || picks('1') !== 5 || picks('2') !== 5) {
+        l.problema('valor', 'Use B1, B2, P1 e P2 separados por espaço, com 5 escolhas (P) para cada time.')
+      } else {
+        regras.draft = passos.map((p): PassoDraft => ({ tipo: p[0] === 'B' ? 'ban' : 'pick', vez: p[1] === '1' ? 1 : 2 }))
+      }
+    } else {
+      l.problema('chave', `A regra "${chave}" não é usada.`, 'aviso')
+    }
+  }
+  if (existe) for (const c of ['fearless', 'draft']) if (!vistas.has(c)) erro('regras.csv', `Falta a regra "${c}".`)
+  return regras
+}

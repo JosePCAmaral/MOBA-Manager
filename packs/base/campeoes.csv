@@ -1,0 +1,81 @@
+id,nome,posicao,posicao2,classe,dano,inicio,meio,fim,iniciacao,protecao,explosao,dano_continuo,alcance,resistencia,pressao_lateral,dificuldade,traco
+c001,Dárion,topo,,lutador,fisico,8,7,4,4,1,6,6,1,7,6,1,bola_de_neve
+c002,Garron,topo,,lutador,fisico,6,6,5,3,2,6,4,1,8,6,1,sobrevivente
+c003,Camélia,topo,,lutador,misto,5,7,7,7,1,6,4,2,4,9,3,executor
+c004,Jaxon,topo,cacador,lutador,misto,4,6,9,4,1,5,7,1,5,10,2,escala
+c005,Florete,topo,,lutador,fisico,5,7,8,1,1,6,7,1,4,10,3,demolidor
+c006,Monolito,topo,meio,tanque,magico,5,7,6,10,3,6,1,2,9,2,1,presenca_global
+c007,Forjão,topo,,tanque,magico,5,6,8,9,5,3,2,3,10,2,2,guardiao
+c008,Crocodon,topo,,lutador,fisico,9,7,3,5,1,7,4,1,6,6,2,invasor
+c009,Nasar,topo,,lutador,fisico,2,6,10,2,3,3,7,1,8,9,1,escala
+c010,Sionis,topo,,tanque,fisico,5,6,6,8,3,3,2,2,9,7,1,demolidor
+c011,Atroz,topo,,lutador,fisico,7,8,4,5,1,5,7,2,6,5,2,sobrevivente
+c012,Narg,topo,,lutador,fisico,7,7,5,7,2,4,6,5,6,5,3,fortaleza
+c013,Timinho,topo,,mago,magico,7,6,4,1,1,5,7,5,1,7,2,invasor
+c014,Quenen,topo,meio,mago,magico,7,7,5,7,1,7,3,6,2,5,2,presenca_global
+c015,Santé,topo,,tanque,fisico,5,6,7,6,6,3,4,1,9,5,3,fortaleza
+c016,Tesourina,topo,cacador,lutador,magico,4,7,8,2,1,6,8,2,5,8,2,escala
+c017,Monge Li,cacador,,lutador,fisico,9,7,3,7,5,7,3,2,4,4,3,invasor
+c018,Manopla,cacador,,lutador,fisico,6,7,5,8,1,7,4,1,6,4,1,executor
+c019,Javan,cacador,,lutador,fisico,8,7,4,9,4,6,3,1,6,2,1,invasor
+c020,Sejana,cacador,topo,tanque,magico,5,7,7,10,5,3,2,3,9,1,2,fortaleza
+c021,Viago,cacador,,lutador,fisico,5,7,7,3,1,6,8,2,5,6,2,bola_de_neve
+c022,Onçara,cacador,,assassino,magico,9,6,3,1,4,7,3,8,1,5,3,cacador_de_monstros
+c023,Aracnéa,cacador,,mago,magico,9,6,3,6,1,8,3,4,3,3,2,invasor
+c024,Lã e Presa,cacador,atirador,atirador,fisico,5,7,8,1,6,4,8,6,1,5,3,cacador_de_monstros
+c025,Escopeta,cacador,,atirador,fisico,7,7,5,1,1,7,6,5,4,5,2,cacador_de_monstros
+c026,Kazique,cacador,,assassino,fisico,6,8,5,2,1,10,3,2,2,6,2,executor
+c027,Cavasai,cacador,,lutador,fisico,8,7,3,7,1,6,4,1,6,5,2,presenca_global
+c028,Carvalhão,cacador,suporte,tanque,magico,6,6,6,9,5,3,1,4,9,1,1,cacador_de_monstros
+c029,Xin Lança,cacador,,lutador,fisico,8,6,4,6,4,6,5,1,5,4,1,bola_de_neve
+c030,Hecaron,cacador,,lutador,fisico,5,7,7,8,2,5,5,1,6,6,2,cacador_de_monstros
+c031,Mumico,cacador,suporte,tanque,magico,4,7,7,10,3,4,3,3,8,1,1,presenca_global
+c032,Lilica,cacador,,mago,magico,4,7,8,6,1,5,7,4,4,4,2,cacador_de_monstros
+c033,Nove Caudas,meio,,mago,magico,6,7,5,5,1,8,4,6,1,5,2,sobrevivente
+c034,Ventaneiro,meio,topo,lutador,fisico,5,7,8,5,2,5,8,1,3,8,3,escala
+c035,Zé Sombra,meio,,assassino,fisico,6,8,5,1,1,10,3,4,1,8,3,executor
+c036,Cíndra,meio,,mago,magico,6,7,7,3,2,9,5,8,1,2,2,bola_de_neve
+c037,Autômata,meio,,mago,magico,5,7,8,5,6,6,6,7,1,2,2,guardiao
+c038,Azur,meio,,mago,magico,3,6,10,5,5,3,9,8,1,4,3,escala
+c039,Ilusionista,meio,,assassino,magico,8,7,3,2,1,10,1,6,1,6,3,bola_de_neve
+c040,Vítor Sucata,meio,,mago,magico,4,7,9,2,3,7,7,7,1,4,2,escala
+c041,Raízer,meio,topo,mago,magico,3,7,8,4,2,5,9,3,4,6,2,presenca_global
+c042,Silas Grilhão,meio,cacador,lutador,magico,6,7,5,5,1,7,5,2,5,5,2,sobrevivente
+c043,Gárgula,meio,suporte,tanque,magico,6,7,5,9,6,5,1,2,8,2,1,presenca_global
+c044,Pedrita,meio,cacador,mago,magico,7,7,5,5,2,7,5,6,1,5,2,presenca_global
+c045,Aviador,meio,atirador,atirador,misto,5,8,7,1,1,6,7,8,1,4,2,cacador_de_monstros
+c046,Carteado,meio,,mago,magico,5,7,6,6,1,6,3,7,1,7,2,presenca_global
+c047,Kunôa,meio,topo,assassino,magico,4,8,6,3,1,9,5,1,2,7,3,executor
+c048,Boreal,meio,topo,mago,magico,6,7,6,5,2,6,6,6,1,5,2,sobrevivente
+c049,Jinga,atirador,,atirador,fisico,4,6,9,1,1,5,9,8,1,4,1,escala
+c050,Kaíza,atirador,,atirador,misto,5,7,7,3,1,7,8,5,2,4,2,executor
+c051,Ezra,atirador,,atirador,misto,6,7,6,1,1,6,6,8,1,5,2,sobrevivente
+c052,Penália,atirador,,atirador,fisico,6,7,6,4,5,5,8,6,1,3,2,sobrevivente
+c053,Varo,atirador,,atirador,misto,7,7,5,6,1,6,6,9,1,2,2,bola_de_neve
+c054,Geada,atirador,suporte,atirador,fisico,6,6,6,8,3,2,6,9,1,2,1,presenca_global
+c055,Xerife,atirador,,atirador,fisico,8,5,6,1,2,5,6,10,1,5,2,demolidor
+c056,Quarto Ato,atirador,,atirador,fisico,6,7,5,5,1,8,3,10,1,2,2,executor
+c057,Luciano,atirador,meio,atirador,fisico,9,7,3,1,1,8,7,4,1,5,2,invasor
+c058,Zerinha,atirador,,atirador,misto,4,7,8,3,1,5,9,6,2,4,3,escala
+c059,Afélio,atirador,,atirador,fisico,4,7,9,4,1,7,9,6,1,2,3,demolidor
+c060,Bumerangue,atirador,,atirador,fisico,4,7,8,4,3,4,8,4,2,6,1,demolidor
+c061,Capitã Sorte,atirador,,atirador,fisico,7,7,5,2,1,8,6,7,1,3,1,bola_de_neve
+c062,Noturna,atirador,topo,atirador,fisico,3,6,10,1,2,6,9,3,2,8,3,escala
+c063,Dravo,atirador,,atirador,fisico,9,7,3,2,2,7,8,5,1,4,3,bola_de_neve
+c064,Bombinha,atirador,meio,mago,magico,5,7,7,2,2,7,5,10,1,5,1,demolidor
+c065,Carcereiro,suporte,,suporte,magico,7,7,5,9,8,2,1,5,5,1,3,guardiao
+c066,Solara,suporte,,tanque,magico,8,6,4,10,5,3,1,2,9,1,1,fortaleza
+c067,Náutico,suporte,cacador,tanque,magico,7,7,4,10,4,4,1,3,8,1,1,fortaleza
+c068,Fadinha,suporte,,suporte,magico,6,6,7,2,10,3,5,5,2,2,2,guardiao
+c069,Bráulio,suporte,,tanque,magico,6,6,6,6,10,1,1,2,9,1,1,guardiao
+c070,Galante,suporte,,suporte,magico,6,7,5,10,7,3,1,3,4,2,2,presenca_global
+c071,Minotauro,suporte,,tanque,magico,6,7,5,9,7,3,1,1,9,2,2,demolidor
+c072,Mantra,suporte,meio,suporte,magico,8,6,4,2,8,5,4,7,2,2,1,invasor
+c073,Ferrália,suporte,,tanque,magico,5,7,6,10,6,3,1,2,9,1,2,fortaleza
+c074,Alquimista,suporte,,suporte,magico,5,6,7,6,9,3,3,6,2,2,2,fortaleza
+c075,Sereia,suporte,,suporte,magico,7,6,6,6,8,4,4,7,1,1,2,guardiao
+c076,Brisa,suporte,,suporte,magico,5,6,7,3,10,1,3,6,1,4,1,guardiao
+c077,Emílio,suporte,,suporte,magico,5,7,7,2,9,3,6,7,1,1,1,guardiao
+c078,Andarilho,suporte,,suporte,magico,7,7,5,7,7,4,3,5,3,3,3,presenca_global
+c079,Pique,suporte,,assassino,fisico,7,7,3,8,2,9,1,3,2,4,3,executor
+c080,Nico,suporte,meio,mago,magico,6,7,5,8,3,7,3,5,2,3,2,invasor
