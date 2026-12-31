@@ -272,15 +272,16 @@ it('trocar melhor_de em regras.csv muda a fase regular daquela liga', …)
 **Produz:**
 ```ts
 interface EstadoFase { faseId: string; times: string[]; series: Serie[]; classificacao: string[] | null }
-interface EstadoCompeticao { competicaoId: string; fases: EstadoFase[]; classificacao: string[] | null; estatisticas: Estatisticas }
-interface Temporada { numero: number; semente: string; competicoes: Record<string, EstadoCompeticao> }
-interface Ranking { ligas: string[]; times: string[] }     // da melhor para a pior
-criarTemporada(mundo: Mundo, numero: number, semente: string, ranking: Ranking): Temporada
-seriesDoDia(t: Temporada, dia: number): { competicaoId: string; faseId: string; serie: Serie }[]
-configDaSerie(mundo: Mundo, t: Temporada, serieId: string): ConfigSerie
+interface EstadoCompeticao { entradas: Record<string, string[]> | null; fases: EstadoFase[]; classificacao: string[] | null; estatisticas: Estatisticas }
+interface Temporada { numero: number; semente: string; pontosAnteriores: PontosRanking; competicoes: Record<string, EstadoCompeticao> }
+interface EnderecoSerie { competicaoId: string; faseId: string; serieId: string }     // o id da série só é único na fase
+criarTemporada(mundo: Mundo, numero: number, semente: string, anteriores: Temporada[]): Temporada     // da mais antiga à mais recente
+seriesDoDia(t: Temporada, dia: number): (EnderecoSerie & { serie: Serie })[]
+configDaSerie(mundo: Mundo, t: Temporada, e: EnderecoSerie): ConfigSerie
+jogarDia(mundo: Mundo, t: Temporada, dia: number, jogar: (c: ConfigSerie, e: EnderecoSerie) => ResumoSerie): Temporada
 /** Guarda o resultado e, se for o caso, cria a rodada, a fase ou a competição seguinte. */
-registrarSerie(mundo: Mundo, t: Temporada, serieId: string, r: ResumoSerie, ranking: Ranking): Temporada
-calcularRanking(mundo: Mundo, temporadas: Temporada[]): Ranking     // da mais antiga à atual
+registrarSerie(mundo: Mundo, t: Temporada, e: EnderecoSerie, r: ResumoSerie): Temporada
+calcularRanking(mundo: Mundo, t: Temporada): { ligas: Posto[]; times: Posto[] }     // sempre calculado na hora
 pontosDoAno(mundo: Mundo, t: Temporada, ligaId: string): { timeId: string; pontos: number }[]
 ```
 

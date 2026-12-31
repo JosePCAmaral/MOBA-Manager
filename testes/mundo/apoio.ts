@@ -9,7 +9,7 @@ export const fase = (extra: Partial<ConfigFase> = {}): ConfigFase => ({
 
 /** Um resultado só com o que a tabela usa. `minutos` vale para todos os jogos. */
 export function placar(a: number, b: number, minutos = 30): ResumoSerie {
-  const jogo = (vencedor: 'a' | 'b') => ({ vencedor, minutos, abates: { a: 0, b: 0 }, campeoes: {} as never, bans: [], stats: [] })
+  const jogo = (vencedor: 'a' | 'b') => ({ vencedor, minutos, abates: { a: 0, b: 0 }, campeoes: { a: {} as never, b: {} as never }, bans: [], stats: [] })
   return {
     placar: { a, b }, vencedor: a > b ? 'a' : 'b',
     jogos: [...Array.from({ length: a }, () => jogo('a')), ...Array.from({ length: b }, () => jogo('b'))],

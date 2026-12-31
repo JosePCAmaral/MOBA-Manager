@@ -10,6 +10,7 @@
     "test": "node scripts/testar.mjs --exclude \"testes/balanceamento/**\"",
     "test:balanceamento": "node scripts/testar.mjs testes/balanceamento",
     "balancear": "tsx scripts/balancear.ts",
+    "temporadas": "tsx scripts/temporadas.ts",
     "pack": "tsx scripts/empacotar.ts",
     "telas": "npm run build && node scripts/telas.mjs"
   },

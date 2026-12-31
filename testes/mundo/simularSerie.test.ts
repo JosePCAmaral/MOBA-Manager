@@ -40,6 +40,7 @@ describe('série entre times da IA', () => {
     for (const j of simularSerie(config()).jogos) {
       expect(j.bans).toHaveLength(10)
       expect(j.stats).toHaveLength(10)
+      expect(j.stats.map((s) => s.jogadorId.slice(0, 2))).toEqual([...Array(5).fill('t1'), ...Array(5).fill('t2')])
       const soma = (time: string, k: 'abates' | 'mortes') => j.stats.filter((s) => s.jogadorId.startsWith(time)).reduce((n, s) => n + s[k], 0)
       expect(j.abates).toEqual({ a: soma('t1', 'abates'), b: soma('t2', 'abates') })
       expect(soma('t1', 'mortes')).toBe(j.abates.b)

@@ -1,5 +1,5 @@
 import type { TipoFase } from '../../tipos'
-import type { ResumoSerie } from '../simularSerie'
+import type { JogoGuardado, ResumoSerie } from '../simularSerie'
 import { chave } from './chave'
 import { suico } from './suico'
 import { todosContraTodos } from './todos'
@@ -18,7 +18,7 @@ export interface Serie {
   lugar: { numero: number; total: number }
   /** Dia do ano, a partir de 0. */
   dia: number
-  resultado?: ResumoSerie
+  resultado?: ResumoSerie<JogoGuardado>
 }
 export type SerieNova = Omit<Serie, 'dia' | 'resultado'>
 

@@ -10,19 +10,24 @@ import {
 import type { Escalacao, Lado, Posicao } from '../tipos'
 
 /** O que fica guardado de um jogo na carreira. */
-export interface ResumoJogo {
+export interface JogoGuardado {
   vencedor: Equipe
   minutos: number
   abates: Record<Equipe, number>
   campeoes: Record<Equipe, Record<Posicao, string>>
+}
+
+/** O jogo com os números que só entram nas somas da competição. */
+export interface ResumoJogo extends JogoGuardado {
   bans: string[]
+  /** Cinco do time a e depois cinco do b. */
   stats: { jogadorId: string; abates: number; mortes: number; assistencias: number }[]
 }
 
-export interface ResumoSerie {
+export interface ResumoSerie<Jogo = ResumoJogo> {
   placar: Record<Equipe, number>
   vencedor: Equipe
-  jogos: ResumoJogo[]
+  jogos: Jogo[]
 }
 
 const ESTILOS: Estilo[] = ['agressivo', 'medio', 'passivo']
@@ -33,13 +38,14 @@ const qualidade = (e: Escalacao) => (e.tecnico + e.analista) / 2
 export function resumirJogo(p: EstadoPartida, lados: LadosDoJogo, bans: Record<Lado, string[]>): ResumoJogo {
   const abates = (l: Lado) => (l === 'azul' ? p.stats.slice(0, 5) : p.stats.slice(5)).reduce((n, s) => n + s.abates, 0)
   const [a, b] = [ladoDaEquipe(lados, 'a'), ladoDaEquipe(lados, 'b')]
+  const stats = a === 'azul' ? p.stats : [...p.stats.slice(5), ...p.stats.slice(0, 5)]
   return {
     vencedor: equipeDoLado(lados, p.vencedor!),
     minutos: p.minuto,
     abates: { a: abates(a), b: abates(b) },
     campeoes: { a: p.config.campeoes[a], b: p.config.campeoes[b] },
     bans: [...bans.azul, ...bans.vermelho],
-    stats: p.stats.map(({ jogadorId, abates, mortes, assistencias }) => ({ jogadorId, abates, mortes, assistencias })),
+    stats: stats.map(({ jogadorId, abates, mortes, assistencias }) => ({ jogadorId, abates, mortes, assistencias })),
   }
 }
 
