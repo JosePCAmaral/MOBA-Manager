@@ -1,7 +1,7 @@
 import type { Carreira } from '../mundo/carreira'
 import { avancarDias, criarLeitura, type Passo } from './carreira/avancarDias'
 
-export type PedidoCarreira = { tipo: 'avancar'; carreira: Carreira } | { tipo: 'continuar' | 'pular' | 'parar' }
+export type PedidoCarreira = { tipo: 'avancar'; carreira: Carreira } | { tipo: 'pular' | 'parar' }
 /** `fim` chega depois do último passo, por parada ou por pedido. */
 export type RespostaCarreira = { tipo: 'passo'; passo: Passo } | { tipo: 'fim' } | { tipo: 'erro'; mensagem: string }
 

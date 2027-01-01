@@ -5,8 +5,6 @@ import type { Passo } from './carreira/avancarDias'
 /** Joga os dias seguintes, um passo por dia, até uma parada ou um pedido para parar. */
 export interface Avancador {
   avancar(c: Carreira, passo: (p: Passo) => void): Promise<void>
-  /** Os placares do dia foram lidos: joga o próximo. */
-  continuar(): void
   /** Não espera mais a leitura, até a parada. */
   pular(): void
   /** O dia em andamento ainda termina. */
@@ -49,7 +47,6 @@ export function criarAvancador(): Avancador {
       w.onerror = () => falhar('A simulação parou de responder.')
       enviar({ tipo: 'avancar', carreira })
     }),
-    continuar: () => enviar({ tipo: 'continuar' }),
     pular: () => enviar({ tipo: 'pular' }),
     parar: () => enviar({ tipo: 'parar' }),
   }

@@ -24,7 +24,7 @@ npm run dev
 ## Carreira
 
 - **Três vagas.** Cada carreira tem um manager e um time de qualquer liga.
-- **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Os placares de cada dia ficam na tela até você tocar em **Próximo dia**; **Pular placares** vai direto à próxima parada, e **Parar** interrompe.
+- **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Os placares de cada dia ficam na tela, com a sua liga em destaque e as outras separadas. **Continuar** volta ao Início, e **Pular placares** vai direto à próxima parada.
 - **Sua série.** O draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
 - **Times.** Toque em um time para ver over, jogadores, staff e títulos.
 - **Som.** Música e sons dos botões se ajustam em **Som**, no menu e na entrada.

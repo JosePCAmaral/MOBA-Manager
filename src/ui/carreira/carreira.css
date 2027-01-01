@@ -102,9 +102,17 @@ abbr { text-decoration: none; }
 /* Os dias passando */
 .avancando { align-items: center; justify-content: center; gap: calc(12 * var(--u)); text-align: center; }
 .avancando h1 { font-size: calc(46 * var(--u)); text-shadow: 0 4px 18px #000c; }
-.avancando ol { display: grid; grid-template-columns: repeat(2, calc(250 * var(--u))); align-content: center; gap: calc(5 * var(--u)) calc(14 * var(--u)); min-height: calc(180 * var(--u)); padding: 0; list-style: none; }
+/* A minha liga fica parada à esquerda; as outras rolam à direita. */
+.placares-do-dia { display: flex; flex: 0 1 auto; justify-content: center; align-items: flex-start; gap: calc(20 * var(--u)); min-height: calc(150 * var(--u)); max-width: 100%; overflow: hidden; }
+.placares-do-dia > * { flex: none; max-height: 100%; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #ffffff59 transparent; } .placares-do-dia > p { align-self: center; }
+.placares-do-dia h2 { margin-bottom: calc(4 * var(--u)); color: var(--suave); font-size: max(14px, calc(16 * var(--u))); text-align: left; }
+.placares-do-dia ol { display: grid; gap: calc(4 * var(--u)); padding: 0; list-style: none; }
+.placares-minha { width: calc(270 * var(--u)); } .placares-minha h2 { color: var(--amarelo); font-size: calc(21 * var(--u)); }
+.placares-minha .serie { min-height: calc(36 * var(--u)); font-size: calc(20 * var(--u)); }
+.placares-outras { padding-right: 12px; } .placares-outras > div { width: calc(var(--colunas) * 217 * var(--u) - 12 * var(--u)); column-count: var(--colunas); column-gap: calc(12 * var(--u)); } .placares-outras section { margin-bottom: calc(10 * var(--u)); break-inside: avoid; }
+.placares-outras .serie { gap: calc(6 * var(--u)); padding-inline: 6px; } .placares-outras .serie span { gap: calc(6 * var(--u)); } .placares-outras .serie b { min-width: 2.7em; }
 .avancando .serie { min-height: calc(31 * var(--u)); background: #0c2230e0; }
-.avancando > p { min-height: 1.4em; } .avancando > footer { display: flex; justify-content: center; gap: 12px; } .avancando > footer button { min-width: 150px; min-height: 50px; }
+.avancando > footer { display: flex; justify-content: center; gap: 12px; } .avancando > footer button { min-width: 150px; min-height: 50px; }
 
 /* Fase encerrada */
 .novidades { display: grid; gap: 10px; padding: 4px 0; overflow-y: auto; list-style: none; }

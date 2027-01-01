@@ -42,10 +42,9 @@ it('os botões da tela dos placares chegam ao worker', () => {
   vi.stubGlobal('Worker', Falso)
   const a = criarAvancador()
   void a.avancar(carreira('c'), vi.fn())
-  a.continuar()
   a.pular()
   a.parar()
-  expect(abertos[0]!.pedidos.map((p) => p.tipo)).toEqual(['avancar', 'continuar', 'pular', 'parar'])
+  expect(abertos[0]!.pedidos.map((p) => p.tipo)).toEqual(['avancar', 'pular', 'parar'])
 })
 
 it('depois de terminar, o mesmo worker serve para o próximo avanço', async () => {

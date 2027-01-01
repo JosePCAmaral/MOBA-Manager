@@ -8,8 +8,8 @@ import { aplicarPasso, temPlacares } from './avancarDias'
 
 const DIAS_ENTRE_GRAVACOES = 7
 
-/** `dia` é o último concluído. `lendo`: os placares dele esperam o jogador. `ultimo`: depois dele vem uma parada. */
-export interface Avanco { dia: number | null; lendo: boolean; ultimo: boolean; pulando: boolean; parando: boolean }
+/** `dia` é o último concluído. `lendo`: os placares dele esperam o jogador. */
+export interface Avanco { dia: number | null; lendo: boolean; pulando: boolean; parando: boolean }
 
 interface Estado {
   carreira: Carreira
@@ -87,13 +87,13 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     async avancar() {
       if (atual.current.avancando || minhaSerieDeHoje(atual.current.carreira)) return
       const inicio = atual.current.carreira
-      mudar({ avancando: { dia: null, lendo: false, ultimo: false, pulando: false, parando: false }, novidades: [], erro: null })
+      mudar({ avancando: { dia: null, lendo: false, pulando: false, parando: false }, novidades: [], erro: null })
       try {
         await avancador.avancar(inicio, (p) => {
           const { pulando, parando } = atual.current.avancando!
           mudar({
             carreira: aplicarPasso(atual.current.carreira, p),
-            avancando: { dia: p.dia - 1, lendo: temPlacares(p) && !pulando && !parando, ultimo: p.parada !== null, pulando, parando },
+            avancando: { dia: p.dia - 1, lendo: temPlacares(p) && !pulando && !parando, pulando, parando },
             novidades: p.parada?.tipo === 'faseEncerrada' ? p.parada.fases : [],
           })
           if (p.dia % DIAS_ENTRE_GRAVACOES === 0) void gravarCarreira()
@@ -104,18 +104,13 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
       mudar({ avancando: null })
       if (guardada.current !== atual.current.carreira) await gravarCarreira()
     },
-    proximoDia() {
-      const { avancando } = atual.current
-      if (!avancando?.lendo) return
-      mudar({ avancando: { ...avancando, lendo: false } })
-      avancador.continuar()
-    },
     pularPlacares() {
       const { avancando } = atual.current
       if (!avancando) return
       mudar({ avancando: { ...avancando, lendo: false, pulando: true } })
       avancador.pular()
     },
+    /** O dia em andamento termina, ou os placares dele foram lidos: volta ao Início. */
     parar() {
       const { avancando } = atual.current
       if (!avancando) return

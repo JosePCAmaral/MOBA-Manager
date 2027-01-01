@@ -45,7 +45,7 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
     <ContextoTime value={setFicha}>
       {aberta.aviso && <p className="aviso" role="status">{aberta.aviso}</p>}
       {naSerie ? <Serie dia={serie} enviar={x.enviar} concluir={x.concluirSerie} pausar={x.pausarSerie} sair={x.sairDaSerie} textoSair="Voltar à carreira" />
-        : x.avancando ? <Avancando carreira={c} avancando={x.avancando} proximo={x.proximoDia} pular={x.pularPlacares} parar={x.parar} />
+        : x.avancando ? <Avancando carreira={c} avancando={x.avancando} pular={x.pularPlacares} parar={x.parar} />
         : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
         : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} avancar={() => void x.avancar()} jogar={jogar} continuar={x.continuarSerie} />}

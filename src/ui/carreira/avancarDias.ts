@@ -28,7 +28,7 @@ export const temPlacares = (p: Passo) => Object.keys(p.competicoes).length > 0
 const PAUSA = { semJogos: 60, pulando: 130 }
 const dormir = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms) })
 
-/** Segura cada dia com jogos até o jogador pedir o próximo. */
+/** Segura cada dia com jogos até o jogador voltar ao Início ou pular. */
 export function criarLeitura(pausa: (ms: number) => Promise<void> = dormir) {
   let parado = false
   let pulando = false
@@ -41,7 +41,6 @@ export function criarLeitura(pausa: (ms: number) => Promise<void> = dormir) {
       if (!temPlacares(p)) return p.parada ? Promise.resolve() : pausa(PAUSA.semJogos)
       return pulando ? pausa(PAUSA.pulando) : new Promise((ok) => { liberar = ok })
     },
-    continuar: () => liberar(),
     /** Os dias seguintes passam sozinhos até a parada. */
     pular() {
       pulando = true

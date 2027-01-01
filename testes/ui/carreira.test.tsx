@@ -6,11 +6,12 @@ import { criarRng, sortear } from '../../src/motor/rng'
 import type { ConfigSerie } from '../../src/motor/serie'
 import * as modulo from '../../src/mundo/carreira'
 import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
-import { diasDoAno } from '../../src/mundo/temporada'
+import { diasDoAno, jogarDia, seriesDoDia } from '../../src/mundo/temporada'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco } from '../../src/save/banco'
 import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
 import { App } from '../../src/ui/App'
+import { Avancando } from '../../src/ui/carreira/Avancando'
 import { avancarDias, criarLeitura } from '../../src/ui/carreira/avancarDias'
 import type { Avancador } from '../../src/ui/carreiraWorker'
 import { nomeDoDia } from '../../src/ui/nomes'
@@ -129,22 +130,63 @@ describe('placares dos outros jogos', () => {
     abrirJogo()
     await abrirCarreira()
     tocar('Avançar')
-    await waitFor(() => expect(botao('Próximo dia').disabled).toBe(false))
+    await esperarBotao('Continuar')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(3))
   }
   const umTempo = () => act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
 
-  it('cada dia com jogos fica na tela até o toque, inclusive o último antes da minha série', async () => {
+  it('cada dia com jogos fica na tela até o toque, e Continuar volta ao Início, também no último antes da minha série', async () => {
     await avancar()
     await umTempo()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(3))
-    expect(within(screen.getByRole('list', { name: 'Placares do dia' })).getAllByRole('listitem')).toHaveLength(4)
-    tocar('Próximo dia')
-    await esperarBotao('Continuar')
+    expect(within(screen.getByRole('region', { name: 'Liga Dois' })).getAllByRole('listitem')).toHaveLength(4)
+    tocar('Continuar')
+    await esperarBotao('Avançar')
     await umTempo()
+    expect(screen.getByRole('navigation', { name: 'Menu da carreira' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(4))
+    await waitFor(async () => expect((await guardada()).carreira.dia).toBe(4))
+    tocar('Avançar')
+    await esperarBotao('Continuar')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(4))
     tocar('Continuar')
     expect(await esperarBotao('Jogar')).toBeTruthy()
+  })
+
+  describe('separados por liga', () => {
+    const jogada = (timeId: string) => {
+      const c = nova('tela', timeId)
+      let { temporada } = c
+      // No pack de teste, cada liga tem os seus dias. Aqui a primeira rodada das duas cai também no dia 6.
+      const competicoes = Object.fromEntries(Object.entries(temporada.competicoes).map(([id, x]) => [id, {
+        ...x, fases: x.fases.map((f) => ({ ...f, series: f.series.map((s, i) => (s.rodada === 1 && i % 2 === 0 ? { ...s, dia: 6 } : s)) })),
+      }]))
+      temporada = { ...temporada, competicoes }
+      for (let dia = 0; dia < 14; dia++) temporada = jogarDia(mundo, temporada, dia, jogar)
+      return { ...c, temporada }
+    }
+    const nada = () => {}
+    const mostrar = (c: Carreira, dia: number) => render(
+      <Avancando carreira={c} avancando={{ dia, lendo: true, pulando: false, parando: false }} pular={nada} parar={nada} />)
+    const grupos = () => screen.getAllByRole('region').map((x) => x.getAttribute('aria-label'))
+    const ligasDoDia = (c: Carreira, dia: number) => new Set(seriesDoDia(c.temporada, dia).map((x) => x.competicaoId)).size
+
+    it('a minha liga vem primeiro, e as outras ficam à parte, com todos os jogos', () => {
+      for (const [timeId, minha, outra] of [['t8', 'Liga Um', 'Liga Dois'], ['t16', 'Liga Dois', 'Liga Um']] as const) {
+        const c = jogada(timeId)
+        const dia = Array.from({ length: 14 }, (_, i) => i).find((d) => ligasDoDia(c, d) === 2)!
+        mostrar(c, dia)
+        expect(grupos()).toEqual([`Sua liga: ${minha}`, 'Outras ligas', outra])
+        expect(within(screen.getByRole('region', { name: 'Outras ligas' })).queryByRole('region', { name: outra })).toBeTruthy()
+        expect(screen.getAllByRole('listitem')).toHaveLength(seriesDoDia(c.temporada, dia).length)
+        cleanup()
+      }
+    })
+
+    it('sem jogo da minha liga, mostra só as outras, divididas', () => {
+      mostrar(jogada('t8'), 3)
+      expect(grupos()).toEqual(['Liga Dois'])
+    })
   })
 
   it('Pular placares vai direto até a minha série', async () => {
@@ -152,14 +194,6 @@ describe('placares dos outros jogos', () => {
     tocar('Pular placares')
     expect(await esperarBotao('Jogar')).toBeTruthy()
     await waitFor(async () => expect((await guardada()).carreira.dia).toBe(5))
-  })
-
-  it('Parar volta ao Início no dia seguinte ao da tela', async () => {
-    await avancar()
-    tocar('Parar')
-    await esperarBotao('Avançar')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(4))
-    await waitFor(async () => expect((await guardada()).carreira.dia).toBe(4))
   })
 
   it('minimizar ou fechar com os placares na tela guarda até o dia deles', async () => {
