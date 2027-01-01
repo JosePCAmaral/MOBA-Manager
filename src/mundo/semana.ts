@@ -1,19 +1,14 @@
 import { ENTROSAMENTO, ESTADO, MAESTRIA } from '../motor/constantes'
 import { calcularOver } from '../motor/jogador'
 import { ATRIBUTOS, POSICOES, type Jogador } from '../tipos'
-import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
 import { somarMaestria } from './desempenho'
 import { treinarSemana } from './evolucao'
-import { diasDoAno } from './temporada'
+import { seguirPatch } from './patches'
+import { semanaAbsoluta, semanasDoAno } from './temporada'
 import { escalarNaCarreira, limitarMoral, treinarEntrosamento, type EstadoJogador, type Vestiario } from './vestiario'
 
-const semanasDoAno = (c: Carreira) => diasDoAno(c.mundo) / DIAS_DA_SEMANA
-
-/** A semana de hoje, contando desde a primeira da carreira. */
-export const semanaAbsoluta = (c: Carreira) => (c.temporada.numero - 1) * semanasDoAno(c) + Math.floor(c.dia / DIAS_DA_SEMANA) + 1
-
-/** Fecha a semana, depois dos jogos de domingo: treino, recuperação e o humor de quem ficou no banco. */
+/** Fecha a semana, depois dos jogos de domingo: treino, recuperação, o humor de quem ficou no banco e o patch. */
 export function virarSemana(c: Carreira): Carreira {
   const jogadores = { ...c.vestiario.jogadores }
   const times = { ...c.vestiario.times }
@@ -39,7 +34,7 @@ export function virarSemana(c: Carreira): Carreira {
         && calcularOver(titular) - calcularOver(j) <= ESTADO.banco.diferencaDeOver
       // Nos outros times, quem decide é sempre o técnico.
       const { jogador, estado } = treinarSemana(j, meu ? e : { ...e, foco: { tipo: 'tecnico' } }, {
-        tecnico, timeJogou, semana, semanasDoAno: semanasDoAno(c), campeoes, semente: `${c.temporada.semente}:semana:${semana}:${j.id}`,
+        tecnico, timeJogou, semana, semanasDoAno: semanasDoAno(c.mundo), campeoes, semente: `${c.temporada.semente}:semana:${semana}:${j.id}`,
       })
       const comEquipe = meu || titular !== j ? { jogador, estado } : treinarComOutroTime(jogador, estado, semana)
       treinados.set(j.id, comEquipe.jogador)
@@ -51,7 +46,7 @@ export function virarSemana(c: Carreira): Carreira {
   }
   const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => treinados.get(j.id) ?? j) }
   const relatorio = c.mundo.jogadores.flatMap((j, i) => (j.timeId === c.timeId ? mudancas(j, mundo.jogadores[i]!) : []))
-  return { ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } }
+  return seguirPatch({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } })
 }
 
 /** O treino em equipe dos times da IA, que não é jogado: um pouco de maestria nos melhores campeões. */

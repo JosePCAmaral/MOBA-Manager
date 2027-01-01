@@ -40,6 +40,11 @@ export interface EnderecoSerie { competicaoId: string; faseId: string; serieId: 
 
 export const diasDoAno = (mundo: Mundo) => Math.max(...mundo.calendario.map((p) => p.fim)) * DIAS_DA_SEMANA
 
+export const semanasDoAno = (mundo: Mundo) => diasDoAno(mundo) / DIAS_DA_SEMANA
+/** A semana de hoje, contando desde a primeira da carreira. */
+export const semanaAbsoluta = (c: { mundo: Mundo; temporada: Temporada; dia: number }) =>
+  (c.temporada.numero - 1) * semanasDoAno(c.mundo) + Math.floor(c.dia / DIAS_DA_SEMANA) + 1
+
 /** `anteriores` vai da mais antiga à mais recente. */
 export function criarTemporada(mundo: Mundo, numero: number, semente: string, anteriores: Temporada[]): Temporada {
   return abrirCompeticoes(mundo, {
@@ -142,7 +147,8 @@ function seguirCompeticao(mundo: Mundo, t: Temporada, c: Competicao, estado: Est
 
 /** A primeira semana da competição. */
 export const inicioDe = (c: Competicao) => Math.min(...c.fases.map((f) => f.semana))
-const fimDe = (c: Competicao) => Math.max(...c.fases.map((f) => f.semana + f.semanas - 1))
+/** A última semana da competição. */
+export const fimDe = (c: Competicao) => Math.max(...c.fases.map((f) => f.semana + f.semanas - 1))
 
 /** Abre as competições cujas anteriores, no calendário, já terminaram. */
 function abrirCompeticoes(mundo: Mundo, t: Temporada): Temporada {

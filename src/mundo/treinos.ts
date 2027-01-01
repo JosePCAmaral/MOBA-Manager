@@ -5,9 +5,8 @@ import { POSICOES } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
 import { overDaEscalacao, somarMaestria } from './desempenho'
-import { semanaAbsoluta } from './semana'
 import { simularSerie, type ResumoSerie } from './simularSerie'
-import { seriesDoDia } from './temporada'
+import { semanaAbsoluta, seriesDoDia } from './temporada'
 import { escalarNaCarreira, limitarEnergia, treinarEntrosamento, type TreinoEquipe, type Vestiario } from './vestiario'
 
 export interface AgendaDeTreinos {

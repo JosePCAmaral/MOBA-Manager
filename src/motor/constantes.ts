@@ -182,6 +182,17 @@ export const EVOLUCAO = {
   ritmo: { rapido: 3, normal: 1, lento: 0.25 },
 } as const
 
+/** Mudanças na força dos campeões ao longo do ano, em pontos percentuais inteiros. */
+export const PATCH = {
+  campeoes: { minimo: 8, maximo: 14 },
+  mudanca: { minima: 1, maxima: 3 },
+  /** O máximo que um campeão acumula, para mais ou para menos. */
+  limite: 5,
+  /** A parte da lista que conta como mais usada, e como menos usada. */
+  extremos: 0.25,
+  chanceDeEnfraquecer: { maisUsados: 0.75, outros: 0.5, menosUsados: 0.25 },
+} as const
+
 export const DISPUTA = {
   /** Quanto a diferença de força decide uma disputa. */
   k: 3.1,
