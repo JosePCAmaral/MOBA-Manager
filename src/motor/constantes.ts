@@ -92,6 +92,14 @@ export const ENTROSAMENTO = {
   inicial: 60,
   /** Quanto cada ponto muda o rendimento: de -1,5% com 0 a +1% com 100. */
   porPonto: 0.00025,
+  /** Quanto do que falta para 100 um treino contra outro time dá. */
+  porTreino: 0.08,
+  /** Parte da nota que se perde por semana. */
+  esquecido: 0.05,
+  /** Por titular diferente da última série oficial. */
+  porTroca: 6,
+  /** Quantos pontos de over a mais um reserva precisa render para o técnico trocar quem vinha jogando. */
+  margemParaTrocar: 2,
 } as const
 
 /** Como forma, moral e energia mudam. Frações do rendimento, nas faixas que o motor aceita. */
@@ -117,12 +125,29 @@ export const ESTADO = {
 
 export const MAESTRIA = {
   porJogo: 0.6,
+  porJogoDeTreino: 0.5,
+  /** Quanto o analista muda o que se aprende nos treinos contra outros times. */
+  analista: { minimo: 0.85, ganho: 0.3 },
+  /** Os times da IA não jogam os treinos: toda semana, os titulares ganham isto nos melhores campeões. */
+  daIA: { campeoes: 3, ganho: 0.5 },
   /** Uma semana de treino normal com foco no campeão, pela dificuldade dele. */
   porTreino: { 1: 5, 2: 4, 3: 3 },
   /** Daqui para cima, o treino rende metade. */
   dificilAcimaDe: 90,
   /** Depois de tantas semanas sem jogar nem treinar, perde um pouco por semana até o piso. */
   semUso: { semanas: 8, perda: 0.5, piso: 40 },
+} as const
+
+/** Treinos contra outros times. */
+export const TREINO = {
+  /** Os dias da semana pela quantidade de treinos, na ordem de preferência. 0 é segunda-feira. */
+  dias: { 1: [2, 1, 3], 2: [1, 3, 2] },
+  energia: 0.004,
+  /** Contra times fortes rende mais. `escala` é a diferença de over que dobraria o ganho. */
+  fator: { minimo: 0.6, maximo: 1.3, escala: 20 },
+  guardados: 6,
+  /** O técnico prefere quem não treinou com o time nestas últimas semanas. */
+  semanasSemRepetir: 2,
 } as const
 
 export const EVOLUCAO = {

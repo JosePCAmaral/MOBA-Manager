@@ -9,6 +9,7 @@ import type { Serie } from './formatos/formato'
 import { semanaAbsoluta, virarSemana } from './semana'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
+import { treinarEmEquipe } from './treinos'
 import { criarVestiario, salaDe, type Vestiario } from './vestiario'
 
 export interface Carreira {
@@ -73,7 +74,7 @@ function encerradasNoDia(c: Carreira, dia: number): EnderecoFase[] {
 }
 
 /**
- * Joga as séries dos outros times hoje e passa ao dia seguinte. Se a minha está sem resultado, só avisa.
+ * Faz o treino marcado para hoje, joga as séries dos outros times e passa ao dia seguinte. Se a minha está sem resultado, só avisa.
  * `jogar` existe para os testes trocarem o motor.
  */
 export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSerie = simularSerie): { carreira: Carreira; parada: Parada | null } {
@@ -86,6 +87,7 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const hoje = paradaDaMinha(c)
   if (hoje) return { carreira: c, parada: hoje }
 
+  c = treinarEmEquipe(c, jogar)
   const feitas: [ConfigSerie, ResumoSerie][] = []
   const temporada = jogarDia(c.mundo, c.temporada, c.dia, (config) => {
     const resumo = jogar(config)
@@ -139,6 +141,8 @@ export function virarAno(c: Carreira): Carreira {
   const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: j.idade + 1 })) }
   return {
     ...c, mundo, dia: 0, anteriores,
+    // Os dias recomeçam, e um treino antigo pareceria desta semana.
+    vestiario: { ...c.vestiario, treinos: [] },
     temporada: criarTemporada(mundo, numero, sementeDoAno(c.semente, numero), anteriores),
     historico: [...c.historico, { temporada: temporada.numero, campeoes }],
   }

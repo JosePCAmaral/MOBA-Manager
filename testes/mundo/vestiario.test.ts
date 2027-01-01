@@ -8,6 +8,7 @@ import { configDaSerie, criarTemporada, diasDoAno, jogarDia, seriesDoDia } from 
 import { criarVestiario, definirTitular, escalar, type Vestiario } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { POSICOES } from '../../src/tipos'
+import { definirTreinos } from '../../src/mundo/treinos'
 import { aplicarPasso, montarPasso } from '../../src/ui/carreira/avancarDias'
 import { criarCampeao, criarJogador } from '../fabricas'
 import { packComTorneio } from '../pack/packTeste'
@@ -74,6 +75,7 @@ describe('escalação', () => {
 
   it('a minha série começa com os titulares escolhidos e o estado de cada um, sendo eu o time a ou o b', () => {
     let c = definirTitular(nova(), 'meio', 'outro')
+    c = definirTreinos(c, { quantidade: 0, rivalId: null }) // Um treino antes da série gastaria energia.
     c = ateMinha({ ...c, vestiario: com(com(c.vestiario, 'outro', { forma: 0.02 }), 't16-topo', { energia: -0.01 }) })
     const minha = minhaSerieDeHoje(c)!.serie
     const rival = minha.a === 't16' ? minha.b : minha.a

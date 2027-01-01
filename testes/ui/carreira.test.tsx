@@ -7,6 +7,7 @@ import type { ConfigSerie } from '../../src/motor/serie'
 import * as modulo from '../../src/mundo/carreira'
 import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
 import { diasDoAno, jogarDia, seriesDoDia } from '../../src/mundo/temporada'
+import { definirTreinos } from '../../src/mundo/treinos'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco } from '../../src/save/banco'
 import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
@@ -126,7 +127,7 @@ it('dois toques em Avançar valem um', async () => {
 describe('placares dos outros jogos', () => {
   // O t8 joga no dia 5. Antes dele, só os dias 3 e 4 têm jogos, de outra liga.
   const avancar = async () => {
-    await carreiras.guardar(1, nova('tela', 't8'))
+    await carreiras.guardar(1, definirTreinos(nova('tela', 't8'), { quantidade: 0, rivalId: null }))
     ler = true
     abrirJogo()
     await abrirCarreira()
@@ -134,6 +135,19 @@ describe('placares dos outros jogos', () => {
     await esperarBotao('Continuar')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(3))
   }
+  it('o dia do treino mostra o resultado dele em uma linha própria', async () => {
+    await carreiras.guardar(1, nova('tela', 't8'))
+    ler = true
+    abrirJogo()
+    await abrirCarreira()
+    tocar('Avançar')
+    await esperarBotao('Continuar')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(2))
+    const treino = within(screen.getByRole('region', { name: 'Treino' })).getByRole('listitem')
+    expect(treino.textContent).toMatch(/T8.*(2 a 0|0 a 2).*T\d/)
+    expect(screen.queryByText('Sem jogos neste dia.')).toBeNull()
+  })
+
   const umTempo = () => act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
 
   it('cada dia com jogos fica na tela até o toque, e Continuar volta ao Início, também no último antes da minha série', async () => {

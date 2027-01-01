@@ -4,7 +4,7 @@ import { Escudo } from '../comum/Escudo'
 import { LinkTime } from '../time/LinkTime'
 
 /** Uma série em uma linha: os dois times e o placar, ou o dia dela. */
-export function LinhaDeSerie({ mundo, serie, eu, dia }: { mundo: Mundo; serie: Serie; eu: string; dia?: string }) {
+export function LinhaDeSerie({ mundo, serie, eu, dia }: { mundo: Mundo; serie: Pick<Serie, 'a' | 'b'> & { resultado?: { placar: Record<'a' | 'b', number>; vencedor: 'a' | 'b' } }; eu: string; dia?: string }) {
   const [a, b] = [serie.a, serie.b].map((id) => mundo.times.find((t) => t.id === id)!) as [Mundo['times'][number], Mundo['times'][number]]
   const { resultado: r } = serie
   return (

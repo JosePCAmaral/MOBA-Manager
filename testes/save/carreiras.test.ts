@@ -4,6 +4,7 @@ import type { Dia } from '../../src/dia/dia'
 import { CARREIRA, DIA } from '../../src/motor/constantes'
 import type { ConfigSerie } from '../../src/motor/serie'
 import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { criarVestiario } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco, type Banco } from '../../src/save/banco'
 import { MIGRACOES } from '../../src/save/formato'
@@ -247,7 +248,9 @@ describe('duas abas', () => {
       }
       return c
     }
-    const meio = ateMinha(nova())
+    const jogada = ateMinha(nova())
+    // A versão 2 não tinha vestiário: todos abrem neutros.
+    const meio = { ...jogada, vestiario: criarVestiario(jogada.mundo) }
     await carreiras.guardar(1, meio)
     await carreiras.guardarSerie(1, noMeio(meio))
     const { vestiario: _, ...resto } = meio

@@ -1,11 +1,12 @@
-import { ESTADO } from '../motor/constantes'
+import { ENTROSAMENTO, ESTADO, MAESTRIA } from '../motor/constantes'
 import { calcularOver } from '../motor/jogador'
 import { ATRIBUTOS, POSICOES, type Jogador } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
+import { somarMaestria } from './desempenho'
 import { treinarSemana } from './evolucao'
 import { diasDoAno } from './temporada'
-import { escalarNaCarreira, limitarMoral, type Vestiario } from './vestiario'
+import { escalarNaCarreira, limitarMoral, treinarEntrosamento, type EstadoJogador, type Vestiario } from './vestiario'
 
 const semanasDoAno = (c: Carreira) => diasDoAno(c.mundo) / DIAS_DA_SEMANA
 
@@ -15,11 +16,17 @@ export const semanaAbsoluta = (c: Carreira) => (c.temporada.numero - 1) * semana
 /** Fecha a semana, depois dos jogos de domingo: treino, recuperação e o humor de quem ficou no banco. */
 export function virarSemana(c: Carreira): Carreira {
   const jogadores = { ...c.vestiario.jogadores }
+  const times = { ...c.vestiario.times }
   const treinados = new Map<string, Jogador>()
   const campeoes = new Map(c.mundo.campeoes.map((x) => [x.id, x]))
   // O dia já passou: a semana que fecha é a de ontem.
   const semana = semanaAbsoluta({ ...c, dia: c.dia - 1 })
   for (const time of c.mundo.times) {
+    const meu = time.id === c.timeId
+    const { entrosamento, ultimaEscalacao } = times[time.id]!
+    const lembrado = entrosamento * (1 - ENTROSAMENTO.esquecido)
+    // Os treinos do meu time já contaram no dia deles.
+    times[time.id] = { ultimaEscalacao, entrosamento: meu ? lembrado : treinarEntrosamento(lembrado, 1) }
     const { jogadores: titulares, reservas, tecnico } = escalarNaCarreira(c, time.id)
     const elenco = [...POSICOES.map((p) => titulares[p]), ...reservas]
     const timeJogou = elenco.some((j) => jogadores[j.id]!.jogosNaSemana > 0)
@@ -31,19 +38,30 @@ export function virarSemana(c: Carreira): Carreira {
       const incomodado = timeJogou && titular !== j && semanasParado >= ESTADO.banco.semanas
         && calcularOver(titular) - calcularOver(j) <= ESTADO.banco.diferencaDeOver
       // Nos outros times, quem decide é sempre o técnico.
-      const { jogador, estado } = treinarSemana(j, time.id === c.timeId ? e : { ...e, foco: { tipo: 'tecnico' } }, {
+      const { jogador, estado } = treinarSemana(j, meu ? e : { ...e, foco: { tipo: 'tecnico' } }, {
         tecnico, timeJogou, semana, semanasDoAno: semanasDoAno(c), campeoes, semente: `${c.temporada.semente}:semana:${semana}:${j.id}`,
       })
-      treinados.set(j.id, jogador)
+      const comEquipe = meu || titular !== j ? { jogador, estado } : treinarComOutroTime(jogador, estado, semana)
+      treinados.set(j.id, comEquipe.jogador)
       jogadores[j.id] = {
-        ...estado, foco: e.foco, semanasParado, jogosNaSemana: 0,
+        ...comEquipe.estado, foco: e.foco, semanasParado, jogosNaSemana: 0,
         moral: limitarMoral(e.moral * (1 - ESTADO.moralEsquecida) - (incomodado ? ESTADO.banco.perda : 0)),
       }
     }
   }
   const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => treinados.get(j.id) ?? j) }
   const relatorio = c.mundo.jogadores.flatMap((j, i) => (j.timeId === c.timeId ? mudancas(j, mundo.jogadores[i]!) : []))
-  return { ...c, mundo, vestiario: { ...c.vestiario, jogadores, relatorio } }
+  return { ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } }
+}
+
+/** O treino em equipe dos times da IA, que não é jogado: um pouco de maestria nos melhores campeões. */
+function treinarComOutroTime(j: Jogador, e: EstadoJogador, semana: number): { jogador: Jogador; estado: EstadoJogador } {
+  const { campeoes, ganho } = MAESTRIA.daIA
+  const melhores = Object.entries(j.maestrias).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, campeoes)
+  return {
+    jogador: { ...j, maestrias: { ...j.maestrias, ...Object.fromEntries(melhores.map(([id, m]) => [id, somarMaestria(m, ganho)])) } },
+    estado: { ...e, usos: { ...e.usos, ...Object.fromEntries(melhores.map(([id]) => [id, semana])) } },
+  }
 }
 
 const mudancas = (antes: Jogador, depois: Jogador): Vestiario['relatorio'] => ATRIBUTOS

@@ -33,6 +33,7 @@ export interface EstadoTime {
   ultimaEscalacao: string[]
 }
 
+/** Um treino contra outro time. O placar e os campeões começam pelo meu. */
 export interface TreinoEquipe { dia: number; rivalId: string; placar: [number, number]; campeoes: string[] }
 
 /** Tudo o que muda de uma semana para outra. */
@@ -43,7 +44,7 @@ export interface Vestiario {
   /** Só as posições que escolhi. Nas outras, decide o técnico. */
   titulares: Partial<Record<Posicao, string>>
   planoTreinos: { quantidade: 'tecnico' | 0 | 1 | 2; rivalId: string | null }
-  /** Os últimos do meu time. */
+  /** Os últimos do meu time nesta temporada. */
   treinos: TreinoEquipe[]
   patch: { numero: number; semana: number; efeitos: Patch; proximo: { semana: number; mudancas: Patch } | null }
   /** Funções já trocadas nesta janela. */
@@ -79,17 +80,22 @@ export const limitarForma = (v: number) => entre(-ESTADO.formaMaxima, ESTADO.for
 export const limitarMoral = (v: number) => entre(-ESTADO.moralMaxima, ESTADO.moralMaxima, v)
 export const limitarEnergia = (v: number) => entre(ESTADO.energiaMinima, 0, v)
 
+export const limitarEntrosamento = (v: number) => entre(0, 100, v)
+/** A nota depois de um treino contra outro time. */
+export const treinarEntrosamento = (nota: number, fator: number) => limitarEntrosamento(nota + ENTROSAMENTO.porTreino * fator * (100 - nota))
+
 /** Nota do time -> fração do rendimento. */
 const efeitoDoEntrosamento = (nota: number) => (nota - ENTROSAMENTO.inicial) * ENTROSAMENTO.porPonto
 
 /** Quem joga, no estado de hoje. As minhas escolhas só valem para o meu time. */
 export function escalar(mundo: Mundo, v: Vestiario, timeId: string, meuTime: string): Escalacao {
-  const entrosamento = efeitoDoEntrosamento(v.times[timeId]!.entrosamento)
+  const time = v.times[timeId]!
+  const entrosamento = efeitoDoEntrosamento(time.entrosamento)
   const estados = Object.fromEntries(mundo.jogadores.filter((j) => j.timeId === timeId).map((j): [string, EstadoSemanal] => {
     const { forma, moral, energia } = v.jogadores[j.id]!
     return [j.id, { forma, moral, energia, entrosamento }]
   }))
-  return escalarTitulares(mundo, timeId, { estados, titulares: timeId === meuTime ? v.titulares : {} })
+  return escalarTitulares(mundo, timeId, { estados, anteriores: time.ultimaEscalacao, titulares: timeId === meuTime ? v.titulares : {} })
 }
 
 export const escalarNaCarreira = (c: Carreira, timeId: string) => escalar(c.mundo, c.vestiario, timeId, c.timeId)
