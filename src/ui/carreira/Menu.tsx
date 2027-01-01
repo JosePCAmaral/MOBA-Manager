@@ -4,6 +4,7 @@ import { BotaoSom } from '../som/ComSom'
 
 const ABAS = {
   'Início': <path d="M3 11.500 12 4l9 7.500V20h-6v-5H9v5H3Z" fill="currentColor" />,
+  Time: <path d="M8 11a3.500 3.500 0 1 1 .1 0ZM17 11a3 3 0 1 1 .1 0ZM1.500 20q0-7 6.500-7t6.500 7ZM16 20q0-4-2-6 1.500-1 3-1 5.500 0 5.500 7Z" fill="currentColor" />,
   Mundo: <><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" strokeWidth="2.200" /><path d="M3.500 12h17M12 3.500q-7.500 8.500 0 17 7.500-8.500 0-17" fill="none" stroke="currentColor" strokeWidth="2" /></>,
 } satisfies Record<string, ReactNode>
 export type AbaDaCarreira = keyof typeof ABAS

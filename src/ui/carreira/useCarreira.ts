@@ -117,6 +117,12 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
       mudar({ avancando: { ...avancando, lendo: false, parando: true } })
       avancador.parar()
     },
+    /** Uma escolha do jogador sobre o time. Com a minha série em andamento, só vale o que não muda quem joga nem a staff. */
+    mudarTime(f: (c: Carreira) => Carreira, mexeNaSerie: boolean) {
+      if (atual.current.avancando || (mexeNaSerie && atual.current.serie)) return
+      mudar({ carreira: f(atual.current.carreira) })
+      void gravarCarreira()
+    },
     lerNovidades: () => mudar({ novidades: [] }),
 
     comecarSerie(modos: ModosDaSerie) {

@@ -13,6 +13,7 @@ import { gravarPreferencias, lerPreferencias } from '../preparo/preferencias'
 import { Serie } from '../Serie'
 import { FichaTime } from '../time/FichaTime'
 import { ContextoTime } from '../time/LinkTime'
+import { TelaTime } from '../time/Time'
 import { AntesDaPartida } from './AntesDaPartida'
 import { Avancando } from './Avancando'
 import './carreira.css'
@@ -53,6 +54,7 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
         : x.avancando ? <Avancando carreira={c} avancando={x.avancando} pular={x.pularPlacares} parar={x.parar} />
         : hoje ? <AntesDaPartida carreira={c} hoje={hoje} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} comecar={comecar} voltar={() => setPreparando(false)} />
         : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} />
+        : aba === 'Time' ? <TelaTime carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
         : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} />}
       {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}

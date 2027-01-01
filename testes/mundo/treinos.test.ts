@@ -6,7 +6,7 @@ import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrar
 import { aplicarSerie, overDaEscalacao } from '../../src/mundo/desempenho'
 import { simularSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, seriesDoDia } from '../../src/mundo/temporada'
-import { adversariosPossiveis, agendaDeTreinos, campDe, definirTreinos, treinarEmEquipe } from '../../src/mundo/treinos'
+import { adversariosPossiveis, agendaDeTreinos, campDe, definirTreinos, previsaoDeEnergia, rivaisDaSemana, treinarEmEquipe } from '../../src/mundo/treinos'
 import { escalarNaCarreira, salaDe, type EstadoJogador } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { montarPasso, temPlacares } from '../../src/ui/carreira/avancarDias'
@@ -96,6 +96,27 @@ describe('com quem dá para treinar', () => {
   it('depois do torneio, ninguém continua nele', () => {
     const c = ateDia(nova(), 85)
     expect(c.mundo.times.filter((t) => campDe(c, t.id))).toEqual([])
+  })
+})
+
+describe('o que a tela de treino mostra', () => {
+  it('os rivais da semana podem treinar em algum dia dela; depois do último dia de treino, os da próxima', () => {
+    const c = nova()
+    const em = (dias: number[], x = c) => new Set(dias.flatMap((d) => adversariosPossiveis(x, d)))
+    expect(rivaisDaSemana(c).length).toBeGreaterThan(0)
+    expect(new Set(rivaisDaSemana(c))).toEqual(em([1, 2, 3]))
+    const sexta = { ...c, dia: 4 }
+    expect(new Set(rivaisDaSemana(sexta))).toEqual(em([8, 9, 10], sexta))
+  })
+
+  it('a previsão de energia nunca melhora ao aumentar a intensidade', () => {
+    const id = 't1-topo'
+    const cansado = com(nova(), { energia: -0.04 })
+    const ordem = ['cai', 'igual', 'sobe', 'cheia']
+    const notas = (['forte', 'normal', 'leve', 'descanso'] as const).map((i) => ordem.indexOf(previsaoDeEnergia(cansado, id, i)))
+    expect(notas).toEqual([...notas].sort((a, b) => a - b))
+    expect(previsaoDeEnergia(cansado, id, 'descanso')).toBe('sobe')
+    expect(previsaoDeEnergia(nova(), id, 'descanso')).toBe('cheia')
   })
 })
 

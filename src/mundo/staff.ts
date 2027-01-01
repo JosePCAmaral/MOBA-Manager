@@ -50,6 +50,23 @@ export function podeContratar(c: Carreira, funcao: FuncaoStaff): 'sim' | 'foraDa
   return c.vestiario.trocasStaff.includes(funcao) ? 'jaTrocou' : 'sim'
 }
 
+/** Aberta: a última semana dela. Fechada: a semana em que a próxima abre. Nula se o calendário não tem nenhuma. */
+export function proximaJanela(c: Carreira): { aberta: boolean; semana: number; anoQueVem: boolean } | null {
+  const ano = semanasDoAno(c.mundo)
+  const hoje = semanaNoAno(c)
+  const aberta = janelaNaSemana(c.mundo, hoje)
+  if (aberta) {
+    let semana = hoje
+    while (semana < ano && janelaNaSemana(c.mundo, semana + 1)) semana++
+    return { aberta, semana, anoQueVem: false }
+  }
+  for (let n = 1; n < ano; n++) {
+    const semana = ((hoje + n - 1) % ano) + 1
+    if (janelaNaSemana(c.mundo, semana)) return { aberta, semana, anoQueVem: semana < hoje }
+  }
+  return null
+}
+
 /** O novo entra no time, e quem estava na função fica livre. */
 const trocar = (staff: MembroStaff[], timeId: string, novo: MembroStaff) => staff.map((s) =>
   s.id === novo.id ? { ...s, timeId } : s.timeId === timeId && s.funcao === novo.funcao ? { ...s, timeId: '' } : s)

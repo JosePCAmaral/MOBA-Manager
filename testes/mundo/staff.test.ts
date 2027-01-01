@@ -3,7 +3,7 @@ import { carregarPack } from '../../scripts/carregarPack'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
 import { virarSemana } from '../../src/mundo/semana'
-import { candidatos, contratar, faixaPotencial, podeContratar, seguirJanela } from '../../src/mundo/staff'
+import { candidatos, contratar, faixaPotencial, podeContratar, proximaJanela, seguirJanela } from '../../src/mundo/staff'
 import { lerPack } from '../../src/pack/lerPack'
 import { FUNCOES_STAFF, type Jogador, type MembroStaff, type Mundo } from '../../src/tipos'
 import { comLigaSemJogos, packComTorneio } from '../pack/packTeste'
@@ -155,5 +155,16 @@ describe('a janela', () => {
     expect(new Set(lugares).size).toBe(lugares.length)
     for (const f of FUNCOES_STAFF) expect(lugares.filter((x) => x.endsWith(f))).toHaveLength(base.staff.filter((s) => s.timeId && s.funcao === f).length)
     expect(JSON.parse(JSON.stringify(c.mundo.staff))).toEqual(c.mundo.staff)
+  })
+})
+
+describe('proximaJanela', () => {
+  const em = (semana: number, mundo = teste) => proximaJanela(noDia(semana, [], 't1', mundo))
+  it('aberta, diz até quando; fechada, diz quando abre, também no ano seguinte', () => {
+    expect(em(1)).toEqual({ aberta: false, semana: 13, anoQueVem: false })
+    expect(em(13)).toEqual({ aberta: true, semana: 14, anoQueVem: false })
+    const cedo = { ...teste, calendario: [{ inicio: 1, fim: 2, nome: 'Janela', janela: true }, { inicio: 3, fim: 14, nome: 'Jogos', janela: false }] }
+    expect(em(5, cedo)).toEqual({ aberta: false, semana: 1, anoQueVem: true })
+    expect(em(5, { ...teste, calendario: [{ inicio: 1, fim: 14, nome: 'Jogos', janela: false }] })).toBeNull()
   })
 })

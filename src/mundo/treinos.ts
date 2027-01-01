@@ -1,4 +1,4 @@
-import { EVOLUCAO, MAESTRIA, TREINO } from '../motor/constantes'
+import { ESTADO, EVOLUCAO, MAESTRIA, TREINO } from '../motor/constantes'
 import { regrasDaLiga } from '../motor/regras'
 import type { ConfigSerie } from '../motor/serie'
 import { POSICOES } from '../tipos'
@@ -6,8 +6,8 @@ import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
 import { overDaEscalacao, somarMaestria } from './desempenho'
 import { simularSerie, type ResumoSerie } from './simularSerie'
-import { semanaAbsoluta, seriesDoDia } from './temporada'
-import { escalarNaCarreira, limitarEnergia, treinarEntrosamento, type TreinoEquipe, type Vestiario } from './vestiario'
+import { configDaSerie, semanaAbsoluta, seriesDoDia } from './temporada'
+import { escalarNaCarreira, limitarEnergia, treinarEntrosamento, type Intensidade, type TreinoEquipe, type Vestiario } from './vestiario'
 
 export interface AgendaDeTreinos {
   treinos: Pick<TreinoEquipe, 'dia' | 'rivalId'>[]
@@ -52,6 +52,36 @@ export function adversariosPossiveis(c: Carreira, dia: number): string[] {
     const camp = campDe(c, t.id)
     return camp ? camp.competicaoId === meuCamp?.competicaoId : regiaoDe(c, t.id) === regiao
   }).map(({ id }) => ({ id, over: over(c, id) })).sort((x, y) => y.over - x.over || (x.id < y.id ? -1 : 1)).map((x) => x.id)
+}
+
+/** Com quem dá para treinar nos dias de treino que restam nesta semana ou, sem nenhum, nos da próxima. Do mais forte ao mais fraco. */
+export function rivaisDaSemana(c: Carreira): string[] {
+  const dias = TREINO.dias[2].map((d) => segundaDe(c.dia) + d)
+  const restam = dias.filter((d) => d >= c.dia)
+  const rivais = new Set((restam.length > 0 ? restam : dias.map((d) => d + DIAS_DA_SEMANA)).flatMap((d) => adversariosPossiveis(c, d)))
+  return [...rivais].map((id) => ({ id, over: over(c, id) })).sort((x, y) => y.over - x.over || (x.id < y.id ? -1 : 1)).map((x) => x.id)
+}
+
+/** Como o jogador deve começar a próxima semana com este treino. Conta os jogos e os treinos em equipe que faltam, com séries de tamanho médio. */
+export function previsaoDeEnergia(c: Carreira, jogadorId: string, treino: Intensidade | 'descanso'): 'cheia' | 'sobe' | 'igual' | 'cai' {
+  const titular = Object.values(escalarNaCarreira(c, c.timeId).jogadores).some((j) => j.id === jogadorId)
+  const agora = c.vestiario.jogadores[jogadorId]!.energia
+  let gasto = treino === 'descanso' ? 0 : ESTADO.energiaDoTreino[treino]
+  if (titular) {
+    gasto += agendaDeTreinos(c).treinos.length * TREINO.energia
+    for (let d = c.dia; d < segundaDe(c.dia) + DIAS_DA_SEMANA; d++) {
+      for (const s of seriesDoDia(c.temporada, d)) {
+        if (s.serie.resultado || (s.serie.a !== c.timeId && s.serie.b !== c.timeId)) continue
+        const { melhorDe } = configDaSerie(c.mundo, c.temporada, s)
+        gasto += ((melhorDe + (melhorDe + 1) / 2) / 2) * ESTADO.energiaPorJogo
+      }
+    }
+  }
+  const depois = agora - gasto + ESTADO.energiaDoDomingo
+  if (depois >= 0) return 'cheia'
+  // Meio ponto de energia não se vê na tela.
+  const margem = -ESTADO.energiaMinima / 200
+  return depois > agora + margem ? 'sobe' : depois < agora - margem ? 'cai' : 'igual'
 }
 
 /** O que está marcado de hoje até domingo. A tela e o jogo usam a mesma conta. */

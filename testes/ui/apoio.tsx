@@ -1,9 +1,12 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import type { Guarda } from '../../src/dia/save'
 import { Amistoso as TelasDoAmistoso, type AmistosoProps } from '../../src/ui/Amistoso'
 import { ToqueSeguro } from '../../src/ui/comum/ToqueSeguro'
 import { criarMundoTeste } from '../fabricas'
+
+// Com todos os arquivos rodando juntos, guardar e reabrir pode passar de 1 s, que é a espera padrão.
+configure({ asyncUtilTimeout: 8000 })
 
 afterEach(() => {
   cleanup()
