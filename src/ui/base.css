@@ -81,7 +81,7 @@ button:active:not(:disabled, [aria-disabled='true']) { transform: scale(.96); }
 /* Times */
 .folha > div > .grupo { flex: none; }
 .folha > div > .grupo legend { display: none; }
-.folha > div > .grupo div { flex-wrap: nowrap; justify-content: space-between; overflow-x: auto; scrollbar-width: none; }
+.folha > div > .grupo div { flex-wrap: nowrap; justify-content: space-between; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3f7694 transparent; }
 .folha > div > .grupo span { padding: 0 8px; white-space: nowrap; font: 700 16px var(--titulo); }
 .times { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; padding: 10px 3px 3px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3f7694 transparent; }
 .times button { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; height: 100%; padding: 8px 4px; border-radius: 18px; background: none; }

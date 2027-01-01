@@ -65,6 +65,7 @@ export type FuncaoStaff = (typeof FUNCOES_STAFF)[number]
 export interface MembroStaff {
   id: string
   nome: string
+  /** Vazio: livre para contratar. */
   timeId: string
   funcao: FuncaoStaff
   /** 1 a 99 */
@@ -178,6 +179,8 @@ export interface Competicao {
   etapa?: number
   /** Pontos no ano por colocação. */
   pontos: number[]
+  /** As regiões que recebem o torneio, uma por ano, em rodízio. */
+  sedes?: string[]
   fases: FaseCompeticao[]
 }
 
@@ -195,7 +198,7 @@ export interface Mundo {
   ligas: Liga[]
   times: Time[]
   jogadores: Jogador[]
-  /** Até um por função em cada time. Vazia em packs sem staff.csv. */
+  /** Até um por função em cada time, e os livres. Vazia em packs sem staff.csv. */
   staff: MembroStaff[]
   campeoes: Campeao[]
   sinergias: Sinergia[]
@@ -203,6 +206,8 @@ export interface Mundo {
   regras: Regras
   /** ligaId -> só as regras que essa liga muda */
   regrasDasLigas: Record<string, Partial<Regras>>
+  /** De quantas em quantas semanas sai um patch. 0 desliga. */
+  patchSemanas: number
   /** Na ordem da planilha. */
   competicoes: Competicao[]
   /** Os períodos do ano, em ordem. O último termina o ano. */

@@ -25,7 +25,7 @@ npm run dev
 
 - **Três vagas.** Cada carreira tem um manager e um time de qualquer liga.
 - **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Os placares de cada dia ficam na tela, com a sua liga em destaque e as outras separadas. **Continuar** volta ao Início, e **Pular placares** vai direto à próxima parada.
-- **Sua série.** O draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
+- **Sua série.** **Jogar** abre os dois times e, ali, você decide como vai ser: o draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
 - **Times.** Toque em um time para ver over, jogadores, staff e títulos.
 - **Som.** Música e sons dos botões se ajustam em **Som**, no menu e na entrada.
 - **Mundo.** Campeões ano a ano, tabelas, chaves, jogos e estatísticas de todas as ligas e torneios. As estatísticas zeram na virada do ano.
@@ -55,9 +55,14 @@ Nada é publicado sozinho. Para enviar uma versão nova, repita o passo 2. Quem 
 
 As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/imagens/LEIA-ME.md`.
 
+### Times e reservas
+
+- **Reservas:** `jogadores.csv` aceita quantos jogadores por posição você quiser. Joga o de maior over.
+- **Times de acesso:** liga com `tier` 2 ou mais em `ligas.csv` pode ficar sem competição. Os times dela aparecem no amistoso, mas não em Nova carreira nem nos rankings. Eles vão servir para os treinos.
+
 ### Staff
 
-`staff.csv` tem o técnico, o analista e o olheiro de cada time, com `qualidade` de 1 a 99. A qualidade do técnico e do analista influencia o draft. A do olheiro ainda não tem efeito. A planilha é opcional: função sem ninguém vale 50.
+`staff.csv` tem o técnico, o analista e o olheiro de cada time, com `qualidade` de 1 a 99. A qualidade do técnico e do analista influencia o draft. A do olheiro ainda não tem efeito. A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profissional está livre para contratação, que ainda não existe no jogo.
 
 ### Ligas, torneios e calendário
 
@@ -70,6 +75,8 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 
 - **Formatos (`tipo`):** `todos_contra_todos`, `suico`, `eliminacao` e `eliminacao_dupla`.
 - **`melhor_de` vazio:** vale o da liga em `regras.csv`.
+- **`sede` em `competicoes.csv`:** as regiões que recebem o torneio, separadas por espaço, uma por ano, em rodízio. Opcional e ainda sem efeito.
+- **`patch_semanas` em `regras.csv`:** de quantas em quantas semanas sairá um patch; `0` desliga. Opcional e ainda sem efeito.
 - **`avancam`:** quantos times passam, somando os grupos. A fase seguinte os recebe com `recebe`.
 - **`origem` em `vagas.csv`:** `liga` (todos os times), `classificacao` (uma posição em uma etapa), `pontos` (o próximo em pontos no ano) ou `torneio` (o próprio time que ficou naquela posição de um torneio).
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Guarda } from '../../dia/save'
+import { minhaSerieDeHoje } from '../../mundo/carreira'
 import { diasDoAno } from '../../mundo/temporada'
 import { empacotar, type Abertura, type Carreiras } from '../../save/carreiras'
 import { entregar } from '../baixar'
@@ -12,6 +13,7 @@ import { gravarPreferencias, lerPreferencias } from '../preparo/preferencias'
 import { Serie } from '../Serie'
 import { FichaTime } from '../time/FichaTime'
 import { ContextoTime } from '../time/LinkTime'
+import { AntesDaPartida } from './AntesDaPartida'
 import { Avancando } from './Avancando'
 import './carreira.css'
 import { FimDoAno } from './FimDoAno'
@@ -33,11 +35,14 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
     return { modoDraft, modoPartida, estilo, relogio }
   })
   const [ficha, setFicha] = useState<string | null>(null)
-  const jogar = () => {
+  const [preparando, setPreparando] = useState(false)
+  const comecar = () => {
+    setPreparando(false)
     gravarPreferencias(preferencias, { ...lerPreferencias(preferencias, c.mundo), ...modos })
     x.comecarSerie(modos)
   }
 
+  const hoje = preparando && !serie ? minhaSerieDeHoje(c) : null
   const naSerie = serie && x.jogando
   const menu = <Menu aba={aba} mudar={setAba} sair={sair} />
   const acabou = c.dia >= diasDoAno(c.mundo)
@@ -46,9 +51,10 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
       {aberta.aviso && <p className="aviso" role="status">{aberta.aviso}</p>}
       {naSerie ? <Serie dia={serie} enviar={x.enviar} concluir={x.concluirSerie} pausar={x.pausarSerie} sair={x.sairDaSerie} textoSair="Voltar à carreira" />
         : x.avancando ? <Avancando carreira={c} avancando={x.avancando} pular={x.pularPlacares} parar={x.parar} />
+        : hoje ? <AntesDaPartida carreira={c} hoje={hoje} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} comecar={comecar} voltar={() => setPreparando(false)} />
         : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
-        : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} avancar={() => void x.avancar()} jogar={jogar} continuar={x.continuarSerie} />}
+        : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} />}
       {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}
       {!naSerie && (x.gravacao === 'cheio' || x.gravacao === 'falha') && (
         <div className="atualizacao sem-espaco" role="alert">

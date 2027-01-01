@@ -110,6 +110,7 @@ export function criarMundoTeste(): Mundo {
       })),
     },
     regrasDasLigas: {},
+    patchSemanas: 4,
     competicoes: [{
       id: 'l1-1', nome: 'Liga', ligaId: 'l1', etapa: 1, pontos: [3, 1],
       fases: [{

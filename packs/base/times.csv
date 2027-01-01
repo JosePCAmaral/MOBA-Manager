@@ -57,3 +57,27 @@ mar,Marines do Vietnã,MAR,pacifico,#f5c518,#0f0f0f,4700000
 fal,Falcões de Fukuoka,FAL,pacifico,#fcc800,#000000,4900000
 mze,Marco Zero,MZE,pacifico,#7a7a7a,#ff5e00,3500000
 foc,Foco Explosivo,FOC,pacifico,#0095d9,#ffffff,2900000
+kim,Kimchi Clube,KIM,coreia_acesso,#d7263d,#f4f1de,5900000
+coe,Coelhos da Lua,COE,coreia_acesso,#c9d6ff,#2b2d5b,4900000
+neo,Neon de Incheon,NEO,coreia_acesso,#ff2bd6,#12002b,3900000
+mad,Clube da Madrugada,MAD,coreia_acesso,#3d348b,#f7b801,3100000
+pnd,Pandas de Chengdu,PND,china_acesso,#f2f2f2,#1b1b1b,5800000
+por,Porcelana Fina,POR,china_acesso,#1f4e9e,#ffffff,4900000
+pip,Pipa Dourada,PIP,china_acesso,#f2a900,#b3001b,3900000
+dum,Dumpling Expresso,DUM,china_acesso,#c98b4a,#3b1f0e,3100000
+cro,Croissant Voador,CRO,europa_acesso,#e0a458,#3a2618,2900000
+vik,Vikings de Domingo,VIK,europa_acesso,#6b8ba4,#d9a441,2400000
+moi,Moinho de Vento,MOI,europa_acesso,#ff7f11,#123c69,1900000
+pub,Pub do Dragão,PUB,europa_acesso,#14532d,#f5d06f,1600000
+gua,Guaxinins Noturnos,GUA,america_norte_acesso,#6c757d,#111111,2000000
+pqc,Panqueca Real,PQC,america_norte_acesso,#d68c45,#5c2a00,1600000
+alc,Alces de Quebec,ALC,america_norte_acesso,#264653,#e9c46a,1300000
+rod,Rodeio Digital,ROD,america_norte_acesso,#a4161a,#f5e6ca,1000000
+cap,Capivaras,CAP,brasil_acesso,#7f5539,#a7c957,1000000
+pdq,Pão de Queijo,PDQ,brasil_acesso,#f6c453,#6f4518,800000
+cur,Curupiras,CUR,brasil_acesso,#2d6a4f,#ff5400,700000
+fei,Feijoada Completa,FEI,brasil_acesso,#1d1a16,#f08c00,500000
+coa,Coalas de Sydney,COA,pacifico_acesso,#8d99ae,#2b2d42,900000
+bon,Bonsai de Osaka,BON,pacifico_acesso,#386641,#f2e8cf,700000
+tuk,Tuk-Tuk Turbo,TUK,pacifico_acesso,#ffb703,#023047,600000
+vul,Vulcão de Manila,VUL,pacifico_acesso,#d00000,#2b0000,500000

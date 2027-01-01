@@ -1,5 +1,6 @@
 import { calcularOver } from '../motor/jogador'
-import type { Competicao, Mundo } from '../tipos'
+import type { Competicao, Mundo, Posicao } from '../tipos'
+import { ligaTemJogos } from './consultas'
 import type { Temporada } from './temporada'
 
 export interface PontosRanking {
@@ -36,21 +37,27 @@ export function pontosAnteriores(mundo: Mundo, anteriores: Temporada[]): PontosR
   return total
 }
 
-/** Do melhor ao pior, com os torneios já encerrados do ano. Empate segue o over médio. */
+/** Do melhor ao pior, com os torneios já encerrados do ano. Empate segue o over médio dos melhores de cada posição. Só ligas com jogos. */
 export function calcularRanking(mundo: Mundo, t: Temporada): { ligas: Posto[]; times: Posto[] } {
   const total: PontosRanking = { ligas: { ...t.pontosAnteriores.ligas }, times: { ...t.pontosAnteriores.times } }
   somar(mundo, t, PESOS[0], total)
-  const overs = new Map<string, number[]>()
-  for (const j of mundo.jogadores) overs.set(j.timeId, [...(overs.get(j.timeId) ?? []), calcularOver(j)])
+  const comJogos = new Set(mundo.ligas.filter((l) => ligaTemJogos(mundo, l.id)).map((l) => l.id))
+  const melhores = new Map<string, Partial<Record<Posicao, number>>>()
+  for (const j of mundo.jogadores) {
+    const doTime = melhores.get(j.timeId) ?? {}
+    doTime[j.posicao] = Math.max(doTime[j.posicao] ?? 0, calcularOver(j))
+    melhores.set(j.timeId, doTime)
+  }
+  const overs = (timeId: string) => Object.values(melhores.get(timeId) ?? {})
   const media = (v: number[]) => (v.length > 0 ? v.reduce((s, x) => s + x, 0) / v.length : 0)
-  const overDaLiga = (id: string) => media(mundo.times.filter((x) => x.ligaId === id).flatMap((x) => overs.get(x.id) ?? []))
+  const overDaLiga = (id: string) => media(mundo.times.filter((x) => x.ligaId === id).flatMap((x) => overs(x.id)))
   const ordenar = (ids: string[], pontos: Record<string, number>, over: (id: string) => number) =>
     ids.map((id) => ({ id, pontos: pontos[id] ?? 0, over: over(id) }))
       .sort((x, y) => y.pontos - x.pontos || y.over - x.over || (x.id < y.id ? -1 : 1))
       .map(({ id, pontos }): Posto => ({ id, pontos }))
   return {
-    ligas: ordenar(mundo.ligas.map((l) => l.id), total.ligas, overDaLiga),
-    times: ordenar(mundo.times.map((x) => x.id), total.times, (id) => media(overs.get(id) ?? [])),
+    ligas: ordenar([...comJogos], total.ligas, overDaLiga),
+    times: ordenar(mundo.times.filter((x) => comJogos.has(x.ligaId)).map((x) => x.id), total.times, (id) => media(overs(id))),
   }
 }
 

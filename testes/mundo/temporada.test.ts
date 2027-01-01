@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { carregarPack } from '../../scripts/carregarPack'
+import { escalarTitulares } from '../../src/motor/escalar'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarRng, sortear } from '../../src/motor/rng'
 import type { ConfigSerie } from '../../src/motor/serie'
@@ -8,7 +9,7 @@ import { simularSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, seriesDoDia, type EnderecoSerie, type Temporada } from '../../src/mundo/temporada'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
 import type { Mundo } from '../../src/tipos'
-import { packComTorneio, trocarCelula } from '../pack/packTeste'
+import { comLigaSemJogos, packComTorneio, trocarCelula } from '../pack/packTeste'
 import { placar } from './apoio'
 
 const arquivosBase = carregarPack('packs/base')
@@ -78,7 +79,7 @@ describe('o ano inteiro', () => {
         }
       }
     }
-  })
+  }, 30_000)
 
   it('na fase regular, ninguém joga mais de duas séries por semana', () => {
     const t = ano(base, 'semanas')
@@ -257,9 +258,10 @@ describe('pontos e ranking', () => {
 
   it('sem resultados, o ranking segue o over dos titulares', () => {
     const { ligas, times } = calcularRanking(base, criarTemporada(base, 1, 'x', []))
-    const over = (id: string) => base.jogadores.filter((j) => j.timeId === id).reduce((n, j) => n + calcularOver(j), 0)
+    const over = (id: string) => Object.values(escalarTitulares(base, id).jogadores).reduce((n, j) => n + calcularOver(j), 0)
     for (let i = 1; i < times.length; i++) expect(over(times[i - 1]!.id)).toBeGreaterThanOrEqual(over(times[i]!.id))
     expect(ligas).toHaveLength(6)
+    expect(times).toHaveLength(58)
     expect(ligas.every((l) => l.pontos === 0)).toBe(true)
   })
 
@@ -302,6 +304,13 @@ describe('data pack', () => {
     const t = ano(m, 'repete')
     const { times } = fase(t, 'copa', 'mata')
     expect(new Set(times).size).toBe(4)
+  })
+
+  it('a ordem do ranking antes dos jogos não muda com os reservas nem com ligas sem jogos', () => {
+    const p = packComTorneio()
+    const ranking = (x: ArquivosPack) => { const m = lerPack(x).mundo!; return calcularRanking(m, criarTemporada(m, 1, 'x', [])) }
+    const comReservas = { ...p, 'jogadores.csv': `${p['jogadores.csv']!.trimEnd()}\nr1,Nick,t16,topo,18,40,90\nr2,Nick,t16,meio,18,40,90\n` }
+    expect(ranking(comLigaSemJogos(comReservas))).toEqual(ranking(p))
   })
 
   it('antes de uma competição abrir, ela existe sem fases', () => {

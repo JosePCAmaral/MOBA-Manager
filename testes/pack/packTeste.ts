@@ -95,6 +95,17 @@ export function packComTorneio(): ArquivosPack {
   }
 }
 
+/** Acrescenta ao pack uma liga sem competições, com 2 times completos: t91 e t92. */
+export function comLigaSemJogos(p: ArquivosPack, tier = 2): ArquivosPack {
+  const mais = (arquivo: string, linhas: string[]) => ({ [arquivo]: `${p[arquivo]!.trimEnd()}\n${linhas.join('\n')}\n` })
+  return {
+    ...p,
+    ...mais('ligas.csv', [`acesso,Acesso,r1,${tier}`]),
+    ...mais('times.csv', ['t91', 't92'].map((t) => `${t},Time ${t},${t.toUpperCase()},acesso,#1f7ae0,#ffffff,100000`)),
+    ...mais('jogadores.csv', ['t91', 't92'].flatMap((t) => POSICOES.map((x) => `${t}-${x},Nick ${t} ${x},${t},${x},19,99,99`))),
+  }
+}
+
 /** Troca o valor de uma célula. A linha segue a numeração da planilha (cabeçalho = 1). */
 export function trocarCelula(p: ArquivosPack, arquivo: string, linha: number, coluna: string, valor: string): ArquivosPack {
   const linhas = p[arquivo]!.split('\n')

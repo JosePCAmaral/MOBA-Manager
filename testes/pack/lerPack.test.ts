@@ -155,6 +155,21 @@ describe('lerPack', () => {
     esperaErro(comLigas(linhas), { arquivo: 'regras.csv', coluna })
   })
 
+  it('patch_semanas é opcional, vale 4 sem ela, e 0 desliga', () => {
+    const semanas = (linha: string) => lerPack(comLigas(linha)).mundo!.patchSemanas
+    expect(lerPack(packValido()).mundo!.patchSemanas).toBe(4)
+    expect(semanas(',patch_semanas,6')).toBe(6)
+    expect(semanas(',patch_semanas,0')).toBe(0)
+  })
+
+  it.each([
+    ['uma só liga', 'l1,patch_semanas,3', 'liga'],
+    ['quebrado', ',patch_semanas,1.5', 'valor'],
+    ['negativo', ',patch_semanas,-1', 'valor'],
+  ])('erro em patch_semanas: %s', (_, linha, coluna) => {
+    esperaErro(comLigas(linha), { arquivo: 'regras.csv', coluna })
+  })
+
   it('a regra geral precisa estar completa mesmo que uma liga tenha a sua', () => {
     const p = comLigas('l1,melhor_de,5')
     esperaErro({ ...p, 'regras.csv': p['regras.csv'].replace(',melhor_de,3\n', '') }, { arquivo: 'regras.csv', mensagem: expect.stringContaining('melhor_de') })

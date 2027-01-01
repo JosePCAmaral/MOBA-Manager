@@ -89,7 +89,6 @@ abbr { text-decoration: none; }
 
 .inicio > footer { grid-area: rodape; display: flex; align-items: center; justify-content: flex-end; gap: calc(9 * var(--u)); }
 .inicio > footer .principal { flex: none; min-height: max(48px, calc(56 * var(--u))); padding-inline: calc(34 * var(--u)); }
-.inicio > footer .resumo { flex: none; }
 .semana { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; height: calc(62 * var(--u)); min-height: 54px; padding: 0; list-style: none; }
 .semana li { display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: center; padding: 3px 1px 4px; border-radius: 12px; background: #0c2230d9; }
 .semana small { grid-column: 1 / -1; font-size: 13px; line-height: 1.15; color: var(--suave); }

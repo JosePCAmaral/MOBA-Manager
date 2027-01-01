@@ -12,6 +12,7 @@ const SERIES_POR_SEMANA = 2
 
 interface Contexto {
   planilha: (arquivo: string, obrigatorias: string[], opcionais?: string[]) => Leitor[]
+  idsRegioes: Set<string>
   ligas: Liga[]
   leitoresLigas: Leitor[]
   times: Time[]
@@ -33,10 +34,10 @@ const melhorDe = (l: Leitor, coluna: string) => {
 
 /** Lê as quatro planilhas do ano e confere se o calendário pode ser jogado. */
 export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; calendario: Periodo[] } {
-  const { planilha, ligas, leitoresLigas, times, problemas } = ctx
+  const { planilha, idsRegioes, ligas, leitoresLigas, times, problemas } = ctx
   const erros = () => problemas.filter((p) => p.nivel === 'erro').length
   const antes = erros()
-  const linhasCompeticoes = planilha('competicoes.csv', ['id', 'nome', 'pontos'], ['liga', 'etapa'])
+  const linhasCompeticoes = planilha('competicoes.csv', ['id', 'nome', 'pontos'], ['liga', 'etapa', 'sede'])
   const linhasFases = planilha(
     'fases.csv', ['competicao', 'id', 'nome', 'tipo', 'semana', 'semanas', 'dias'],
     ['grupos', 'times', 'recebe', 'piores_ligas', 'avancam', 'melhor_de', 'melhor_de_decisivo', 'fearless'],
@@ -53,6 +54,7 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; cale
     id: l.texto('id'), nome: l.texto('nome'), pontos: lerPontos(l), fases: [],
     ...(l.opcional('liga') !== '' && { ligaId: l.referencia('liga', 'A liga', idsLigas, 'ligas.csv') }),
     ...((l.opcional('liga') !== '' || l.opcional('etapa') !== '') && { etapa: l.inteiro('etapa', 1, 20) }),
+    ...(l.opcional('sede') !== '' && { sedes: lerSedes(l, idsRegioes) }),
   }))
   const porId = new Map<string, Competicao>()
   const etapas = new Map<string, Competicao>()
@@ -79,7 +81,8 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; cale
     if (competicoes[i]!.fases.length === 0) l.problema('id', `A competição "${competicoes[i]!.id}" não tem fases.`)
   })
   leitoresLigas.forEach((l, i) => {
-    if (!competicoes.some((c) => c.ligaId === ligas[i]!.id)) l.problema('id', `A liga "${ligas[i]!.nome}" não tem nenhuma competição.`)
+    // As divisões de baixo podem existir só para os treinos.
+    if (ligas[i]!.tier === 1 && !competicoes.some((c) => c.ligaId === ligas[i]!.id)) l.problema('id', `A liga "${ligas[i]!.nome}" não tem nenhuma competição.`)
   })
 
   const vagas = linhasVagas.flatMap((l): VagaLida[] => {
@@ -137,6 +140,13 @@ function lerPontos(l: Leitor): number[] {
   if (numeros.every((n) => Number.isFinite(n) && n >= 0)) return numeros
   l.problema('pontos', 'Escreva os pontos de cada colocação separados por espaço, como 10 8 6 5.')
   return []
+}
+
+function lerSedes(l: Leitor, idsRegioes: Set<string>): string[] {
+  const sedes = l.opcional('sede').split(/\s+/)
+  if (l.opcional('liga') !== '') l.problema('sede', 'Só torneios têm sede. Deixe vazia nas etapas de liga.')
+  for (const s of sedes) if (!idsRegioes.has(s)) l.problema('sede', `A região "${s}" não está em regioes.csv.`)
+  return sedes
 }
 
 function lerFase(l: Leitor): FaseCompeticao {

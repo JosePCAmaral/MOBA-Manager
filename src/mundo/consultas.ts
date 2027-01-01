@@ -24,6 +24,10 @@ export function tabelaDaFase(mundo: Mundo, t: Temporada, e: EnderecoFase): Linha
   return dividirEmGrupos(estado.times, fase.grupos).map((times, i) => montarTabela(times, estado.series.filter((s) => s.grupo === i), semente))
 }
 
+/** Se os times da liga disputam alguma coisa. Ligas sem jogos existem só para treinos e amistosos. */
+export const ligaTemJogos = (mundo: Mundo, ligaId: string) =>
+  mundo.competicoes.some((c) => c.ligaId === ligaId || c.fases.some((f) => f.vagas.some((v) => v.ligaId === ligaId)))
+
 export const temTabela = (f: FaseCompeticao) => f.tipo === 'todosContraTodos' || f.tipo === 'suico'
 
 export const estadoDaFase = (t: Temporada, e: EnderecoFase): EstadoFase | undefined =>

@@ -17,7 +17,7 @@ import type { Avancador } from '../../src/ui/carreiraWorker'
 import { nomeDoDia } from '../../src/ui/nomes'
 import { jogarAte } from '../dia/apoio'
 import { placar } from '../mundo/apoio'
-import { packComTorneio } from '../pack/packTeste'
+import { comLigaSemJogos, packComTorneio } from '../pack/packTeste'
 import { botao, memoria, tocar } from './apoio'
 
 vi.mock('../../src/mundo/carreira', { spy: true })
@@ -49,11 +49,12 @@ function criarAvancador(): Avancador {
     ...leitura,
   }
 }
-function abrirJogo(extra: { guarda?: ReturnType<typeof memoria>; modoPartida?: 'jogada' } = {}) {
+function abrirJogo(extra: { guarda?: ReturnType<typeof memoria>; modoPartida?: 'jogada'; mundo?: typeof mundo } = {}) {
   const preferencias = memoria()
   preferencias.valor = JSON.stringify({ ...RAPIDO, ...(extra.modoPartida && { modoPartida: extra.modoPartida }) })
-  return render(<App mundo={mundo} carreiras={carreiras} avancador={criarAvancador()} guarda={extra.guarda ?? memoria()} preferencias={preferencias} criarSemente={() => 'tela'} esperaToque={0} />)
+  return render(<App mundo={extra.mundo ?? mundo} carreiras={carreiras} avancador={criarAvancador()} guarda={extra.guarda ?? memoria()} preferencias={preferencias} criarSemente={() => 'tela'} esperaToque={0} />)
 }
+const jogarHoje = () => { tocar('Jogar'); tocar('Começar') }
 const outraAba = () => criarCarreiras({ banco: criarBanco(fabrica) })
 const esperarBotao = (nome: string | RegExp) => screen.findByRole('button', { name: nome })
 async function abrirCarreira() {
@@ -101,7 +102,7 @@ it('cria a carreira, avança até o primeiro jogo, joga e vê a tabela mudar', a
   tocar('Avançar')
   await esperarBotao('Jogar')
   expect(screen.getByText('Hoje')).toBeTruthy()
-  tocar('Jogar')
+  jogarHoje()
   jogarSerie()
   tocar('Ver a série')
   expect(screen.queryByRole('button', { name: 'Jogar de novo' })).toBeNull()
@@ -210,7 +211,7 @@ it('reabrir no meio da minha série continua a série', async () => {
   await carreiras.guardar(1, ateMinha(nova()))
   abrirJogo({ modoPartida: 'jogada' })
   await abrirCarreira()
-  tocar('Jogar')
+  jogarHoje()
   lado()
   expect(screen.getByRole('timer')).toBeTruthy()
   await waitFor(async () => expect((await guardada()).serie?.fase).toBe('partida'))
@@ -226,7 +227,7 @@ it('Sair no meio da série volta ao Início da carreira, com a série guardada',
   await carreiras.guardar(1, ateMinha(nova()))
   abrirJogo()
   await abrirCarreira()
-  tocar('Jogar')
+  jogarHoje()
   tocar('Sair da série')
   expect(await esperarBotao('Continuar série')).toBeTruthy()
   await waitFor(async () => expect((await guardada()).serie?.fase).toBe('lados'))
@@ -285,7 +286,7 @@ describe('problemas ao guardar', () => {
     await waitFor(() => expect(arquivo).toBeTruthy())
     expect(JSON.parse(await arquivo!.text()).carreira.dia).toBeGreaterThan(0)
     // Guardar só a série não apaga o aviso: a carreira continua sem ser guardada.
-    tocar('Jogar')
+    jogarHoje()
     tocar('Sair da série')
     expect(await screen.findByText(/Sem espaço no aparelho/)).toBeTruthy()
     // Com espaço de novo, a próxima ação guarda tudo.
@@ -338,7 +339,7 @@ describe('problemas ao guardar', () => {
     await carreiras.guardar(1, c)
     abrirJogo()
     await abrirCarreira()
-    tocar('Jogar')
+    jogarHoje()
     const espiao = vi.spyOn(modulo, 'registrarMinhaSerie').mockImplementation(() => { throw new Error('dados impossíveis') })
     jogarSerie()
     tocar('Ver a série')
@@ -477,18 +478,40 @@ it('tocar em um time abre a ficha dele, e fechar volta ao mesmo lugar', async ()
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Liga Um')
 })
 
-it('a aba Mundo abre pelo menu, e voltar ao Início mantém como vou jogar', async () => {
+it('Nova carreira não oferece times sem jogos, mas o amistoso oferece', async () => {
+  abrirJogo({ mundo: lerPack(comLigaSemJogos(packComTorneio())).mundo! })
+  fireEvent.click((await screen.findAllByRole('button', { name: /^Nova carreira/ }))[0]!)
+  expect(screen.getByRole('radio', { name: 'Liga Dois' })).toBeTruthy()
+  expect(screen.queryByRole('radio', { name: 'Acesso' })).toBeNull()
+  tocar('Voltar')
+  fireEvent.click(await esperarBotao('Amistoso'))
+  tocar(/Seu time, toque para trocar/)
+  expect(screen.getByRole('radio', { name: 'Acesso' })).toBeTruthy()
+})
+
+it('como jogar se decide antes da partida, e não no Início', async () => {
   await carreiras.guardar(1, ateMinha(nova()))
   abrirJogo()
   await abrirCarreira()
+  expect(screen.queryByRole('button', { name: 'Mudar como jogar' })).toBeNull()
+  tocar('Jogar')
+  // Os dois times e as regras da série de hoje.
+  expect(within(screen.getByRole('region', { name: 'Seu time' })).getByText('Time t16')).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Time rival' })).getAllByRole('listitem')).toHaveLength(5)
+  expect(screen.getByLabelText('Regras da partida').textContent).toMatch(/Liga Dois.*MD\d/)
+  const passivo = () => screen.getByRole('radio', { name: 'Passivo' }) as HTMLInputElement
   tocar('Mudar como jogar')
-  const modo = () => (screen.getByRole('radio', { name: 'Passivo' }) as HTMLInputElement)
-  fireEvent.click(modo())
+  fireEvent.click(passivo())
   tocar('Pronto')
+  // Voltar não começa a série nem esquece a escolha.
+  tocar('Voltar')
+  expect((await guardada()).serie).toBeNull()
   tocar('Mundo')
-  expect(botao('Mundo').getAttribute('aria-current')).toBe('page')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Liga Dois')
   tocar('Início')
+  tocar('Jogar')
   tocar('Mudar como jogar')
-  expect(modo().checked).toBe(true)
+  expect(passivo().checked).toBe(true)
+  tocar('Pronto')
+  tocar('Começar')
+  await waitFor(async () => expect((await guardada()).serie?.preparo.estilo).toBe('passivo'))
 })

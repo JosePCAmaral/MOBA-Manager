@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { criarCarreira, type Carreira } from '../../mundo/carreira'
+import { ligaTemJogos } from '../../mundo/consultas'
 import type { Carreiras } from '../../save/carreiras'
 import type { Mundo } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
@@ -17,7 +18,7 @@ export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, vol
 }) {
   const [manager, setManager] = useState('')
   const [timeId, setTimeId] = useState<string | null>(null)
-  const ligas = mundo.ligas.filter((l) => mundo.times.some((t) => t.ligaId === l.id))
+  const ligas = mundo.ligas.filter((l) => ligaTemJogos(mundo, l.id) && mundo.times.some((t) => t.ligaId === l.id))
   const [liga, setLiga] = useState(ligas[0]!.id)
   const [estado, setEstado] = useState<'editando' | 'criando' | 'ocupada' | 'cheio' | 'falha'>('editando')
   const time = mundo.times.find((t) => t.id === timeId)

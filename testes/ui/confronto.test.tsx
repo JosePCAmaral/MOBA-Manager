@@ -18,9 +18,9 @@ const escolher = (nome: string, valor: string) => fireEvent.change(campo(nome), 
 
 afterEach(cleanup)
 
-it('mostra as 6 ligas e os times da liga escolhida', () => {
+it('mostra as 12 ligas e os times da liga escolhida', () => {
   abrir()
-  expect(within(campo('Liga do lado azul')).getAllByRole('option')).toHaveLength(6)
+  expect(within(campo('Liga do lado azul')).getAllByRole('option')).toHaveLength(12)
   escolher('Liga do lado azul', 'china')
   const times = within(campo('Time do lado azul')).getAllByRole('option').map((o) => o.textContent)
   expect(times).toHaveLength(14)

@@ -8,7 +8,6 @@ import { estadoDaFase, minhaFase, tabelaDaFase } from '../../mundo/consultas'
 import { configDaSerie, seriesDoDia } from '../../mundo/temporada'
 import type { Mundo, Time } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
-import { ModosDaSerie } from '../comum/Modos'
 import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
@@ -18,8 +17,8 @@ import { LinhaDeSerie } from './Placares'
 
 const timeDe = (mundo: Mundo, id: string) => mundo.times.find((t) => t.id === id)!
 
-export function Inicio({ carreira: c, serie, erro, menu, modos, mudarModos, avancar, jogar, continuar }: {
-  carreira: Carreira; serie: Dia | null; erro: 'avanco' | 'resultado' | null; menu: ReactNode; modos: ModosDaSerie; mudarModos: (m: Partial<ModosDaSerie>) => void
+export function Inicio({ carreira: c, serie, erro, menu, avancar, jogar, continuar }: {
+  carreira: Carreira; serie: Dia | null; erro: 'avanco' | 'resultado' | null; menu: ReactNode
   avancar: () => void; jogar: () => void; continuar: () => void
 }) {
   const hoje = minhaSerieDeHoje(c)
@@ -41,7 +40,7 @@ export function Inicio({ carreira: c, serie, erro, menu, modos, mudarModos, avan
       <footer>
         <Semana carreira={c} />
         {serie ? <button className="principal" onClick={continuar}>{serie.fase === 'fim' ? 'Ver resultado' : 'Continuar série'}</button>
-          : hoje ? <><ModosDaSerie modos={modos} mudar={mudarModos} /><button className="principal" onClick={jogar}>Jogar</button></>
+          : hoje ? <button className="principal" onClick={jogar}>Jogar</button>
           : <button className="principal" onClick={avancar}>Avançar</button>}
       </footer>
       {erro && <p className="aviso" role="alert">{

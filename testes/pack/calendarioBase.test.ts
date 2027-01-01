@@ -11,7 +11,7 @@ const fase = (c: string, f: string, m = mundo!) => comp(c, m).fases.find((x) => 
 describe('calendário do pack base', () => {
   it('o ano tem 48 semanas, seis ligas de três etapas e três torneios', () => {
     expect(mundo!.calendario.at(-1)!.fim).toBe(48)
-    for (const l of mundo!.ligas) expect(mundo!.competicoes.filter((c) => c.ligaId === l.id).map((c) => c.etapa)).toEqual([1, 2, 3])
+    for (const l of mundo!.ligas.filter((x) => x.tier === 1)) expect(mundo!.competicoes.filter((c) => c.ligaId === l.id).map((c) => c.etapa)).toEqual([1, 2, 3])
     expect(mundo!.competicoes.filter((c) => c.ligaId === undefined).map((c) => c.id)).toEqual(['copa_abertura', 'copa_meio', 'mundial'])
   })
 
@@ -27,7 +27,7 @@ describe('calendário do pack base', () => {
   it('no Mundial, 3 vagas por liga e 2 para o Brasil, fora as ganhas na Copa do Meio do Ano', () => {
     const vagas = fase('mundial', 'suica').vagas
     const daLiga = (id: string) => vagas.filter((v) => v.ligaId === id).length
-    expect(mundo!.ligas.map((l) => [l.id, daLiga(l.id)])).toEqual([
+    expect(mundo!.ligas.filter((l) => daLiga(l.id) > 0).map((l) => [l.id, daLiga(l.id)])).toEqual([
       ['coreia', 3], ['china', 3], ['europa', 3], ['america_norte', 3], ['brasil', 2], ['pacifico', 3],
     ])
     expect(vagas.filter((v) => v.ligaDe)).toHaveLength(2)

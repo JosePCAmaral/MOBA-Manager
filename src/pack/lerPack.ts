@@ -34,6 +34,7 @@ export type ArquivosPack = Record<string, string>
 export const VERSAO_FORMATO = 1
 const JOGOS_MD5 = 5
 const MINIMO_POR_POSICAO = 12
+const PATCH_SEMANAS = 4
 
 export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Problema[] } {
   const problemas: Problema[] = []
@@ -167,11 +168,11 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
   const ocupadas = new Set<string>()
   const staff = arquivos['staff.csv'] === undefined ? [] : comId(planilha('staff.csv', ['id', 'nome', 'time', 'funcao', 'qualidade']), (l, id): MembroStaff => {
     const membro = {
-      id, nome: l.texto('nome'), timeId: l.referencia('time', 'O time', idsTimes, 'times.csv'),
+      id, nome: l.texto('nome'), timeId: l.opcional('time') === '' ? '' : l.referencia('time', 'O time', idsTimes, 'times.csv'),
       funcao: l.lista('funcao', 'Função', FUNCOES_STAFF), qualidade: Math.round(l.numero('qualidade', 1, 99)),
     }
     const lugar = `${membro.timeId} ${membro.funcao}`
-    if (ocupadas.has(lugar)) l.problema('funcao', `O time "${membro.timeId}" já tem alguém nesta função.`)
+    if (membro.timeId !== '' && ocupadas.has(lugar)) l.problema('funcao', `O time "${membro.timeId}" já tem alguém nesta função.`)
     ocupadas.add(lugar)
     return membro
   })
@@ -192,9 +193,9 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
     bonus: l.numero('bonus', 0, 0.02),
   }))
 
-  const { regras, regrasDasLigas } = lerRegras(planilha('regras.csv', ['chave', 'valor'], ['liga']), idsLigas, arquivos['regras.csv'] !== undefined, erro)
+  const { regras, regrasDasLigas, patchSemanas } = lerRegras(planilha('regras.csv', ['chave', 'valor'], ['liga']), idsLigas, arquivos['regras.csv'] !== undefined, erro)
 
-  const { competicoes, calendario } = lerCompeticoes({ planilha, ligas, leitoresLigas, times, problemas })
+  const { competicoes, calendario } = lerCompeticoes({ planilha, idsRegioes, ligas, leitoresLigas, times, problemas })
 
   leitoresTimes.forEach((l, i) => {
     const doTime = jogadores.filter((j) => j.timeId === times[i]!.id)
@@ -218,7 +219,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   if (problemas.some((p) => p.nivel === 'erro')) return { problemas }
   for (const j of jogadores) j.maestrias = gerarMaestrias(j, informadas.get(j.id) ?? {}, campeoes)
-  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, competicoes, calendario }, problemas }
+  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, patchSemanas, competicoes, calendario }, problemas }
 }
 
 type Erro = (arquivo: string, mensagem: string, onde?: Partial<Problema>) => void
@@ -243,10 +244,11 @@ function lerManifesto(texto: string | undefined, erro: Erro) {
 const CHAVES_REGRAS = ['fearless', 'draft', 'melhor_de']
 
 /** Linhas sem liga valem para todas. Linhas com liga mudam só aquela regra, só naquela liga. */
-function lerRegras(leitores: Leitor[], idsLigas: Set<string>, existe: boolean, erro: Erro): Pick<Mundo, 'regras' | 'regrasDasLigas'> {
+function lerRegras(leitores: Leitor[], idsLigas: Set<string>, existe: boolean, erro: Erro): Pick<Mundo, 'regras' | 'regrasDasLigas' | 'patchSemanas'> {
   const gerais: Partial<Regras> = {}
   const porLiga = new Map<string, Partial<Regras>>()
   const vistas = new Set<string>()
+  let patchSemanas = PATCH_SEMANAS
   for (const l of leitores) {
     const liga = l.opcional('liga') === '' ? '' : l.referencia('liga', 'A liga', idsLigas, 'ligas.csv')
     const chave = l.texto('chave').toLowerCase()
@@ -269,10 +271,13 @@ function lerRegras(leitores: Leitor[], idsLigas: Set<string>, existe: boolean, e
       } else {
         regras.draft = passos.map((p): PassoDraft => ({ tipo: p[0] === 'B' ? 'ban' : 'pick', vez: p[1] === '1' ? 1 : 2 }))
       }
+    } else if (chave === 'patch_semanas') {
+      if (liga) l.problema('liga', 'O patch vale para todas as ligas. Deixe a coluna "liga" vazia.')
+      patchSemanas = l.inteiro('valor', 0, 52)
     } else {
       l.problema('chave', `A regra "${chave}" não é usada.`, 'aviso')
     }
   }
   if (existe) for (const c of CHAVES_REGRAS) if (!vistas.has(`:${c}`)) erro('regras.csv', `Falta a regra "${c}" para todas as ligas.`)
-  return { regras: { melhorDe: 3, fearless: true, draft: [], ...gerais }, regrasDasLigas: Object.fromEntries(porLiga) }
+  return { regras: { melhorDe: 3, fearless: true, draft: [], ...gerais }, regrasDasLigas: Object.fromEntries(porLiga), patchSemanas }
 }

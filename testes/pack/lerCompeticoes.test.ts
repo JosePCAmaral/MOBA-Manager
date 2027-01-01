@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { regrasDaFase } from '../../src/motor/regras'
+import { ligaTemJogos } from '../../src/mundo/consultas'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
-import { packComTorneio, packValido, trocarCelula } from './packTeste'
+import { comLigaSemJogos, packComTorneio, packValido, trocarCelula } from './packTeste'
 
 const base = packComTorneio()
 const trocar = (...t: [string, number, string, string][]) => t.reduce((p, [arquivo, linha, coluna, valor]) => trocarCelula(p, arquivo, linha, coluna, valor), base)
@@ -31,6 +32,27 @@ describe('planilhas de competições', () => {
     expect(mundo!.calendario).toEqual([
       { inicio: 1, fim: 12, nome: 'Temporada', janela: false }, { inicio: 13, fim: 14, nome: 'Férias', janela: true },
     ])
+  })
+
+  it('liga tier 2 sem competição é aceita; tier 1 sem competição é erro', () => {
+    const { mundo, problemas } = lerPack(comLigaSemJogos(base))
+    expect(problemas).toEqual([])
+    expect(mundo!.ligas.map((l) => ligaTemJogos(mundo!, l.id))).toEqual([true, true, false])
+    expect(lerPack(comLigaSemJogos(base, 1)).problemas).toEqual([
+      { nivel: 'erro', arquivo: 'ligas.csv', linha: 4, coluna: 'id', mensagem: 'A liga "Acesso" não tem nenhuma competição.' },
+    ])
+  })
+
+  it('a sede é opcional e pode ter uma região para cada ano', () => {
+    const comSede = (copa: string, liga = '') => {
+      const linhas = base['competicoes.csv']!.trimEnd().split('\n')
+      return lerPack({ ...base, 'competicoes.csv': linhas.map((l, i) => `${l},${i === 0 ? 'sede' : i === 1 ? liga : i === 3 ? copa : ''}`).join('\n') })
+    }
+    expect(comSede('r2 r1').mundo!.competicoes.map((c) => c.sedes)).toEqual([undefined, undefined, ['r2', 'r1'], undefined])
+    expect(comSede('r2 marte').problemas).toEqual([
+      { nivel: 'erro', arquivo: 'competicoes.csv', linha: 4, coluna: 'sede', mensagem: 'A região "marte" não está em regioes.csv.' },
+    ])
+    expect(comSede('', 'r1').problemas).toMatchObject([{ linha: 2, coluna: 'sede', mensagem: 'Só torneios têm sede. Deixe vazia nas etapas de liga.' }])
   })
 
   it('o pack mais simples tem uma liga com uma fase', () => {
