@@ -1,7 +1,6 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { escalarTitulares } from '../../motor/escalar'
+import type { CSSProperties, ReactNode } from 'react'
 import { calcularOver } from '../../motor/jogador'
-import type { Mundo, Posicao } from '../../tipos'
+import type { Escalacao, Posicao, Time } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Rosto } from '../comum/Rosto'
 import { NOME_POSICAO } from '../nomes'
@@ -17,9 +16,7 @@ const LUGARES: [Posicao, x: number, y: number, largura: number, desce: number][]
 ]
 
 /** Um time no palco. Com `trocar`, o nome abre a escolha de outro; sem ele, na carreira, abre a ficha do time. */
-export function Equipe({ mundo, id, lado, trocar }: { mundo: Mundo; id: string; lado: 'azul' | 'vermelho'; trocar?: () => void }) {
-  const time = mundo.times.find((t) => t.id === id)!
-  const titulares = useMemo(() => escalarTitulares(mundo, id).jogadores, [mundo, id])
+export function Equipe({ time, escalacao: { jogadores: titulares }, lado, trocar }: { time: Time; escalacao: Escalacao; lado: 'azul' | 'vermelho'; trocar?: () => void }) {
   const nome = (
     <>
       <Escudo time={time} />
@@ -31,7 +28,7 @@ export function Equipe({ mundo, id, lado, trocar }: { mundo: Mundo; id: string; 
       <h2>
         {trocar ? <button onClick={trocar}>{nome}</button> : <LinkTime time={time}>{nome}</LinkTime>}
       </h2>
-      <ul key={id}>
+      <ul key={time.id}>
         {LUGARES.map(([pos, x, y, w, desce], i) => (
           <li key={pos} style={{ '--x': x, '--y': y, '--w': w, '--d': desce, '--i': i } as CSSProperties}>
             <Rosto id={titulares[pos].id} cor={time.cor1} cor2={time.cor2} />

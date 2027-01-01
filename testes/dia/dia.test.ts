@@ -4,6 +4,7 @@ import { proximaAcao } from '../../src/motor/draft'
 import { escolherIA } from '../../src/motor/draftIA'
 import { criarRng } from '../../src/motor/rng'
 import { POSICOES } from '../../src/tipos'
+import { criarEscalacao } from '../fabricas'
 import { jogarAte, mundo, naPartida, novo, preparo } from './apoio'
 
 const semConfig = (d: Dia) => { const { config: _, ...resto } = d.partida!; return resto }
@@ -28,9 +29,10 @@ describe('dia de jogo', () => {
   it('sem regras oficiais é um amistoso; com elas, vale o que a competição define', () => {
     expect(novo().serie.config).toMatchObject({ melhorDe: 5, decisivo: false })
     const regras = { ...mundo.regras, melhorDe: 1 as const, fearless: false }
+    const escalacoes = { a: criarEscalacao(80, 't1'), b: criarEscalacao(70, 't2') }
     for (const escolheNoPrimeiro of ['a', 'b'] as const) {
-      const d = criarDia(mundo, preparo(), { melhorDe: 1, decisivo: true, escolheNoPrimeiro, regras })
-      expect(d.serie.config).toMatchObject({ semente: 'dia', melhorDe: 1, decisivo: true, escolheNoPrimeiro, mundo: { regras } })
+      const d = criarDia(mundo, preparo(), { melhorDe: 1, decisivo: true, escolheNoPrimeiro, regras, patch: { c1: 0.02 }, escalacoes })
+      expect(d.serie.config).toMatchObject({ semente: 'dia', melhorDe: 1, decisivo: true, escolheNoPrimeiro, mundo: { regras }, patch: { c1: 0.02 }, escalacoes })
       expect(d.escolhaRival === null).toBe(escolheNoPrimeiro === 'a')
     }
   })

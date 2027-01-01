@@ -30,7 +30,7 @@ function escalacao(mundo: Mundo, lado: Lado, l: Lados, sementePool: string): Esc
       return [posicao, { id: `${lado}-${posicao}`, nick: posicao, timeId: lado, posicao, idade: 22, potencial: 90, atributos, maestrias: gerarMaestrias(pool, {}, mundo.campeoes) }]
     }),
   ) as Record<Posicao, Jogador>
-  return { timeId: lado, jogadores, estados: {}, tecnico: l.staff, analista: l.staff }
+  return { timeId: lado, jogadores, reservas: [], estados: {}, tecnico: l.staff, analista: l.staff }
 }
 
 const media = politicaIA('medio', 50)

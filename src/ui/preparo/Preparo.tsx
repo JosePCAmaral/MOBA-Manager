@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { escalarTitulares } from '../../motor/escalar'
 import { regrasDaLiga } from '../../motor/regras'
 import type { Mundo } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
@@ -16,14 +17,17 @@ export function Preparo({ mundo, inicial, jogar, voltar }: { mundo: Mundo; inici
   const [aberta, setAberta] = useState<'meuTime' | 'rival' | null>(null)
   const mudar = (parte: Partial<Preferencias>) => setP((antes) => ({ ...antes, ...parte }))
   const fechar = () => setAberta(null)
-  const liga = mundo.ligas.find((l) => l.id === mundo.times.find((t) => t.id === p.meuTime)!.ligaId)!
+  const time = (id: string) => mundo.times.find((t) => t.id === id)!
+  const meus = useMemo(() => escalarTitulares(mundo, p.meuTime), [mundo, p.meuTime])
+  const deles = useMemo(() => escalarTitulares(mundo, p.rival), [mundo, p.rival])
+  const liga = mundo.ligas.find((l) => l.id === time(p.meuTime).ligaId)!
   const { melhorDe, fearless } = regrasDaLiga(mundo, liga.id)
   return (
     <main className="tela preparo">
       <Palco />
       <Cena>
-        <Equipe mundo={mundo} id={p.meuTime} lado="azul" trocar={() => setAberta('meuTime')} />
-        <Equipe mundo={mundo} id={p.rival} lado="vermelho" trocar={() => setAberta('rival')} />
+        <Equipe time={time(p.meuTime)} escalacao={meus} lado="azul" trocar={() => setAberta('meuTime')} />
+        <Equipe time={time(p.rival)} escalacao={deles} lado="vermelho" trocar={() => setAberta('rival')} />
       </Cena>
       <footer className="doca">
         <Voltar voltar={voltar} />

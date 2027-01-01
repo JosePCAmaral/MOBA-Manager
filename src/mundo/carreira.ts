@@ -6,6 +6,7 @@ import { semEstatisticas } from './estatisticas'
 import type { Serie } from './formatos/formato'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
+import { criarVestiario, salaDe, type Vestiario } from './vestiario'
 
 export interface Carreira {
   versao: number
@@ -17,6 +18,7 @@ export interface Carreira {
   /** O dia de hoje, a partir de 0. Os anteriores estão completos. */
   dia: number
   temporada: Temporada
+  vestiario: Vestiario
   /** As duas últimas, sem estatísticas, da mais antiga à mais recente. */
   anteriores: Temporada[]
   /** `campeoes`: competicaoId -> timeId */
@@ -37,7 +39,7 @@ export function criarCarreira(mundo: Mundo, p: Pick<Carreira, 'id' | 'manager' |
   if (!mundo.times.some((t) => t.id === p.timeId)) throw new Error(`O time "${p.timeId}" não existe.`)
   return {
     versao: CARREIRA.versaoSave, id: p.id, manager: p.manager, timeId: p.timeId, semente: p.semente, mundo, dia: 0,
-    temporada: criarTemporada(mundo, 1, sementeDoAno(p.semente, 1), []), anteriores: [], historico: [],
+    temporada: criarTemporada(mundo, 1, sementeDoAno(p.semente, 1), []), vestiario: criarVestiario(mundo), anteriores: [], historico: [],
   }
 }
 
@@ -81,7 +83,7 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const hoje = paradaDaMinha(c)
   if (hoje) return { carreira: c, parada: hoje }
 
-  const carreira = { ...c, temporada: jogarDia(c.mundo, c.temporada, c.dia, jogar), dia: c.dia + 1 }
+  const carreira = { ...c, temporada: jogarDia(c.mundo, c.temporada, c.dia, jogar, salaDe(c)), dia: c.dia + 1 }
   const fases = encerradasNoDia(carreira, c.dia)
   if (fases.length > 0) return { carreira, parada: { tipo: 'faseEncerrada', fases } }
   return { carreira, parada: carreira.dia >= ultimo ? { tipo: 'fimDoAno' } : paradaDaMinha(carreira) }
@@ -91,11 +93,14 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
 export function criarMinhaSerie(c: Carreira, modos: Pick<Preparo, 'modoDraft' | 'modoPartida' | 'estilo' | 'relogio'>): Dia {
   const minha = minhaSerieDeHoje(c)
   if (!minha) throw new Error('Não há série do seu time hoje.')
-  const { semente, mundo, melhorDe, decisivo, escolheNoPrimeiro } = configDaSerie(c.mundo, c.temporada, minha)
+  const { semente, mundo, melhorDe, decisivo, escolheNoPrimeiro, patch, escalacoes } = configDaSerie(c.mundo, c.temporada, minha, salaDe(c))
   const { a, b } = minha.serie
   const souA = a === c.timeId
   const quem = souA === (escolheNoPrimeiro === 'a') ? 'a' : 'b'
-  return criarDia(c.mundo, { ...modos, semente, meuTime: c.timeId, rival: souA ? b : a }, { melhorDe, decisivo, escolheNoPrimeiro: quem, regras: mundo.regras })
+  return criarDia(c.mundo, { ...modos, semente, meuTime: c.timeId, rival: souA ? b : a }, {
+    melhorDe, decisivo, escolheNoPrimeiro: quem, regras: mundo.regras, patch,
+    escalacoes: souA ? escalacoes : { a: escalacoes.b, b: escalacoes.a },
+  })
 }
 
 /** Guarda o resultado da minha série de hoje. O dia só termina ao avançar. */

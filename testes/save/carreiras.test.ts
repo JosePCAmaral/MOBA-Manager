@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dia } from '../../src/dia/dia'
 import { CARREIRA, DIA } from '../../src/motor/constantes'
 import type { ConfigSerie } from '../../src/motor/serie'
-import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco, type Banco } from '../../src/save/banco'
 import { MIGRACOES } from '../../src/save/formato'
@@ -106,7 +106,7 @@ describe('carreiras salvas', () => {
     const r = await abrir(1, outra({ migracoes: {
       [-1]: (x: { nome: string }) => { const { nome, ...y } = x; return { ...y, versao: 0, tecnico: nome } },
       0: (x: { tecnico: string }) => { const { tecnico, ...y } = x; return { ...y, versao: 1, manager: tecnico } },
-      1: MIGRACOES[1]!,
+      1: MIGRACOES[1]!, 2: MIGRACOES[2]!,
     } }))
     expect(r).toMatchObject({ carreira: c, aviso: null })
   })
@@ -237,6 +237,35 @@ describe('duas abas', () => {
     const { staff: _, ...antigo } = c.mundo
     await mudar('1:0', { ...c, versao: 1, mundo: antigo })
     expect((await abrir(1)).carreira).toEqual(c)
+  })
+
+  it('uma carreira da versão 2, no meio do ano, abre, avança um mês e mantém os resultados', async () => {
+    const mes = (c: Carreira) => {
+      for (let i = 0; i < 28; i++) {
+        if (minhaSerieDeHoje(c)) c = registrarMinhaSerie(c, terminada(c))
+        c = avancar(c)
+      }
+      return c
+    }
+    const meio = ateMinha(nova())
+    await carreiras.guardar(1, meio)
+    await carreiras.guardarSerie(1, noMeio(meio))
+    const { vestiario: _, ...resto } = meio
+    const { patchSemanas: __, ...antigo } = meio.mundo
+    await mudar('1:0', { ...resto, versao: 2, mundo: antigo })
+    const r = await abrir(1)
+    expect(r.carreira).toEqual(meio)
+    // A série que estava aberta continua de onde parou.
+    expect(r).toMatchObject({ aviso: null, serie: { fase: 'partida' } })
+    expect(mes(r.carreira)).toEqual(mes(meio))
+  })
+
+  it('uma carreira sem o estado de um jogador não abre', async () => {
+    const c = nova()
+    await carreiras.guardar(1, c)
+    const { 't1-topo': _, ...jogadores } = c.vestiario.jogadores
+    await mudar('1:0', { ...c, vestiario: { ...c.vestiario, jogadores } })
+    expect(await outra().abrir(1)).toMatchObject({ ok: false })
   })
 
   it('gravações seguidas sem esperar valem na ordem', async () => {

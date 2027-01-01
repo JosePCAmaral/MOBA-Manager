@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import type { Dia } from '../../dia/dia'
-import { escalarTitulares } from '../../motor/escalar'
 import { calcularOver } from '../../motor/jogador'
 import { DIAS_DA_SEMANA } from '../../mundo/agenda'
 import { minhaSerieDeHoje, proximaSerie, type Carreira, type MinhaSerie } from '../../mundo/carreira'
 import { estadoDaFase, minhaFase, tabelaDaFase } from '../../mundo/consultas'
 import { configDaSerie, seriesDoDia } from '../../mundo/temporada'
+import { escalarNaCarreira } from '../../mundo/vestiario'
 import type { Mundo, Time } from '../../tipos'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
@@ -75,8 +75,8 @@ function Cartaz({ carreira: c, proxima }: { carreira: Carreira; proxima: MinhaSe
   const rival = serie.a === c.timeId ? serie.b : serie.a
   return (
     <section className="cartaz" aria-label="Próxima série">
-      <Metade mundo={c.mundo} time={timeDe(c.mundo, c.timeId)} />
-      <Metade mundo={c.mundo} time={timeDe(c.mundo, rival)} />
+      <Metade carreira={c} time={timeDe(c.mundo, c.timeId)} />
+      <Metade carreira={c} time={timeDe(c.mundo, rival)} />
       <p className="evento"><b>{competicao.nome}</b>{fase.nome}</p>
       <p className="formato"><b>MD{melhorDe}</b></p>
       <p className="quando">{quando(serie.dia - c.dia, serie.dia)}</p>
@@ -84,8 +84,8 @@ function Cartaz({ carreira: c, proxima }: { carreira: Carreira; proxima: MinhaSe
   )
 }
 
-function Metade({ mundo, time }: { mundo: Mundo; time: Time }) {
-  const astro = useMemo(() => Object.values(escalarTitulares(mundo, time.id).jogadores).reduce((x, y) => (calcularOver(y) > calcularOver(x) ? y : x)), [mundo, time])
+function Metade({ carreira: c, time }: { carreira: Carreira; time: Time }) {
+  const astro = useMemo(() => Object.values(escalarNaCarreira(c, time.id).jogadores).reduce((x, y) => (calcularOver(y) > calcularOver(x) ? y : x)), [c, time])
   return (
     <div className="metade" style={{ '--cor': time.cor1 } as React.CSSProperties}>
       <Rosto id={astro.id} cor={time.cor1} cor2={time.cor2} />

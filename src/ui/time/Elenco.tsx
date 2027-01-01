@@ -1,18 +1,16 @@
-import { escalarTitulares } from '../../motor/escalar'
 import { calcularOver } from '../../motor/jogador'
-import { FUNCOES_STAFF, POSICOES, type Mundo } from '../../tipos'
+import { FUNCOES_STAFF, POSICOES, type Escalacao, type Mundo } from '../../tipos'
 import { Rosto } from '../comum/Rosto'
 import { NOME_POSICAO, NOME_STAFF } from '../nomes'
 import './time.css'
 
-export function overMedio(mundo: Mundo, timeId: string): number {
-  const overs = Object.values(escalarTitulares(mundo, timeId).jogadores).map((j) => calcularOver(j))
+export function overMedio(e: Escalacao): number {
+  const overs = Object.values(e.jogadores).map((j) => calcularOver(j))
   return Math.round(overs.reduce((s, x) => s + x, 0) / overs.length)
 }
 
 /** Os titulares e a staff de um time. */
-export function Elenco({ mundo, timeId }: { mundo: Mundo; timeId: string }) {
-  const { jogadores } = escalarTitulares(mundo, timeId)
+export function Elenco({ mundo, escalacao: { timeId, jogadores } }: { mundo: Mundo; escalacao: Escalacao }) {
   const staff = FUNCOES_STAFF.flatMap((f) => mundo.staff.find((s) => s.timeId === timeId && s.funcao === f) ?? [])
   const { cor1, cor2 } = mundo.times.find((t) => t.id === timeId)!
   const linha = (id: string, nome: string, funcao: string, nota: number, idade?: number) => (

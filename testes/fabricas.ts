@@ -85,7 +85,7 @@ export function criarEscalacao(over: number, timeId = 't1', campeoes = criarCamp
       criarJogador({ id: `${timeId}-${posicao}`, timeId, posicao, atributos: atributosIguais(over), maestrias: { ...maestrias } }),
     ]),
   ) as Record<Posicao, Jogador>
-  return { timeId, jogadores, estados: {}, tecnico: 50, analista: 50 }
+  return { timeId, jogadores, reservas: [], estados: {}, tecnico: 50, analista: 50 }
 }
 
 export function criarMundoTeste(): Mundo {

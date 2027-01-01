@@ -1,5 +1,6 @@
 import type { Carreira } from '../../mundo/carreira'
 import { titulosDoTime } from '../../mundo/consultas'
+import { escalarNaCarreira } from '../../mundo/vestiario'
 import { Escudo } from '../comum/Escudo'
 import { Folha } from '../comum/Folha'
 import { Elenco, overMedio } from './Elenco'
@@ -7,6 +8,7 @@ import { Elenco, overMedio } from './Elenco'
 /** Um time por dentro: over, jogadores, staff e o que já ganhou nesta carreira. */
 export function FichaTime({ carreira: c, timeId, fechar }: { carreira: Carreira; timeId: string; fechar: () => void }) {
   const time = c.mundo.times.find((t) => t.id === timeId)!
+  const escalacao = escalarNaCarreira(c, timeId)
   const titulos = titulosDoTime(c, timeId)
   const total = titulos.reduce((n, t) => n + t.temporadas.length, 0)
   return (
@@ -15,10 +17,10 @@ export function FichaTime({ carreira: c, timeId, fechar }: { carreira: Carreira;
         <header>
           <Escudo time={time} />
           <p>{c.mundo.ligas.find((l) => l.id === time.ligaId)!.nome}</p>
-          <p>Over médio <b>{overMedio(c.mundo, timeId)}</b></p>
+          <p>Over médio <b>{overMedio(escalacao)}</b></p>
           <p>Títulos <b>{total}</b></p>
         </header>
-        <Elenco mundo={c.mundo} timeId={timeId} />
+        <Elenco mundo={c.mundo} escalacao={escalacao} />
         <section aria-label="Títulos">
           <h3>Títulos na carreira</h3>
           {total === 0 ? <p>Nenhum título desde a temporada 1.</p> : (

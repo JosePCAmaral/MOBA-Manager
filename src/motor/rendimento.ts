@@ -67,7 +67,7 @@ export function rendimento(
 
   const forcaFase = FORCA_FASE.minimo + ((c.forca[fase] - 1) / 9) * FORCA_FASE.amplitude
   const patch = neutralizar === 'patch' ? 0 : (ctx.patch[c.id] ?? 0)
-  const semana = neutralizar === 'estado' ? 0 : estado.forma + estado.moral + estado.energia
+  const semana = neutralizar === 'estado' ? 0 : estado.forma + estado.moral + estado.energia + (estado.entrosamento ?? 0)
   const pressao = ctx.decisivo ? ((j.atributos.pressao - 50) / 49) * RENDIMENTO.pressao : 0
   return base * forcaFase * (1 + patch) * (1 + semana + ctx.variacao) * (1 + pressao) * (1 + bonusTraco(c, ctx))
 }

@@ -3,6 +3,7 @@ import { CARREIRA, DIA } from '../motor/constantes'
 import { criarMinhaSerie, minhaSerieDeHoje, proximaSerie, type Carreira } from '../mundo/carreira'
 import { calcularRanking, pontosDoAno } from '../mundo/ranking'
 import { configDaSerie, diasDoAno, seriesDoDia } from '../mundo/temporada'
+import { escalarNaCarreira, salaDe } from '../mundo/vestiario'
 
 /** A minha série em andamento. O mundo e as regras vêm da carreira. */
 export interface SaveSerie { versao: number; preparo: Preparo; acoes: Acao[] }
@@ -12,6 +13,18 @@ export type Migracoes = Record<number, (antiga: never) => unknown>
 export const MIGRACOES: Migracoes = {
   // A staff entrou nas planilhas. A carreira antiga segue sem ela, com a qualidade mediana de antes.
   1: (c: { mundo: object }) => ({ ...c, versao: 2, mundo: { ...c.mundo, staff: [] } }),
+  // Forma, moral, energia e escalação entraram na carreira, todas neutras. Escrito por extenso: `criarVestiario` pode mudar depois.
+  2: (c: { mundo: { jogadores: { id: string }[]; times: { id: string }[] } }) => ({
+    ...c, versao: 3, mundo: { patchSemanas: 4, ...c.mundo },
+    vestiario: {
+      jogadores: Object.fromEntries(c.mundo.jogadores.map(({ id }) => [id, {
+        forma: 0, moral: 0, energia: 0, ultimas: [], progresso: {}, usos: {}, semanasParado: 0, jogosNaSemana: 0, foco: { tipo: 'tecnico' }, intensidade: 'normal',
+      }])),
+      times: Object.fromEntries(c.mundo.times.map(({ id }) => [id, { entrosamento: 60, ultimaEscalacao: [] }])),
+      titulares: {}, planoTreinos: { quantidade: 'tecnico', rivalId: null }, treinos: [],
+      patch: { numero: 0, semana: 0, efeitos: {}, proximo: null }, trocasStaff: [], relatorio: [],
+    },
+  }),
 }
 
 export class VersaoNova extends Error {}
@@ -39,10 +52,11 @@ function conferir(c: Carreira): Carreira {
   const time = c.mundo.times.find((t) => t.id === c.timeId)
   if (!time || !Array.isArray(c.historico) || !Array.isArray(c.anteriores)) throw new Error('Faltam dados da carreira.')
   if (c.mundo.competicoes.some((x) => !c.temporada.competicoes[x.id]?.estatisticas)) throw new Error('Falta uma competição.')
+  for (const t of c.mundo.times) escalarNaCarreira(c, t.id)
   calcularRanking(c.mundo, c.temporada)
   pontosDoAno(c.mundo, c.temporada, time.ligaId)
   for (const dia of [c.dia, proximaSerie(c)?.serie.dia ?? c.dia]) {
-    for (const s of seriesDoDia(c.temporada, dia)) configDaSerie(c.mundo, c.temporada, s)
+    for (const s of seriesDoDia(c.temporada, dia)) configDaSerie(c.mundo, c.temporada, s, salaDe(c))
   }
   return c
 }

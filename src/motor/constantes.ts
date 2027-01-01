@@ -87,6 +87,13 @@ export const RENDIMENTO = {
   invasorFim: 10,
 } as const
 
+export const ENTROSAMENTO = {
+  /** A nota neutra, em que todo time começa. */
+  inicial: 60,
+  /** Quanto cada ponto muda o rendimento: de -1,5% com 0 a +1% com 100. */
+  porPonto: 0.00025,
+} as const
+
 export const DISPUTA = {
   /** Quanto a diferença de força decide uma disputa. */
   k: 3.1,
@@ -176,7 +183,7 @@ export const TRACOS_JOGADA = {
 
 export const CARREIRA = {
   /** Aumentar quando o formato da carreira guardada mudar, com a migração da versão anterior. */
-  versaoSave: 2,
+  versaoSave: 3,
 } as const
 
 export const DIA = {

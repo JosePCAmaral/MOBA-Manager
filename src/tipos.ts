@@ -219,11 +219,15 @@ export interface EstadoSemanal {
   forma: number
   moral: number
   energia: number
+  /** De -0,015 a 0,01. Igual para o time todo. */
+  entrosamento?: number
 }
 
 export interface Escalacao {
   timeId: string
   jogadores: Record<Posicao, Jogador>
+  /** O resto do elenco. */
+  reservas: Jogador[]
   /** jogadorId -> estado; quem não aparece está neutro */
   estados: Record<string, EstadoSemanal>
   tecnico: number

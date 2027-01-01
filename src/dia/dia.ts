@@ -61,8 +61,8 @@ export interface Dia {
   partida: EstadoPartida | null
 }
 
-/** O que a competição define. */
-export type SerieOficial = Pick<ConfigSerie, 'melhorDe' | 'decisivo' | 'escolheNoPrimeiro'> & { regras: Regras }
+/** O que a carreira define. Nas escalações, o meu time é o `a`. */
+export type SerieOficial = Pick<ConfigSerie, 'melhorDe' | 'decisivo' | 'escolheNoPrimeiro' | 'escalacoes' | 'patch'> & { regras: Regras }
 
 /** Sem `oficial`, é um amistoso: valem as regras da liga do meu time, e a primeira escolha é sorteada. */
 export function criarDia(mundo: Mundo, preparo: Preparo, oficial?: SerieOficial): Dia {
@@ -73,9 +73,9 @@ export function criarDia(mundo: Mundo, preparo: Preparo, oficial?: SerieOficial)
   const serie = criarSerie({
     semente: preparo.semente,
     mundo: { ...mundo, regras },
-    escalacoes: { a: escalarTitulares(mundo, preparo.meuTime), b: escalarTitulares(mundo, preparo.rival) },
+    escalacoes: oficial?.escalacoes ?? { a: escalarTitulares(mundo, preparo.meuTime), b: escalarTitulares(mundo, preparo.rival) },
     melhorDe: oficial?.melhorDe ?? regras.melhorDe,
-    patch: {},
+    patch: oficial?.patch ?? {},
     decisivo: oficial?.decisivo ?? false,
     escolheNoPrimeiro: oficial?.escolheNoPrimeiro ?? (sortear(criarRng(`${preparo.semente}:sorteio`)) < 0.5 ? 'a' : 'b'),
   })

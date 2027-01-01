@@ -8,6 +8,7 @@ import { FORMATOS, type ConfigFase, type Serie } from './formatos/formato'
 import { pontosAnteriores, type PontosRanking } from './ranking'
 import type { ResumoSerie } from './simularSerie'
 import { resolverVagas, separarRegioes } from './vagas'
+import { escalar, type Sala } from './vestiario'
 
 export interface EstadoFase {
   faseId: string
@@ -60,24 +61,28 @@ function localizar(mundo: Mundo, t: Temporada, e: EnderecoSerie) {
   return { competicao, fase, serie }
 }
 
-export function configDaSerie(mundo: Mundo, t: Temporada, e: EnderecoSerie): ConfigSerie {
+/** Sem `sala`, todos estão neutros. */
+export function configDaSerie(mundo: Mundo, t: Temporada, e: EnderecoSerie, sala?: Pick<Sala, 'vestiario' | 'meuTime'>): ConfigSerie {
   const { competicao, fase, serie } = localizar(mundo, t, e)
   const regras = regrasDaFase(mundo, competicao, fase, serie.decisiva)
+  const escalacao = (id: string) => (sala ? escalar(mundo, sala.vestiario, id, sala.meuTime) : escalarTitulares(mundo, id))
   return {
     semente: `${t.semente}:${e.competicaoId}:${e.faseId}:${e.serieId}`,
     mundo: { ...mundo, regras },
-    escalacoes: { a: escalarTitulares(mundo, serie.a), b: escalarTitulares(mundo, serie.b) },
+    escalacoes: { a: escalacao(serie.a), b: escalacao(serie.b) },
     melhorDe: regras.melhorDe,
-    patch: {},
+    patch: sala?.vestiario.patch.efeitos ?? {},
     decisivo: competicao.ligaId === undefined || fase.recebe !== undefined,
     escolheNoPrimeiro: 'a',
   }
 }
 
 /** Joga as séries do dia que ainda não têm resultado. */
-export function jogarDia(mundo: Mundo, t: Temporada, dia: number, jogar: (c: ConfigSerie, e: EnderecoSerie) => ResumoSerie): Temporada {
+export function jogarDia(
+  mundo: Mundo, t: Temporada, dia: number, jogar: (c: ConfigSerie, e: EnderecoSerie) => ResumoSerie, sala?: Pick<Sala, 'vestiario' | 'meuTime'>,
+): Temporada {
   return seriesDoDia(t, dia).filter((x) => !x.serie.resultado)
-    .reduce((atual, { serie: _, ...e }) => registrarSerie(mundo, atual, e, jogar(configDaSerie(mundo, atual, e), e)), t)
+    .reduce((atual, { serie: _, ...e }) => registrarSerie(mundo, atual, e, jogar(configDaSerie(mundo, atual, e, sala), e)), t)
 }
 
 /** Guarda o resultado e abre o que depende dele: a próxima rodada, a próxima fase ou as próximas competições. */

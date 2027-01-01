@@ -1,0 +1,101 @@
+import { ENTROSAMENTO } from '../motor/constantes'
+import type { Patch } from '../motor/draft'
+import { escalarTitulares } from '../motor/escalar'
+import type { Atributo, Escalacao, EstadoSemanal, FuncaoStaff, Mundo, Posicao } from '../tipos'
+import type { Carreira } from './carreira'
+
+export type Foco = { tipo: 'tecnico' } | { tipo: 'descanso' }
+  | { tipo: 'atributo'; atributo: Atributo } | { tipo: 'campeao'; campeaoId: string }
+export type Intensidade = 'leve' | 'normal' | 'forte'
+
+export interface EstadoJogador {
+  /** Nas faixas do motor. */
+  forma: number
+  moral: number
+  energia: number
+  /** Notas dos últimos 5 jogos, de -1 a 1. */
+  ultimas: number[]
+  /** O que falta para o atributo mudar 1 ponto, entre -1 e 1. */
+  progresso: Partial<Record<Atributo, number>>
+  /** campeaoId -> última semana em que jogou com ele, contando desde a primeira temporada */
+  usos: Record<string, number>
+  semanasParado: number
+  jogosNaSemana: number
+  /** Só os do meu time são lidos. */
+  foco: Foco
+  intensidade: Intensidade
+}
+
+export interface EstadoTime {
+  /** 0 a 100 */
+  entrosamento: number
+  /** Quem começou a última série oficial. Vazia antes da primeira. */
+  ultimaEscalacao: string[]
+}
+
+export interface TreinoEquipe { dia: number; rivalId: string; placar: [number, number]; campeoes: string[] }
+
+/** Tudo o que muda de uma semana para outra. */
+export interface Vestiario {
+  /** jogadorId -> estado de todos os jogadores do mundo */
+  jogadores: Record<string, EstadoJogador>
+  times: Record<string, EstadoTime>
+  /** Só as posições que escolhi. Nas outras, decide o técnico. */
+  titulares: Partial<Record<Posicao, string>>
+  planoTreinos: { quantidade: 'tecnico' | 0 | 1 | 2; rivalId: string | null }
+  /** Os últimos do meu time. */
+  treinos: TreinoEquipe[]
+  patch: { numero: number; semana: number; efeitos: Patch; proximo: { semana: number; mudancas: Patch } | null }
+  /** Funções já trocadas nesta janela. */
+  trocasStaff: FuncaoStaff[]
+  /** Os atributos que mudaram na última semana. */
+  relatorio: { jogadorId: string; atributo: Atributo; de: number; para: number }[]
+}
+
+/** O que uma série precisa saber além da tabela. */
+export interface Sala { mundo: Mundo; vestiario: Vestiario; meuTime: string }
+
+export const salaDe = (c: Carreira): Sala => ({ mundo: c.mundo, vestiario: c.vestiario, meuTime: c.timeId })
+
+/** Ao mudar o que existe aqui, mude também a passagem de versão em src/save/formato.ts. */
+export function criarVestiario(mundo: Mundo): Vestiario {
+  return {
+    jogadores: Object.fromEntries(mundo.jogadores.map((j): [string, EstadoJogador] => [j.id, {
+      forma: 0, moral: 0, energia: 0, ultimas: [], progresso: {}, usos: {}, semanasParado: 0, jogosNaSemana: 0,
+      foco: { tipo: 'tecnico' }, intensidade: 'normal',
+    }])),
+    times: Object.fromEntries(mundo.times.map((t): [string, EstadoTime] => [t.id, { entrosamento: ENTROSAMENTO.inicial, ultimaEscalacao: [] }])),
+    titulares: {},
+    planoTreinos: { quantidade: 'tecnico', rivalId: null },
+    treinos: [],
+    patch: { numero: 0, semana: 0, efeitos: {}, proximo: null },
+    trocasStaff: [],
+    relatorio: [],
+  }
+}
+
+/** Nota do time -> fração do rendimento. */
+const efeitoDoEntrosamento = (nota: number) => (nota - ENTROSAMENTO.inicial) * ENTROSAMENTO.porPonto
+
+/** Quem joga, no estado de hoje. As minhas escolhas só valem para o meu time. */
+export function escalar(mundo: Mundo, v: Vestiario, timeId: string, meuTime: string): Escalacao {
+  const entrosamento = efeitoDoEntrosamento(v.times[timeId]!.entrosamento)
+  const estados = Object.fromEntries(mundo.jogadores.filter((j) => j.timeId === timeId).map((j): [string, EstadoSemanal] => {
+    const { forma, moral, energia } = v.jogadores[j.id]!
+    return [j.id, { forma, moral, energia, entrosamento }]
+  }))
+  return escalarTitulares(mundo, timeId, { estados, titulares: timeId === meuTime ? v.titulares : {} })
+}
+
+export const escalarNaCarreira = (c: Carreira, timeId: string) => escalar(c.mundo, c.vestiario, timeId, c.timeId)
+
+/** Sem jogador, a posição volta para o técnico. */
+export function definirTitular(c: Carreira, posicao: Posicao, jogadorId: string | null): Carreira {
+  const { [posicao]: _, ...titulares } = c.vestiario.titulares
+  if (jogadorId !== null) {
+    const jogador = c.mundo.jogadores.find((j) => j.id === jogadorId)
+    if (jogador?.timeId !== c.timeId || jogador.posicao !== posicao) throw new Error(`"${jogadorId}" não joga nesta posição no seu time.`)
+    Object.assign(titulares, { [posicao]: jogadorId })
+  }
+  return { ...c, vestiario: { ...c.vestiario, titulares } }
+}

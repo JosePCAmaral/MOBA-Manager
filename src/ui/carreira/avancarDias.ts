@@ -2,17 +2,42 @@ import type { ConfigSerie } from '../../motor/serie'
 import { avancarDia, type Carreira, type Parada } from '../../mundo/carreira'
 import type { ResumoSerie } from '../../mundo/simularSerie'
 import type { Temporada } from '../../mundo/temporada'
+import type { Vestiario } from '../../mundo/vestiario'
+import type { Jogador, MembroStaff } from '../../tipos'
 
-/** O que mudou em um dia. Leva só as competições com jogos, para a cópia entre o worker e a tela ser pequena. */
+/** O que mudou em um dia. Leva só o que é diferente do dia anterior, para a cópia entre o worker e a tela ser pequena. */
 export interface Passo {
   dia: number
   competicoes: Temporada['competicoes']
   parada: Parada | null
+  vestiario?: Vestiario
+  /** Só os que mudaram. */
+  jogadores?: Jogador[]
+  staff?: MembroStaff[]
 }
 
-export const aplicarPasso = (c: Carreira, p: Passo): Carreira => ({
-  ...c, dia: p.dia, temporada: { ...c.temporada, competicoes: { ...c.temporada.competicoes, ...p.competicoes } },
-})
+export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | null): Passo {
+  const mudou = Object.entries(depois.temporada.competicoes).filter(([id, x]) => x !== antes.temporada.competicoes[id])
+  const jogadores = depois.mundo.jogadores === antes.mundo.jogadores ? [] : depois.mundo.jogadores.filter((j, i) => j !== antes.mundo.jogadores[i])
+  return {
+    dia: depois.dia, competicoes: Object.fromEntries(mudou), parada,
+    ...(depois.vestiario !== antes.vestiario && { vestiario: depois.vestiario }),
+    ...(jogadores.length > 0 && { jogadores }),
+    ...(depois.mundo.staff !== antes.mundo.staff && { staff: depois.mundo.staff }),
+  }
+}
+
+export function aplicarPasso(c: Carreira, p: Passo): Carreira {
+  const novos = new Map(p.jogadores?.map((j) => [j.id, j]))
+  // Sem mudança, o mundo continua o mesmo objeto, e as telas não refazem as contas dele.
+  const mundo = !p.jogadores && !p.staff ? c.mundo : {
+    ...c.mundo, staff: p.staff ?? c.mundo.staff, jogadores: p.jogadores ? c.mundo.jogadores.map((j) => novos.get(j.id) ?? j) : c.mundo.jogadores,
+  }
+  return {
+    ...c, dia: p.dia, mundo, vestiario: p.vestiario ?? c.vestiario,
+    temporada: { ...c.temporada, competicoes: { ...c.temporada.competicoes, ...p.competicoes } },
+  }
+}
 
 interface Opcoes {
   passo: (p: Passo) => void
@@ -59,8 +84,7 @@ const umaVez = () => new Promise<void>((ok) => { setTimeout(ok, 0) })
 export async function avancarDias(c: Carreira, { passo, parou, jogar, esperar = umaVez }: Opcoes): Promise<void> {
   while (!parou()) {
     const { carreira, parada } = avancarDia(c, jogar)
-    const mudou = Object.entries(carreira.temporada.competicoes).filter(([id, x]) => x !== c.temporada.competicoes[id])
-    const feito: Passo = { dia: carreira.dia, competicoes: Object.fromEntries(mudou), parada }
+    const feito = montarPasso(c, carreira, parada)
     passo(feito)
     await esperar(feito)
     if (parada) return

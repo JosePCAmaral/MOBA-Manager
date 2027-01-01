@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { escalarTitulares } from '../../motor/escalar'
 import { criarCarreira, type Carreira } from '../../mundo/carreira'
 import { ligaTemJogos } from '../../mundo/consultas'
 import type { Carreiras } from '../../save/carreiras'
@@ -22,6 +23,7 @@ export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, vol
   const [liga, setLiga] = useState(ligas[0]!.id)
   const [estado, setEstado] = useState<'editando' | 'criando' | 'ocupada' | 'cheio' | 'falha'>('editando')
   const time = mundo.times.find((t) => t.id === timeId)
+  const escalacao = time && escalarTitulares(mundo, time.id)
   const nome = manager.trim()
   const falta = !nome && !time ? 'Escreva o seu nome e escolha um time.' : !nome ? 'Falta o seu nome.' : !time ? 'Falta escolher um time.' : null
 
@@ -42,12 +44,12 @@ export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, vol
           <input value={manager} maxLength={TAMANHO_DO_NOME} autoComplete="off" autoCapitalize="words" enterKeyHint="done" onChange={(e) => setManager(e.target.value)} />
         </label>
         <section aria-label="Seu time" className={time ? 'escolhido' : ''}>
-          {time ? (
+          {time && escalacao ? (
             <>
               <Escudo time={time} />
               <div>
                 <strong>{time.nome}</strong>
-                <span>Over médio <b>{overMedio(mundo, time.id)}</b></span>
+                <span>Over médio <b>{overMedio(escalacao)}</b></span>
                 <span>Orçamento <b>{dinheiro(time.orcamento)}</b></span>
               </div>
             </>
@@ -68,7 +70,7 @@ export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, vol
             <li key={t.id}><button type="button" aria-pressed={t.id === timeId} onClick={() => setTimeId(t.id)}><Escudo time={t} />{t.nome}</button></li>
           ))}
         </ul>
-        {time && <Elenco mundo={mundo} timeId={time.id} />}
+        {escalacao && <Elenco mundo={mundo} escalacao={escalacao} />}
       </section>
     </main>
   )

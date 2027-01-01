@@ -1,18 +1,33 @@
-import { POSICOES, type Escalacao, type FuncaoStaff, type Jogador, type Mundo, type Posicao } from '../tipos'
+import { POSICOES, type Escalacao, type EstadoSemanal, type FuncaoStaff, type Jogador, type Mundo, type Posicao } from '../tipos'
 import { calcularOver } from './jogador'
 
 /** Para times sem alguém na função. */
 const STAFF_PADRAO = 50
 
-/** Escala o jogador de maior over em cada posição. */
-export function escalarTitulares(mundo: Mundo, timeId: string): Escalacao {
+export interface PreparoDoTime {
+  /** Quem começa em cada posição. As que faltam, ou de quem não está mais no time, ficam com o técnico. */
+  titulares?: Partial<Record<Posicao, string>>
+  /** jogadorId -> estado; quem não aparece está neutro */
+  estados?: Record<string, EstadoSemanal>
+}
+
+/** Em cada posição, o escolhido ou quem renderia mais hoje. */
+export function escalarTitulares(mundo: Mundo, timeId: string, { titulares = {}, estados = {} }: PreparoDoTime = {}): Escalacao {
+  const elenco = mundo.jogadores.filter((j) => j.timeId === timeId)
+  const nota = (j: Jogador) => {
+    const over = calcularOver(j)
+    const e = estados[j.id]
+    return { j, over, hoje: over * (1 + (e ? e.forma + e.moral + e.energia : 0)) }
+  }
   const jogadores = Object.fromEntries(
     POSICOES.map((posicao): [Posicao, Jogador] => {
-      const candidatos = mundo.jogadores.filter((j) => j.timeId === timeId && j.posicao === posicao)
+      const candidatos = elenco.filter((j) => j.posicao === posicao)
       if (candidatos.length === 0) throw new Error(`O time "${timeId}" não tem jogador para a posição ${posicao}.`)
-      return [posicao, candidatos.reduce((a, b) => (calcularOver(b) > calcularOver(a) ? b : a))]
+      const escolhido = candidatos.find((j) => j.id === titulares[posicao])
+      return [posicao, escolhido ?? candidatos.map(nota).sort((a, b) => b.hoje - a.hoje || b.over - a.over || (a.j.id < b.j.id ? -1 : 1))[0]!.j]
     }),
   ) as Record<Posicao, Jogador>
+  const reservas = elenco.filter((j) => jogadores[j.posicao] !== j)
   const qualidade = (funcao: FuncaoStaff) => mundo.staff.find((s) => s.timeId === timeId && s.funcao === funcao)?.qualidade ?? STAFF_PADRAO
-  return { timeId, jogadores, estados: {}, tecnico: qualidade('tecnico'), analista: qualidade('analista') }
+  return { timeId, jogadores, reservas, estados, tecnico: qualidade('tecnico'), analista: qualidade('analista') }
 }
