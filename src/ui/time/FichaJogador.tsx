@@ -26,6 +26,8 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
   const temDisputa = c.mundo.jogadores.some((x) => x.timeId === c.timeId && x.posicao === j.posicao && x.id !== j.id)
   useTelaNova(`${escolhido}`)
   const potencial = faixaPotencial(j, qualidadeDaStaff(c.mundo, c.timeId, 'olheiro'))
+  const over = calcularOver(j)
+  const comeco = c.vestiario.overNoComeco?.[j.id]
   const ritmo = ritmoDeEvolucao(j, e, qualidadeDaStaff(c.mundo, c.timeId, 'tecnico'))
   const mudou = new Map(c.vestiario.relatorio.filter((x) => x.jogadorId === j.id).map((x) => [x.atributo, x.para - x.de]))
   const campeoes = Object.entries(j.maestrias).flatMap(([id, valor]) => {
@@ -36,10 +38,11 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
     <Folha titulo={j.nick} botao="Fechar" fechar={fechar}>
       <div className="ficha-jogador">
         <section aria-label="Resumo">
-          <div className="retrato-da-ficha"><Rosto id={j.id} cor={cor1} cor2={cor2} /><p><b>{calcularOver(j)}</b>{NOME_POSICAO[j.posicao]}<small>{j.idade} anos</small></p></div>
+          <div className="retrato-da-ficha"><Rosto id={j.id} cor={cor1} cor2={cor2} /><p><b>{over}</b>{NOME_POSICAO[j.posicao]}<small>{j.idade} anos</small></p></div>
           <dl>
             <div><dt>Potencial</dt><dd>{potencial.de === potencial.ate ? potencial.de : `${potencial.de} a ${potencial.ate}`}</dd></div>
             <div><dt>Ritmo</dt><dd>{RITMO[ritmo]}</dd></div>
+            {comeco !== undefined && <div><dt>Nesta temporada</dt><dd>{over > comeco ? `+${over - comeco}` : over === comeco ? 'Igual' : over - comeco}</dd></div>}
           </dl>
           {temDisputa && (
             <>

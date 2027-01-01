@@ -5,7 +5,7 @@ import { CARREIRA, DIA } from '../../src/motor/constantes'
 import type { ConfigSerie } from '../../src/motor/serie'
 import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
 import { virarSemana } from '../../src/mundo/semana'
-import { semanaAbsoluta } from '../../src/mundo/temporada'
+import { diasDoAno, semanaAbsoluta } from '../../src/mundo/temporada'
 import { criarVestiario } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco, type Banco } from '../../src/save/banco'
@@ -19,9 +19,9 @@ const mundo = lerPack(packComTorneio()).mundo!
 const MODOS = { modoDraft: 'jogado', modoPartida: 'jogada', estilo: 'medio', relogio: false } as const
 const rapido = (c: ConfigSerie) => placar((c.melhorDe + 1) / 2, 0)
 const nova = (timeId = 't16') => criarCarreira(mundo, { id: `id-${timeId}`, manager: `Manager ${timeId}`, timeId, semente: `s-${timeId}` })
-/** As versões 1 e 2 não tinham vestiário: todos abrem neutros, com os campeões conhecidos usados por último hoje. */
+/** As versões 1 e 2 não tinham vestiário: todos abrem neutros, com os campeões conhecidos usados por último hoje e sem o over do começo do ano. */
 const deAntesDoVestiario = (c: Carreira): Carreira => {
-  const neutro = criarVestiario(c.mundo)
+  const { overNoComeco: _, ...neutro } = criarVestiario(c.mundo)
   return { ...c, vestiario: { ...neutro, jogadores: Object.fromEntries(c.mundo.jogadores.map((j) =>
     [j.id, { ...neutro.jogadores[j.id]!, usos: Object.fromEntries(Object.keys(j.maestrias).map((id) => [id, semanaAbsoluta(c)])) }])) } }
 }
@@ -77,6 +77,11 @@ describe('carreiras salvas', () => {
     expect(await carreiras.guardar(2, nova('t3'))).toBe('ok')
   })
 
+  it('com o ano terminado, a lista mostra o último dia dele, e não uma semana que não existe', async () => {
+    await carreiras.guardar(1, { ...nova(), dia: diasDoAno(mundo) })
+    expect((await carreiras.listar())[0]!.dia).toBe(diasDoAno(mundo) - 1)
+  })
+
   it('estado atual estragado: abre o anterior, avisa, e guardar de novo conserta', async () => {
     const [c1, c2, c3] = [nova(), avancar(nova()), avancar(avancar(nova()))]
     for (const c of [c1, c2]) await carreiras.guardar(1, c)
@@ -108,7 +113,7 @@ describe('carreiras salvas', () => {
   })
 
   it('versão antiga passa pelas migrações, uma a uma', async () => {
-    const c = nova()
+    const c = deAntesDoVestiario(nova())
     await carreiras.guardar(1, c)
     const { manager, ...resto } = c
     await mudar('1:0', { ...resto, versao: -1, nome: manager })

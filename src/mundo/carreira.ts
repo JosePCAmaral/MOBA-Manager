@@ -10,7 +10,7 @@ import { virarSemana } from './semana'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, semanaAbsoluta, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
 import { treinarEmEquipe } from './treinos'
-import { criarVestiario, salaDe, type Vestiario } from './vestiario'
+import { criarVestiario, oversDe, salaDe, type Vestiario } from './vestiario'
 
 export interface Carreira {
   versao: number
@@ -142,7 +142,7 @@ export function virarAno(c: Carreira): Carreira {
   return {
     ...c, mundo, dia: 0, anteriores,
     // Os dias recomeçam, e um treino antigo pareceria desta semana.
-    vestiario: { ...c.vestiario, treinos: [] },
+    vestiario: { ...c.vestiario, treinos: [], overNoComeco: oversDe(mundo) },
     temporada: criarTemporada(mundo, numero, sementeDoAno(c.semente, numero), anteriores),
     historico: [...c.historico, { temporada: temporada.numero, campeoes }],
   }

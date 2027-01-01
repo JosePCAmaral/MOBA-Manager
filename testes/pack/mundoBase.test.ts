@@ -106,4 +106,12 @@ describe('mundo do pack base', () => {
     expect(repetidos(times.map((t) => t.sigla))).toEqual([])
     expect(repetidos([...jogadores.map((j) => j.nick), ...mundo!.staff.map((x) => x.nome)])).toEqual([])
   })
+
+  it('o pack base tem 600 nicks, sem repetir nenhum jogador', () => {
+    const limpo = (x: string) => x.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase()
+    expect(mundo!.nicks).toHaveLength(600)
+    const usados = [...mundo!.nicks, ...jogadores.map((j) => j.nick), ...mundo!.staff.map((x) => x.nome)].map(limpo).filter((x) => x !== '')
+    expect(usados.filter((x, i) => usados.indexOf(x) !== i)).toEqual([])
+    for (const n of mundo!.nicks) expect(n.length, n).toBeLessThanOrEqual(16)
+  })
 })

@@ -117,3 +117,24 @@ export function trocarCelula(p: ArquivosPack, arquivo: string, linha: number, co
 }
 
 export const colunasAtributos = ATRIBUTOS.map(snake)
+
+/** Acrescenta uma liga academy da l1, com mata-mata, nas mesmas semanas do time principal. Fica na última linha de cada planilha. */
+export function comBase(p: ArquivosPack, categoria = 'academy'): ArquivosPack {
+  const acrescentar = (arquivo: string, linhas: Record<string, string | number>[]) => {
+    const [cabecalho, ...resto] = p[arquivo]!.trimEnd().split('\n')
+    const faltam = [...new Set(linhas.flatMap((l) => Object.keys(l)))].filter((c) => !cabecalho!.split(',').includes(c))
+    const colunas = [...cabecalho!.split(','), ...faltam]
+    return {
+      [arquivo]: [colunas.join(','), ...resto.map((l) => l + ','.repeat(faltam.length)), ...linhas.map((l) => colunas.map((c) => l[c] ?? '').join(','))].join('\n') + '\n',
+    }
+  }
+  return {
+    ...p,
+    ...acrescentar('competicoes.csv', [{ id: 'b1', nome: 'Base Um', liga: 'l1', etapa: 1, pontos: '3 1', categoria }]),
+    ...acrescentar('fases.csv', [
+      { competicao: 'b1', id: 'regular', nome: 'Fase regular', tipo: 'todos_contra_todos', avancam: 4, melhor_de: 1, semana: 1, semanas: 4, dias: 'seg ter' },
+      { competicao: 'b1', id: 'mata', nome: 'Mata-mata', tipo: 'eliminacao', recebe: 'regular', melhor_de: 1, semana: 5, semanas: 1, dias: 'seg ter' },
+    ]),
+    ...acrescentar('vagas.csv', [{ competicao: 'b1', fase: 'regular', origem: 'liga', liga: 'l1' }]),
+  }
+}

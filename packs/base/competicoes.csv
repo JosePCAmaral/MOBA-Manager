@@ -1,22 +1,58 @@
-id,nome,liga,etapa,pontos,sede
-coreia-1,Liga Coreana - 1ª etapa,coreia,1,10 7 5 4 3 3 2 2 1 1,
-china-1,Liga Chinesa - 1ª etapa,china,1,10 7 5 4 3 3 2 2 1 1,
-europa-1,Liga Europeia - 1ª etapa,europa,1,10 7 5 4 3 3 2 2 1 1,
-america_norte-1,Liga Norte-Americana - 1ª etapa,america_norte,1,10 7 5 4 3 3 2 2 1 1,
-brasil-1,Liga Brasileira - 1ª etapa,brasil,1,10 7 5 4 3 3 2 2 1 1,
-pacifico-1,Liga do Pacífico - 1ª etapa,pacifico,1,10 7 5 4 3 3 2 2 1 1,
-copa_abertura,Copa de Abertura,,,5 3 2 2 1 1,brasil europa pacifico china america_norte coreia
-coreia-2,Liga Coreana - 2ª etapa,coreia,2,20 14 10 8 6 6 4 4 2 2,
-china-2,Liga Chinesa - 2ª etapa,china,2,20 14 10 8 6 6 4 4 2 2,
-europa-2,Liga Europeia - 2ª etapa,europa,2,20 14 10 8 6 6 4 4 2 2,
-america_norte-2,Liga Norte-Americana - 2ª etapa,america_norte,2,20 14 10 8 6 6 4 4 2 2,
-brasil-2,Liga Brasileira - 2ª etapa,brasil,2,20 14 10 8 6 6 4 4 2 2,
-pacifico-2,Liga do Pacífico - 2ª etapa,pacifico,2,20 14 10 8 6 6 4 4 2 2,
-copa_meio,Copa do Meio do Ano,,,10 7 5 4 3 3 2 2 1,coreia china brasil europa pacifico america_norte
-coreia-3,Liga Coreana - 3ª etapa,coreia,3,30 21 15 12 9 9 6 6 3 3,
-china-3,Liga Chinesa - 3ª etapa,china,3,30 21 15 12 9 9 6 6 3 3,
-europa-3,Liga Europeia - 3ª etapa,europa,3,30 21 15 12 9 9 6 6 3 3,
-america_norte-3,Liga Norte-Americana - 3ª etapa,america_norte,3,30 21 15 12 9 9 6 6 3 3,
-brasil-3,Liga Brasileira - 3ª etapa,brasil,3,30 21 15 12 9 9 6 6 3 3,
-pacifico-3,Liga do Pacífico - 3ª etapa,pacifico,3,30 21 15 12 9 9 6 6 3 3,
-mundial,Mundial,,,20 14 10 10 6 6 6 6 3 3 3 2 2 2 1 1,america_norte coreia europa brasil china pacifico
+id,nome,liga,etapa,pontos,sede,categoria
+coreia-1,Liga Coreana - 1ª etapa,coreia,1,10 7 5 4 3 3 2 2 1 1,,
+china-1,Liga Chinesa - 1ª etapa,china,1,10 7 5 4 3 3 2 2 1 1,,
+europa-1,Liga Europeia - 1ª etapa,europa,1,10 7 5 4 3 3 2 2 1 1,,
+america_norte-1,Liga Norte-Americana - 1ª etapa,america_norte,1,10 7 5 4 3 3 2 2 1 1,,
+brasil-1,Liga Brasileira - 1ª etapa,brasil,1,10 7 5 4 3 3 2 2 1 1,,
+pacifico-1,Liga do Pacífico - 1ª etapa,pacifico,1,10 7 5 4 3 3 2 2 1 1,,
+copa_abertura,Copa de Abertura,,,5 3 2 2 1 1,brasil europa pacifico china america_norte coreia,
+coreia-2,Liga Coreana - 2ª etapa,coreia,2,20 14 10 8 6 6 4 4 2 2,,
+china-2,Liga Chinesa - 2ª etapa,china,2,20 14 10 8 6 6 4 4 2 2,,
+europa-2,Liga Europeia - 2ª etapa,europa,2,20 14 10 8 6 6 4 4 2 2,,
+america_norte-2,Liga Norte-Americana - 2ª etapa,america_norte,2,20 14 10 8 6 6 4 4 2 2,,
+brasil-2,Liga Brasileira - 2ª etapa,brasil,2,20 14 10 8 6 6 4 4 2 2,,
+pacifico-2,Liga do Pacífico - 2ª etapa,pacifico,2,20 14 10 8 6 6 4 4 2 2,,
+copa_meio,Copa do Meio do Ano,,,10 7 5 4 3 3 2 2 1,coreia china brasil europa pacifico america_norte,
+coreia-3,Liga Coreana - 3ª etapa,coreia,3,30 21 15 12 9 9 6 6 3 3,,
+china-3,Liga Chinesa - 3ª etapa,china,3,30 21 15 12 9 9 6 6 3 3,,
+europa-3,Liga Europeia - 3ª etapa,europa,3,30 21 15 12 9 9 6 6 3 3,,
+america_norte-3,Liga Norte-Americana - 3ª etapa,america_norte,3,30 21 15 12 9 9 6 6 3 3,,
+brasil-3,Liga Brasileira - 3ª etapa,brasil,3,30 21 15 12 9 9 6 6 3 3,,
+pacifico-3,Liga do Pacífico - 3ª etapa,pacifico,3,30 21 15 12 9 9 6 6 3 3,,
+mundial,Mundial,,,20 14 10 10 6 6 6 6 3 3 3 2 2 2 1 1,america_norte coreia europa brasil china pacifico,
+coreia-academy-1,Academy Coreana - 1ª etapa,coreia,1,5 3 2 2 1 1,,academy
+coreia-trainee-1,Copa Trainee Coreana - 1ª etapa,coreia,1,5 3 2 2 1 1,,trainee
+china-academy-1,Academy Chinesa - 1ª etapa,china,1,5 3 2 2 1 1,,academy
+china-trainee-1,Copa Trainee Chinesa - 1ª etapa,china,1,5 3 2 2 1 1,,trainee
+europa-academy-1,Academy Europeia - 1ª etapa,europa,1,5 3 2 2 1 1,,academy
+europa-trainee-1,Copa Trainee Europeia - 1ª etapa,europa,1,5 3 2 2 1 1,,trainee
+america_norte-academy-1,Academy Norte-Americana - 1ª etapa,america_norte,1,5 3 2 2 1 1,,academy
+america_norte-trainee-1,Copa Trainee Norte-Americana - 1ª etapa,america_norte,1,5 3 2 2 1 1,,trainee
+brasil-academy-1,Academy Brasileira - 1ª etapa,brasil,1,5 3 2 2 1 1,,academy
+brasil-trainee-1,Copa Trainee Brasileira - 1ª etapa,brasil,1,5 3 2 2 1 1,,trainee
+pacifico-academy-1,Academy do Pacífico - 1ª etapa,pacifico,1,5 3 2 2 1 1,,academy
+pacifico-trainee-1,Copa Trainee do Pacífico - 1ª etapa,pacifico,1,5 3 2 2 1 1,,trainee
+coreia-academy-2,Academy Coreana - 2ª etapa,coreia,2,10 7 5 4 3 3,,academy
+coreia-trainee-2,Copa Trainee Coreana - 2ª etapa,coreia,2,10 7 5 4 3 3,,trainee
+china-academy-2,Academy Chinesa - 2ª etapa,china,2,10 7 5 4 3 3,,academy
+china-trainee-2,Copa Trainee Chinesa - 2ª etapa,china,2,10 7 5 4 3 3,,trainee
+europa-academy-2,Academy Europeia - 2ª etapa,europa,2,10 7 5 4 3 3,,academy
+europa-trainee-2,Copa Trainee Europeia - 2ª etapa,europa,2,10 7 5 4 3 3,,trainee
+america_norte-academy-2,Academy Norte-Americana - 2ª etapa,america_norte,2,10 7 5 4 3 3,,academy
+america_norte-trainee-2,Copa Trainee Norte-Americana - 2ª etapa,america_norte,2,10 7 5 4 3 3,,trainee
+brasil-academy-2,Academy Brasileira - 2ª etapa,brasil,2,10 7 5 4 3 3,,academy
+brasil-trainee-2,Copa Trainee Brasileira - 2ª etapa,brasil,2,10 7 5 4 3 3,,trainee
+pacifico-academy-2,Academy do Pacífico - 2ª etapa,pacifico,2,10 7 5 4 3 3,,academy
+pacifico-trainee-2,Copa Trainee do Pacífico - 2ª etapa,pacifico,2,10 7 5 4 3 3,,trainee
+coreia-academy-3,Academy Coreana - 3ª etapa,coreia,3,15 10 7 5 4 4,,academy
+coreia-trainee-3,Copa Trainee Coreana - 3ª etapa,coreia,3,15 10 7 5 4 4,,trainee
+china-academy-3,Academy Chinesa - 3ª etapa,china,3,15 10 7 5 4 4,,academy
+china-trainee-3,Copa Trainee Chinesa - 3ª etapa,china,3,15 10 7 5 4 4,,trainee
+europa-academy-3,Academy Europeia - 3ª etapa,europa,3,15 10 7 5 4 4,,academy
+europa-trainee-3,Copa Trainee Europeia - 3ª etapa,europa,3,15 10 7 5 4 4,,trainee
+america_norte-academy-3,Academy Norte-Americana - 3ª etapa,america_norte,3,15 10 7 5 4 4,,academy
+america_norte-trainee-3,Copa Trainee Norte-Americana - 3ª etapa,america_norte,3,15 10 7 5 4 4,,trainee
+brasil-academy-3,Academy Brasileira - 3ª etapa,brasil,3,15 10 7 5 4 4,,academy
+brasil-trainee-3,Copa Trainee Brasileira - 3ª etapa,brasil,3,15 10 7 5 4 4,,trainee
+pacifico-academy-3,Academy do Pacífico - 3ª etapa,pacifico,3,15 10 7 5 4 4,,academy
+pacifico-trainee-3,Copa Trainee do Pacífico - 3ª etapa,pacifico,3,15 10 7 5 4 4,,trainee

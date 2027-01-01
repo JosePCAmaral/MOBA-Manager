@@ -34,7 +34,7 @@ function escalacao(mundo: Mundo, lado: Lado, l: Lados, sementePool: string): Esc
     POSICOES.map((posicao): [Posicao, Jogador] => {
       const atributos = Object.fromEntries(ATRIBUTOS.map((a) => [a, l.over])) as Record<Atributo, number>
       const pool = { id: `${sementePool}:${posicao}`, posicao }
-      return [posicao, { id: `${lado}-${posicao}`, nick: posicao, timeId: lado, posicao, idade: 22, potencial: 90, atributos, maestrias: gerarMaestrias(pool, {}, mundo.campeoes) }]
+      return [posicao, { id: `${lado}-${posicao}`, nick: posicao, timeId: lado, regiaoId: '', posicao, idade: 22, potencial: 90, atributos, maestrias: gerarMaestrias(pool, {}, mundo.campeoes) }]
     }),
   ) as Record<Posicao, Jogador>
   const entrosamento = ((l.entrosamento ?? ENTROSAMENTO.inicial) - ENTROSAMENTO.inicial) * ENTROSAMENTO.porPonto

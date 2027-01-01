@@ -50,7 +50,10 @@ export type Fase = 'inicio' | 'meio' | 'fim'
 export interface Jogador {
   id: string
   nick: string
+  /** Vazio: livre para contratar. */
   timeId: string
+  /** De onde ele é. Fora dela, conta como estrangeiro. */
+  regiaoId: string
   posicao: Posicao
   idade: number
   potencial: number
@@ -127,6 +130,8 @@ export interface Regras {
   melhorDe: 1 | 3 | 5
   fearless: boolean
   draft: PassoDraft[]
+  /** Quantos jogadores de outras regiões cabem no elenco. */
+  estrangeiros: number
 }
 
 export const TIPOS_FASE = ['todosContraTodos', 'suico', 'eliminacao', 'eliminacaoDupla'] as const
@@ -184,6 +189,11 @@ export interface Competicao {
   fases: FaseCompeticao[]
 }
 
+export const CATEGORIAS_BASE = ['academy', 'trainee'] as const
+export type CategoriaBase = (typeof CATEGORIAS_BASE)[number]
+/** Etapa de liga jogada pelas equipes da base. */
+export type CompeticaoDaBase = Competicao & { categoria: CategoriaBase }
+
 /** Um trecho do ano, em semanas, incluindo as duas pontas. */
 export interface Periodo {
   inicio: number
@@ -210,6 +220,9 @@ export interface Mundo {
   patchSemanas: number
   /** Na ordem da planilha. */
   competicoes: Competicao[]
+  competicoesDaBase: CompeticaoDaBase[]
+  /** Nomes para os jogadores que surgem durante a carreira. */
+  nicks: string[]
   /** Os períodos do ano, em ordem. O último termina o ano. */
   calendario: Periodo[]
 }

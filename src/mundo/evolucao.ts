@@ -123,6 +123,7 @@ export function ritmoDeEvolucao(j: Jogador, e: EstadoJogador, tecnico: number): 
   const intensidade = e.foco.tipo === 'tecnico' ? intensidadeDoTecnico(j, e, idadeDoForte, energiaDoForte) : e.intensidade
   const anual = pontosPorAno(j, tecnico, { foco: e.foco, intensidade })
   const { rapido, normal, lento } = EVOLUCAO.ritmo
+  if (pontosDaIdade(j.idade) > 0 && j.potencial - calcularOver(j) <= EVOLUCAO.quaseNoPotencial) return 'lento'
   return anual < 0 ? 'queda' : anual >= rapido ? 'rapido' : anual >= normal ? 'normal' : anual >= lento || pontosDaIdade(j.idade) > 0 ? 'lento' : 'estavel'
 }
 

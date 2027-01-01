@@ -154,24 +154,24 @@ export const TREINO = {
 export const EVOLUCAO = {
   /** Pontos de over por ano. */
   porIdade: [
-    { ate: 20, pontos: 4.5 },
+    { ate: 20, pontos: 4 },
     { ate: 24, pontos: 2.5 },
     { ate: 26, pontos: 0.8 },
     { ate: 28, pontos: -0.8 },
     { ate: 30, pontos: -1.5 },
     { ate: Infinity, pontos: -2.5 },
   ],
-  /** A menos pontos que isto do potencial, a subida vai freando. */
-  distanciaCheia: 8,
+  /** A menos pontos que isto do potencial, a subida vai freando. Quase todo titular está a menos de 6: um freio mais longo apaga o treino. */
+  distanciaCheia: 3,
   /** A queda para aqui, em pontos abaixo do potencial. Sem aposentadoria nem jovens novos, um piso mais baixo esvazia as ligas em 10 anos. */
   quedaMaxima: 4,
-  intensidade: { leve: 0.7, normal: 1, forte: 1.2 },
+  intensidade: { leve: 0.7, normal: 1, forte: 1.35 },
   descanso: 0.3,
   /** Quem não entra em jogo nenhum numa semana com jogos evolui só esta parte. */
   parado: 0.6,
   jogosCheios: 2,
   /** O atributo em foco e os outros, na subida. Na queda, o do foco não cai. */
-  foco: 2,
+  foco: 3,
   fora: 0.85,
   /** Sorte da semana em cada atributo, para mais ou para menos. */
   variacao: 0.5,
@@ -181,6 +181,8 @@ export const EVOLUCAO = {
   },
   /** Pontos de over por ano para cada palavra da ficha. */
   ritmo: { rapido: 3, normal: 1, lento: 0.25 },
+  /** Um jovem a até tantos pontos do potencial aparece como lento, para a ficha não entregar quem já chegou. */
+  quaseNoPotencial: 1,
 } as const
 
 export const STAFF = {

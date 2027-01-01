@@ -12,7 +12,7 @@
     "balancear": "tsx scripts/balancear.ts",
     "temporadas": "tsx scripts/temporadas.ts",
     "pack": "tsx scripts/empacotar.ts",
-    "telas": "npm run build && node scripts/telas.mjs"
+    "telas": "npm run build && tsx scripts/telas.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.2",

@@ -1,6 +1,8 @@
 import { distribuirDias } from '../mundo/agenda'
 import { FORMATOS } from '../mundo/formatos/formato'
-import { ORIGENS, TIPOS_FASE, type Competicao, type FaseCompeticao, type Liga, type Periodo, type Time, type Vaga } from '../tipos'
+import {
+  CATEGORIAS_BASE, ORIGENS, TIPOS_FASE, type CategoriaBase, type Competicao, type CompeticaoDaBase, type FaseCompeticao, type Liga, type Periodo, type Time, type Vaga,
+} from '../tipos'
 import type { Problema } from './csv'
 import type { Leitor } from './leitor'
 
@@ -18,9 +20,14 @@ interface Contexto {
   times: Time[]
   problemas: Problema[]
 }
-interface FaseLida { l: Leitor; fase: FaseCompeticao; competicao: Competicao }
-interface VagaLida { l: Leitor; vaga: Vaga; competicao: Competicao }
+/** As do time principal não têm categoria. */
+type Lida = Competicao & { categoria?: CategoriaBase }
+interface FaseLida { l: Leitor; fase: FaseCompeticao; competicao: Lida }
+interface VagaLida { l: Leitor; vaga: Vaga; competicao: Lida }
 
+const ehDaBase = (c: Lida): c is CompeticaoDaBase => c.categoria !== undefined
+/** Cada categoria joga com outros jogadores, e por isso tem as suas etapas e semanas. */
+const chaveDaEtapa = (ligaId: string, etapa: number | undefined, categoria = '') => `${categoria}:${ligaId}:${etapa}`
 const ultimaSemana = (f: FaseCompeticao) => f.semana + f.semanas - 1
 const inicioDe = (c: Competicao) => Math.min(...c.fases.map((f) => f.semana))
 const fimDe = (c: Competicao) => Math.max(...c.fases.map(ultimaSemana))
@@ -33,11 +40,11 @@ const melhorDe = (l: Leitor, coluna: string) => {
 }
 
 /** Lê as quatro planilhas do ano e confere se o calendário pode ser jogado. */
-export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; calendario: Periodo[] } {
+export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; competicoesDaBase: CompeticaoDaBase[]; calendario: Periodo[] } {
   const { planilha, idsRegioes, ligas, leitoresLigas, times, problemas } = ctx
   const erros = () => problemas.filter((p) => p.nivel === 'erro').length
   const antes = erros()
-  const linhasCompeticoes = planilha('competicoes.csv', ['id', 'nome', 'pontos'], ['liga', 'etapa', 'sede'])
+  const linhasCompeticoes = planilha('competicoes.csv', ['id', 'nome', 'pontos'], ['liga', 'etapa', 'sede', 'categoria'])
   const linhasFases = planilha(
     'fases.csv', ['competicao', 'id', 'nome', 'tipo', 'semana', 'semanas', 'dias'],
     ['grupos', 'times', 'recebe', 'piores_ligas', 'avancam', 'melhor_de', 'melhor_de_decisivo', 'fearless'],
@@ -45,26 +52,29 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; cale
   const linhasVagas = planilha('vagas.csv', ['competicao', 'fase', 'origem'], ['liga', 'etapa', 'posicao', 'liga_de', 'liga_posicao', 'exceto'])
   const linhasCalendario = planilha('calendario.csv', ['inicio', 'fim', 'nome', 'janela'])
   // Com uma planilha faltando, cada referência a ela repetiria o mesmo erro.
-  if (erros() > antes) return { competicoes: [], calendario: [] }
+  if (erros() > antes) return { competicoes: [], competicoesDaBase: [], calendario: [] }
 
   const idsLigas = new Set(ligas.map((l) => l.id))
   const calendario = lerCalendario(linhasCalendario)
 
-  const competicoes = linhasCompeticoes.map((l): Competicao => ({
+  const competicoes = linhasCompeticoes.map((l): Lida => ({
     id: l.texto('id'), nome: l.texto('nome'), pontos: lerPontos(l), fases: [],
     ...(l.opcional('liga') !== '' && { ligaId: l.referencia('liga', 'A liga', idsLigas, 'ligas.csv') }),
     ...((l.opcional('liga') !== '' || l.opcional('etapa') !== '') && { etapa: l.inteiro('etapa', 1, 20) }),
     ...(l.opcional('sede') !== '' && { sedes: lerSedes(l, idsRegioes) }),
+    ...(l.opcional('categoria') !== '' && { categoria: l.lista('categoria', 'Categoria', CATEGORIAS_BASE) }),
   }))
-  const porId = new Map<string, Competicao>()
-  const etapas = new Map<string, Competicao>()
+  const resultado = () => ({ competicoes: competicoes.filter((c) => !ehDaBase(c)), competicoesDaBase: competicoes.filter(ehDaBase), calendario })
+  const porId = new Map<string, Lida>()
+  const etapas = new Map<string, Lida>()
   linhasCompeticoes.forEach((l, i) => {
     const c = competicoes[i]!
     if (c.id !== '' && porId.has(c.id)) l.problema('id', `O id "${c.id}" está repetido.`)
     else porId.set(c.id, c)
+    if (ehDaBase(c) && c.ligaId === undefined) return l.problema('liga', 'Competições da base precisam de uma liga.')
     if (c.etapa === undefined) return
     if (c.ligaId === undefined) return l.problema('liga', 'Preencha a liga desta etapa, ou deixe a etapa vazia em um torneio.')
-    const chave = `${c.ligaId}:${c.etapa}`
+    const chave = chaveDaEtapa(c.ligaId, c.etapa, c.categoria)
     if (etapas.has(chave)) l.problema('etapa', `A liga "${c.ligaId}" já tem a etapa ${c.etapa}.`)
     else etapas.set(chave, c)
   })
@@ -82,7 +92,7 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; cale
   })
   leitoresLigas.forEach((l, i) => {
     // As divisões de baixo podem existir só para os treinos.
-    if (ligas[i]!.tier === 1 && !competicoes.some((c) => c.ligaId === ligas[i]!.id)) l.problema('id', `A liga "${ligas[i]!.nome}" não tem nenhuma competição.`)
+    if (ligas[i]!.tier === 1 && !competicoes.some((c) => !ehDaBase(c) && c.ligaId === ligas[i]!.id)) l.problema('id', `A liga "${ligas[i]!.nome}" não tem nenhuma competição.`)
   })
 
   const vagas = linhasVagas.flatMap((l): VagaLida[] => {
@@ -91,17 +101,24 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; cale
     const idFase = l.texto('fase')
     const fase = competicao?.fases.find((f) => f.id === idFase)
     if (competicao && !fase && idFase !== '') l.problema('fase', `A fase "${idFase}" não está em fases.csv para "${competicao.id}".`)
+    const origem = vaga.ligaDe && porId.get(vaga.ligaDe.competicaoId)
+    if (origem && ehDaBase(origem)) {
+      l.problema('liga_de', `"${origem.nome}" é da base e não dá vaga a outras competições.`)
+    }
     if (!competicao || !fase) return []
+    if (ehDaBase(competicao) && (vaga.origem !== 'liga' || vaga.ligaId !== competicao.ligaId)) {
+      l.problema('origem', `Na base entram todos os times da liga: use a origem "liga" com "${competicao.ligaId}".`)
+    }
     fase.vagas.push(vaga)
     return [{ l, vaga, competicao }]
   })
   // As contas a seguir só fazem sentido com cada linha correta.
-  if (erros() > antes) return { competicoes, calendario }
+  if (erros() > antes) return resultado()
 
   const timesDaLiga = (id: string) => times.filter((t) => t.ligaId === id).length
   const fimDoAno = Math.max(...calendario.map((p) => p.fim))
   for (const lida of fases) conferirFase(lida, timesDaLiga, fimDoAno)
-  if (erros() > antes) return { competicoes, calendario }
+  if (erros() > antes) return resultado()
 
   const ligasDe = (c: Competicao, vistas: Competicao[] = []): string[] =>
     vistas.includes(c) ? [] : [...new Set(c.fases.flatMap((f) => f.vagas).flatMap((v) => ligasDaVaga(v, porId, (x) => ligasDe(x, [...vistas, c]))))]
@@ -119,7 +136,7 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; cale
       }
     }
   }
-  return { competicoes, calendario }
+  return resultado()
 }
 
 function lerCalendario(linhas: Leitor[]): Periodo[] {
@@ -245,6 +262,15 @@ function conferirFase({ l, fase: f, competicao: c }: FaseLida, timesDaLiga: (id:
   }
   if (f.times < 2 * f.grupos) return l.problema('grupos', 'Cada grupo precisa de pelo menos 2 times.')
 
+  // O jogador pode fechar a categoria, e a competição segue sem o time dele.
+  if (ehDaBase(c) && f.recebe === undefined) {
+    if (f.tipo !== 'todosContraTodos') return l.problema('tipo', 'A primeira fase de uma competição da base precisa ser todos_contra_todos.')
+    const sobram = f.times - 1
+    const menorGrupo = Math.floor(sobram / f.grupos)
+    if (menorGrupo < 2) return l.problema('grupos', `Um time pode fechar a base, e sobrariam ${sobram}. Cada grupo precisa de pelo menos 2.`)
+    if (f.avancam > menorGrupo * f.grupos) return l.problema('avancam', `Um time pode fechar a base, e sobrariam ${sobram}. Use no máximo ${menorGrupo * f.grupos}.`)
+  }
+
   let rodadas: number
   try {
     const nomes = Array.from({ length: f.times }, (_, i) => String(i))
@@ -273,7 +299,7 @@ function conferirVaga({ l, vaga: v, competicao: c }: VagaLida, etapas: Map<strin
   if (v.origem !== 'classificacao') return
   // Com `liga_de`, a liga só se conhece durante o ano: todas as possíveis precisam servir.
   for (const liga of ligasDaVaga(v, porId, ligasDe)) {
-    const etapa = etapas.get(`${liga}:${v.etapa}`)
+    const etapa = etapas.get(chaveDaEtapa(liga, v.etapa))
     if (!etapa) l.problema('etapa', `A liga "${liga}" não tem a etapa ${v.etapa}.`)
     else conferir(etapa, v.posicao!, 'etapa', 'posicao')
   }
@@ -289,7 +315,7 @@ function ligasDaVaga(v: Vaga, porId: Map<string, Competicao>, ligasDe: (c: Compe
 function conferirSemanas(fases: FaseLida[], ligasDe: (c: Competicao) => string[]) {
   fases.forEach(({ l, fase, competicao }, i) => {
     const conflito = fases.slice(0, i).find((x) =>
-      x.competicao !== competicao && x.fase.semana <= ultimaSemana(fase) && fase.semana <= ultimaSemana(x.fase)
+      x.competicao !== competicao && x.competicao.categoria === competicao.categoria && x.fase.semana <= ultimaSemana(fase) && fase.semana <= ultimaSemana(x.fase)
       && ligasDe(x.competicao).some((id) => ligasDe(competicao).includes(id)))
     if (conflito) {
       l.problema('semana', `Os mesmos times podem estar em "${conflito.competicao.nome}" na semana ${Math.max(fase.semana, conflito.fase.semana)}.`)

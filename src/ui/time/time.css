@@ -2,7 +2,7 @@
 .do-time { display: flex; align-items: center; justify-content: inherit; gap: inherit; min-width: 0; min-height: 0; padding: 0; border-radius: 10px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; }
 .metade .do-time { display: block; position: absolute; inset: 0; border-radius: 0; }
 .inicio > header .do-time { flex: none; }
-.classificacao .do-time, .painel-resumo .do-time { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.classificacao .do-time, .painel-resumo td .do-time { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .elenco { display: grid; gap: calc(5 * var(--u)); }
 .elenco ul { display: grid; gap: calc(5 * var(--u)); padding: 0; list-style: none; }

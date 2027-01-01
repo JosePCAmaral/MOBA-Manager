@@ -1,6 +1,7 @@
 import { ENTROSAMENTO, ESTADO } from '../motor/constantes'
 import type { Patch } from '../motor/draft'
 import { escalarTitulares } from '../motor/escalar'
+import { calcularOver } from '../motor/jogador'
 import type { Atributo, Escalacao, EstadoSemanal, FuncaoStaff, Mundo, Posicao } from '../tipos'
 import type { Carreira } from './carreira'
 
@@ -51,6 +52,8 @@ export interface Vestiario {
   trocasStaff: FuncaoStaff[]
   /** Os atributos que mudaram na última semana. */
   relatorio: { jogadorId: string; atributo: Atributo; de: number; para: number }[]
+  /** jogadorId -> over no primeiro dia da temporada. Falta nas carreiras de antes dele, até a virada do ano. */
+  overNoComeco?: Record<string, number>
 }
 
 /** O que uma série precisa saber além da tabela. */
@@ -72,8 +75,11 @@ export function criarVestiario(mundo: Mundo): Vestiario {
     patch: { numero: 0, semana: 0, efeitos: {}, proximo: null },
     trocasStaff: [],
     relatorio: [],
+    overNoComeco: oversDe(mundo),
   }
 }
+
+export const oversDe = (mundo: Mundo) => Object.fromEntries(mundo.jogadores.map((j) => [j.id, calcularOver(j)]))
 
 const entre = (min: number, max: number, v: number) => Math.min(max, Math.max(min, v)) + 0 // O +0 troca -0 por 0, que é o que volta do JSON.
 export const limitarForma = (v: number) => entre(-ESTADO.formaMaxima, ESTADO.formaMaxima, v)

@@ -19,7 +19,7 @@ O mercado estava na 3D. A pedido do usuário, ele vem para a 3C.
 | **3C, bloco 1** (tarefas 1 a 7) | Aposentadoria, novos talentos, academy, trainee, soloQ com estatísticas, aba Base |
 | **3C, bloco 2** (tarefas 8 a 11) | Comprar, vender, renovar, jogadores livres, times da IA negociando, aba Mercado |
 | **3C, final** (tarefa 12) | Balanceamento e conferência dos dois blocos |
-| **3D. Finanças** | Patrocínios, prêmios, salário da staff, extrato, previsão e saldo negativo |
+| **3D. Finanças** | Página de orçamento com extrato e previsão, fãs e aprovação, eventos e produtos, patrocínios, prêmios, salário da staff e saldo negativo |
 | **3E. Manager** | Sem mudança: diretoria, reputação, propostas de emprego, prêmios e recordes |
 
 O bloco 1 já é jogável sozinho.
@@ -194,11 +194,11 @@ Over inicial: potencial menos 22, 18, 14, 11, 8 ou 5, dos 16 aos 21 anos, com va
 - `nicks.csv`: coluna `nick`, com 600 nomes inventados, sem repetir jogadores do pack nem remeter a pessoas reais. Opcional.
 - `jogadores.csv`: coluna opcional `regiao`; vazia, vale a da liga do time. `time` vazio passa a ser aceito, e então `regiao` é obrigatória.
 - `competicoes.csv`: coluna opcional `categoria` (`academy` ou `trainee`; vazia é o time principal). São 36 linhas novas: por região e etapa, uma liga academy e uma copa trainee.
-- **Academy:** todos contra todos em MD1, com os 4 melhores em mata-mata MD1. **Trainee:** dois grupos em MD1, com 2 de cada no mata-mata. Jogos na segunda e na terça, nas semanas da etapa.
+- **Academy:** todos contra todos em MD1, com os 4 melhores em mata-mata MD1. **Trainee:** dois grupos em MD1, com 2 de cada no mata-mata. Jogos na segunda e na terça, nas semanas da etapa: a academy usa as 8 (7 e 1), e a trainee, 7 (6 e 1), para as finais não caírem juntas.
 - `regras.csv`: `estrangeiros`, 2. Opcional; sem ela vale 2.
 
 **Regras**
-- Linhas com `categoria` vão para `competicoesDaBase`. Elas exigem `liga`, não podem dar vaga a competições principais e não contam em "a liga não tem nenhuma competição".
+- Linhas com `categoria` vão para `competicoesDaBase`. Elas exigem `liga`, recebem só os times dela (origem `liga`), não podem dar vaga a competições principais e não contam em "a liga não tem nenhuma competição".
 - Conflito de semanas e etapa repetida são conferidos dentro de cada categoria.
 - A primeira fase de uma competição da base precisa funcionar com um time a menos, porque o jogador pode encerrar a categoria: `avancam` até `times - 1`, e tipo `todos_contra_todos`.
 

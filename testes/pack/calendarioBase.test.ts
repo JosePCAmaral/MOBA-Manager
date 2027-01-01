@@ -43,4 +43,24 @@ describe('calendário do pack base', () => {
     const md = (c: string, f: string) => regrasDaFase(m, comp(c, m), fase(c, f, m), false).melhorDe
     expect([md('brasil-2', 'regular'), md('brasil-2', 'playoffs'), md('europa-2', 'regular')]).toEqual([1, 5, 3])
   })
+
+  it('cada região do pack base tem academy e trainee nas 3 etapas', () => {
+    const daBase = mundo!.competicoesDaBase
+    expect(daBase).toHaveLength(36)
+    for (const l of mundo!.ligas.filter((x) => x.tier === 1)) {
+      const times = mundo!.times.filter((t) => t.ligaId === l.id).length
+      for (const categoria of ['academy', 'trainee'] as const) {
+        const dela = daBase.filter((c) => c.ligaId === l.id && c.categoria === categoria)
+        expect(dela.map((c) => c.etapa), l.id).toEqual([1, 2, 3])
+        for (const c of dela) {
+          const principal = comp(`${l.id}-${c.etapa}`)
+          expect(c.fases.map((f) => [f.tipo, f.times, f.melhorDe, f.dias])).toEqual([['todosContraTodos', times, 1, [0, 1]], ['eliminacao', 4, 1, [0, 1]]])
+          expect(c.fases[0]!.grupos).toBe(categoria === 'academy' ? 1 : 2)
+          const fim = (x: typeof principal) => Math.max(...x.fases.map((f) => f.semana + f.semanas - 1))
+          expect(c.fases[0]!.semana).toBe(principal.fases[0]!.semana)
+          expect(fim(c)).toBeLessThanOrEqual(fim(principal))
+        }
+      }
+    }
+  })
 })

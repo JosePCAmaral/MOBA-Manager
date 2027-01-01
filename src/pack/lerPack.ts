@@ -35,6 +35,7 @@ export const VERSAO_FORMATO = 1
 const JOGOS_MD5 = 5
 const MINIMO_POR_POSICAO = 12
 const PATCH_SEMANAS = 4
+const ESTRANGEIROS = 2
 
 export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Problema[] } {
   const problemas: Problema[] = []
@@ -102,6 +103,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
     orcamento: l.numero('orcamento', 0, 1e12),
   }))
   const idsTimes = ids(times)
+  const regiaoDoTime = new Map(times.map((t) => [t.id, ligas.find((x) => x.id === t.ligaId)?.regiaoId ?? '']))
 
   const colunasFuncoes = FUNCOES.map(paraSnake)
   const campeoes = comId(
@@ -127,7 +129,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   const colunasAtributos = ATRIBUTOS.map(paraSnake)
   const jogadores = comId(
-    planilha('jogadores.csv', ['id', 'nick', 'time', 'posicao', 'idade', 'over', 'potencial'], colunasAtributos),
+    planilha('jogadores.csv', ['id', 'nick', 'time', 'posicao', 'idade', 'over', 'potencial'], ['regiao', ...colunasAtributos]),
     (l, id): Jogador => {
       const posicao = l.lista('posicao', 'Posição', POSICOES)
       const over = Math.round(l.numero('over', 1, 99))
@@ -150,10 +152,14 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
         l.problema('potencial', `O potencial (${potencial}) é menor que o over (${over}) e será usado ${over}.`, 'aviso')
         potencial = over
       }
+      const timeId = l.opcional('time') === '' ? '' : l.referencia('time', 'O time', idsTimes, 'times.csv')
+      const regiao = l.opcional('regiao')
+      if (timeId === '' && regiao === '') l.problema('regiao', 'Jogador sem time precisa de uma região de regioes.csv.')
       return {
         id,
         nick: l.texto('nick'),
-        timeId: l.referencia('time', 'O time', idsTimes, 'times.csv'),
+        timeId,
+        regiaoId: regiao === '' ? regiaoDoTime.get(timeId) ?? '' : l.referencia('regiao', 'A região', idsRegioes, 'regioes.csv'),
         posicao,
         idade: l.numero('idade', 14, 60),
         potencial,
@@ -163,6 +169,16 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
     },
   )
   const idsJogadores = ids(jogadores)
+
+  // Opcional: sem a planilha, o jogo inventa os nomes.
+  const nicks: string[] = []
+  const emUso = new Set(jogadores.map((j) => j.nick))
+  for (const l of arquivos['nicks.csv'] === undefined ? [] : planilha('nicks.csv', ['nick'])) {
+    const nick = l.texto('nick')
+    if (nicks.includes(nick)) l.problema('nick', `O nick "${nick}" está repetido.`)
+    else if (emUso.has(nick)) l.problema('nick', `O nick "${nick}" já é de um jogador.`)
+    nicks.push(nick)
+  }
 
   // A planilha é opcional: sem ela, todo time tem uma staff mediana.
   const ocupadas = new Set<string>()
@@ -195,7 +211,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   const { regras, regrasDasLigas, patchSemanas } = lerRegras(planilha('regras.csv', ['chave', 'valor'], ['liga']), idsLigas, arquivos['regras.csv'] !== undefined, erro)
 
-  const { competicoes, calendario } = lerCompeticoes({ planilha, idsRegioes, ligas, leitoresLigas, times, problemas })
+  const { competicoes, competicoesDaBase, calendario } = lerCompeticoes({ planilha, idsRegioes, ligas, leitoresLigas, times, problemas })
 
   leitoresTimes.forEach((l, i) => {
     const doTime = jogadores.filter((j) => j.timeId === times[i]!.id)
@@ -219,7 +235,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   if (problemas.some((p) => p.nivel === 'erro')) return { problemas }
   for (const j of jogadores) j.maestrias = gerarMaestrias(j, informadas.get(j.id) ?? {}, campeoes)
-  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, patchSemanas, competicoes, calendario }, problemas }
+  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, patchSemanas, competicoes, competicoesDaBase, nicks, calendario }, problemas }
 }
 
 type Erro = (arquivo: string, mensagem: string, onde?: Partial<Problema>) => void
@@ -271,6 +287,8 @@ function lerRegras(leitores: Leitor[], idsLigas: Set<string>, existe: boolean, e
       } else {
         regras.draft = passos.map((p): PassoDraft => ({ tipo: p[0] === 'B' ? 'ban' : 'pick', vez: p[1] === '1' ? 1 : 2 }))
       }
+    } else if (chave === 'estrangeiros') {
+      regras.estrangeiros = l.inteiro('valor', 0, 20)
     } else if (chave === 'patch_semanas') {
       if (liga) l.problema('liga', 'O patch vale para todas as ligas. Deixe a coluna "liga" vazia.')
       patchSemanas = l.inteiro('valor', 0, 52)
@@ -279,5 +297,5 @@ function lerRegras(leitores: Leitor[], idsLigas: Set<string>, existe: boolean, e
     }
   }
   if (existe) for (const c of CHAVES_REGRAS) if (!vistas.has(`:${c}`)) erro('regras.csv', `Falta a regra "${c}" para todas as ligas.`)
-  return { regras: { melhorDe: 3, fearless: true, draft: [], ...gerais }, regrasDasLigas: Object.fromEntries(porLiga), patchSemanas }
+  return { regras: { melhorDe: 3, fearless: true, draft: [], estrangeiros: ESTRANGEIROS, ...gerais }, regrasDasLigas: Object.fromEntries(porLiga), patchSemanas }
 }

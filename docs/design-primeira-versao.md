@@ -134,7 +134,7 @@ Forma e moral comparam o resultado com o esperado pelo over: vencer um time frac
 ### Evolução **[C]**
 
 - Cada jogador tem um **potencial** verdadeiro, oculto. Você vê uma faixa, que olheiros melhores estreitam de ±10 até ±2. A faixa sempre contém o valor certo, mas ele pode estar em qualquer ponto dela.
-- A evolução semanal depende da idade, da distância até o potencial, do foco de treino, do tempo de jogo e do técnico. Um jovem promissor bem treinado ganha de 3 a 6 pontos por ano.
+- A evolução semanal depende da idade, da distância até o potencial, do foco de treino, do tempo de jogo e do técnico. Um jovem promissor bem treinado ganha de 3 a 6 pontos por ano, e quem tem de 21 a 24 anos, de 2 a 3. A subida só freia nos 3 últimos pontos antes do potencial. O treino forte rende 35% a mais que o normal. A ficha mostra quanto o over mudou na temporada.
 - Crescimento forte até 20 anos, moderado até 24, estável até 26 e queda gradual depois. Aposentadoria entre 28 e 36.
 - Enquanto não há aposentadoria nem jogadores novos (parte 3C), a queda para 4 pontos abaixo do potencial. Com 8, o over médio das ligas caía 6 pontos em 20 anos. A 3C deve rever esse número.
 - Cada jogador tem um foco por semana: **um atributo, um campeão ou descanso**. A intensidade pode ser leve, normal ou forte.
@@ -274,7 +274,7 @@ Em uma carreira de 20 anos no automático (`npm run temporadas -- 20`):
 
 | Medida | Meta | Medido na etapa 3B |
 |---|---|---|
-| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | -1,9 |
+| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | -2,7 |
 | Energia média ao entrar nas séries da fase regular | -3% a -0,5% | -0,56% |
 | Forma e moral médias do melhor time de cada liga | Abaixo de +1,5% | Até 0,4% e 1,1% |
 | Save no ano 20 | Até 5 MB | 3,1 MB |
@@ -336,6 +336,10 @@ Pedido do usuário. Além do treino individual, o time treina contra outros time
 - **Patrocínios:** até três, com valor fixo e bônus por meta.
 - Saldo negativo bloqueia contratações. Após 8 semanas, a diretoria vende jogadores.
 - A tela mostra saldo, extrato por categoria e previsão até o fim da temporada.
+- **Fãs e aprovação:** a org tem um número de fãs e uma aprovação de 0 a 100. Os fãs crescem com vitórias, títulos e jogadores famosos. A aprovação muda mais rápido, com resultados, contratações e vendas de ídolos.
+- **Eventos:** encontro com fãs, torneio amador, transmissão especial. Custam dinheiro, têm data, e rendem conforme os fãs e a aprovação. Com a aprovação baixa, podem dar prejuízo.
+- **Produtos:** camisa, mousepad, coleção de um jogador. Você escolhe o produto, a quantidade e o preço. As vendas dependem dos fãs e da aprovação, e o que sobra fica encalhado.
+- Antes de confirmar um evento ou produto, a tela mostra o custo e uma faixa de retorno, sem valor exato.
 
 ### Diretoria, reputação e emprego
 

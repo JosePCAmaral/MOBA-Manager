@@ -35,6 +35,24 @@ describe('evolução', () => {
     expect(calcularOver(jogador) - 70).toBeLessThanOrEqual(6)
   })
 
+  it('com 22 anos e 4 pontos até o potencial, um ano de treino aparece no over, mesmo no banco', () => {
+    for (let i = 0; i < 10; i++) {
+      const j = criarJogador({ idade: 22, atributos: atributosIguais(79), potencial: 83 })
+      const ganho = (jogos: number, x: Partial<EstadoJogador> = {}) => calcularOver(ano(j, estado({ foco: FOCO, ...x }), { tecnico: 65, semente: `b${i}` }, jogos).jogador) - 79
+      expect(ganho(2)).toBeGreaterThanOrEqual(2)
+      expect(ganho(0)).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('o treino forte rende pelo menos 30% a mais que o normal', () => {
+    const soma = (intensidade: 'normal' | 'forte') => {
+      const j = jovem({ idade: 22, potencial: 99 })
+      const r = ano(j, estado({ foco: FOCO, intensidade }))
+      return ATRIBUTOS.reduce((n, a) => n + r.jogador.atributos[a] - j.atributos[a] + (r.estado.progresso[a] ?? 0), 0)
+    }
+    expect(soma('forte') / soma('normal')).toBeGreaterThan(1.3)
+  })
+
   it('técnico melhor, mais intensidade e mais jogos fazem crescer mais', () => {
     const soma = (e: Partial<EstadoJogador>, tecnico: number, jogos: number) => {
       const { jogador, estado: fim } = ano(jovem({ potencial: 99 }), estado({ foco: FOCO, ...e }), { tecnico }, jogos)
@@ -68,14 +86,14 @@ describe('evolução', () => {
     expect(calcularOver(j)).toBe(81)
   })
 
-  it('o atributo em foco sobe cerca do dobro, e na queda não cai', () => {
+  it('o atributo em foco sobe cerca do triplo, e na queda não cai', () => {
     const ganho = (j: Jogador, x: Partial<EstadoJogador>, a: 'macro' | 'rota') => {
       const r = ano(j, estado(x))
       return r.jogador.atributos[a] + (r.estado.progresso[a] ?? 0) - j.atributos[a]
     }
     const livre = { foco: { tipo: 'campeao', campeaoId: 'c3' } } as const
     const j = jovem({ potencial: 99 })
-    expect(ganho(j, { foco: FOCO }, 'macro') / ganho(j, livre, 'macro')).toBeCloseTo(2, 0)
+    expect(ganho(j, { foco: FOCO }, 'macro') / ganho(j, livre, 'macro')).toBeCloseTo(3, 0)
     expect(ganho(j, { foco: FOCO }, 'rota') / ganho(j, livre, 'rota')).toBeCloseTo(0.85, 1)
     const velho = criarJogador({ idade: 31, atributos: atributosIguais(85), potencial: 85 })
     expect(ganho(velho, { foco: FOCO }, 'macro')).toBe(0)
@@ -102,7 +120,8 @@ describe('evolução', () => {
     const r = (idade: number, over: number, potencial: number) => ritmoDeEvolucao(criarJogador({ idade, atributos: atributosIguais(over), potencial }), estado({ foco: FOCO }), 60)
     expect([r(18, 70, 85), r(22, 78, 86), r(25, 80, 86), r(31, 85, 85), r(31, 77, 85)]).toEqual(['rapido', 'normal', 'lento', 'queda', 'estavel'])
     // Quem chegou ao potencial aparece como quem está perto dele: o valor exato é segredo.
-    expect([r(19, 85, 85), r(25, 85, 85)]).toEqual([r(19, 85, 86), r(25, 85, 86)])
+    expect([r(19, 85, 85), r(22, 85, 85), r(25, 85, 85)]).toEqual(['lento', 'lento', 'lento'])
+    expect([r(19, 85, 86), r(22, 85, 86), r(25, 85, 86)]).toEqual(['lento', 'lento', 'lento'])
   })
 })
 
@@ -114,7 +133,7 @@ describe('maestria', () => {
 
   it('foco em campeão sobe mais rápido nos fáceis, e metade acima de 90', () => {
     expect([com('c1', 50), com('c2', 50), com('c3', 50)]).toEqual([54, 53, 52])
-    expect(com('c1', 50, { intensidade: 'forte' })).toBe(54.8)
+    expect(com('c1', 50, { intensidade: 'forte' })).toBe(55.4)
     expect(com('c1', 92)).toBe(94)
     expect(com('c1', 99)).toBe(100)
   })
@@ -216,6 +235,17 @@ describe('na carreira', () => {
 
   it('guardar e reabrir no domingo dá a mesma carreira que seguir direto', () => {
     expect(passar(nova(), 28, (c) => JSON.parse(JSON.stringify(c)))).toEqual(passar(nova(), 28))
+  })
+
+  it('o over do começo da temporada fica guardado até a virada do ano', () => {
+    const c = nova()
+    const j = c.mundo.jogadores[0]!
+    expect(c.vestiario.overNoComeco![j.id]).toBe(calcularOver(j))
+    const melhor = { ...j, atributos: atributosIguais(77) }
+    const fim = passar(c, diasDoAno(mundo))
+    const virada = virarAno({ ...fim, mundo: { ...fim.mundo, jogadores: fim.mundo.jogadores.map((x) => (x.id === j.id ? melhor : x)) } })
+    expect(fim.vestiario.overNoComeco![j.id]).toBe(calcularOver(j))
+    expect(virada.vestiario.overNoComeco![j.id]).toBe(77)
   })
 
   it('todos fazem aniversário uma vez por ano', () => {

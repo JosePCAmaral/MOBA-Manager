@@ -103,6 +103,23 @@ describe('elenco', () => {
     expect(texto).toContain(`${de} a ${ate}`)
     expect(texto).not.toMatch(/\b95\b/)
   })
+
+  it('a ficha diz quanto o over mudou na temporada, e carreiras antigas não inventam um número', async () => {
+    const c = nova()
+    await abrir({ ...c, vestiario: { ...c.vestiario, overNoComeco: { ...c.vestiario.overNoComeco, 't8-topo': 75, 't8-cacador': 80 } } })
+    ficha('Nick t8 topo')
+    expect(screen.getByRole('dialog').textContent).toContain('Nesta temporada+2')
+    tocar('Fechar')
+    ficha('Nick t8 cacador')
+    expect(screen.getByRole('dialog').textContent).toContain('Nesta temporada-3')
+    const { overNoComeco: _, ...antigo } = c.vestiario
+    cleanup()
+    fabrica = new IDBFactory()
+    carreiras = outraAba()
+    await abrir({ ...c, vestiario: antigo })
+    ficha('Nick t8 topo')
+    expect(screen.getByRole('dialog').textContent).not.toContain('Nesta temporada')
+  })
 })
 
 it('com a série em andamento, Escalar e Contratar ficam desligados e dizem por quê, e o treino segue livre', async () => {

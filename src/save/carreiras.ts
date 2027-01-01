@@ -1,12 +1,13 @@
 import type { Dia } from '../dia/dia'
 import type { Carreira } from '../mundo/carreira'
+import { diasDoAno } from '../mundo/temporada'
 import type { Time } from '../tipos'
 import { criarBanco, semEspaco, type Banco, type Loja } from './banco'
 import { lerCarreira, MIGRACOES, refazerSerie, salvarSerie, serieDeHoje, VersaoNova, type Migracoes, type SaveSerie } from './formato'
 
 export const VAGAS = [1, 2, 3] as const
 
-export interface ResumoCarreira { vaga: number; manager: string; time: Time; temporada: number; dia: number; /** Muda a cada gravação na vaga. */ revisao: number }
+export interface ResumoCarreira { vaga: number; manager: string; time: Time; temporada: number; /** O último do ano, se ele já terminou. */ dia: number; /** Muda a cada gravação na vaga. */ revisao: number }
 export type Gravacao = 'ok' | 'cheio' | 'outraAba'
 export type Abertura =
   | { ok: true; carreira: Carreira; serie: Dia | null; aviso: string | null }
@@ -63,7 +64,7 @@ async function novaRevisao(l: Loja): Promise<number> {
 }
 
 const resumir = (vaga: number, c: Carreira): Omit<ResumoCarreira, 'revisao'> =>
-  ({ vaga, manager: c.manager, time: c.mundo.times.find((t) => t.id === c.timeId)!, temporada: c.temporada.numero, dia: c.dia })
+  ({ vaga, manager: c.manager, time: c.mundo.times.find((t) => t.id === c.timeId)!, temporada: c.temporada.numero, dia: Math.min(c.dia, diasDoAno(c.mundo) - 1) })
 
 export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: { banco?: Banco; migracoes?: Migracoes } = {}): Carreiras {
   /** O que esta aba abriu ou gravou por último em cada vaga. */

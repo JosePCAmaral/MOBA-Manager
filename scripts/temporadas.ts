@@ -1,11 +1,11 @@
-import { agir, type Dia } from '../src/dia/dia'
 import { ligaTemJogos } from '../src/mundo/consultas'
-import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, virarAno, type Carreira } from '../src/mundo/carreira'
+import { avancarDia, criarCarreira, virarAno, type Carreira } from '../src/mundo/carreira'
 import { overDaEscalacao } from '../src/mundo/desempenho'
 import { seriesDoDia } from '../src/mundo/temporada'
 import { escalarNaCarreira } from '../src/mundo/vestiario'
 import { lerPack } from '../src/pack/lerPack'
 import { carregarPack } from './carregarPack'
+import { jogarMinhaSerie } from './jogarMinhaSerie'
 
 /** Uma carreira inteira sem ninguém mexer em nada: o técnico de cada time, inclusive o meu, decide tudo. Uso: npm run temporadas -- [anos] [semente] */
 const anos = Number(process.argv[2] ?? 5)
@@ -23,16 +23,6 @@ const timesDa = new Map(ligas.map((l) => [l.id, mundo.times.filter((t) => t.liga
 const over = (c: Carreira, timeId: string) => overDaEscalacao(escalarNaCarreira(c, timeId))
 const overDaLiga = (c: Carreira, ligaId: string) => media(timesDa.get(ligaId)!.map((t) => over(c, t)))
 const melhorDa = (c: Carreira, ligaId: string) => timesDa.get(ligaId)!.map((id) => ({ id, over: over(c, id) })).reduce((m, x) => (x.over > m.over ? x : m)).id
-
-function jogarMinhaSerie(c: Carreira): Carreira {
-  const modos = { modoDraft: 'simulado', modoPartida: 'direta' } as const
-  let d: Dia = criarMinhaSerie(c, { ...modos, estilo: 'medio', relogio: false })
-  while (d.fase !== 'fim') {
-    if (d.fase !== 'lados') d = agir(d, { tipo: 'proximoJogo', ...modos })
-    else d = agir(d, { tipo: 'lados', escolha: d.escolhaRival?.tipo === 'lado' ? { tipo: 'ordem', ordem: 'primeiro' } : { tipo: 'lado', lado: 'azul' } })
-  }
-  return registrarMinhaSerie(c, d)
-}
 
 /** As etapas de liga e os torneios vencidos, para o fim do relatório. */
 const etapas: { ligaId: string; favorito: string; campeao: string }[] = []

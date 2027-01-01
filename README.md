@@ -60,6 +60,8 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 ### Times e reservas
 
 - **Reservas:** `jogadores.csv` aceita quantos jogadores por posição você quiser. Na carreira, o técnico escala quem rende mais no dia, com vantagem para quem vinha jogando.
+- **`regiao`:** de onde o jogador é. Opcional: vazia, vale a da liga do time. Com `time` vazio, o jogador fica sem time, e a região é obrigatória.
+- **`nicks.csv`:** nomes para os jogadores que surgirem durante a carreira. Opcional.
 - **`potencial`:** o máximo que o jogador alcança com idade e treino. No jogo, aparece só como uma faixa.
 - **Times de acesso:** liga com `tier` 2 ou mais em `ligas.csv` pode ficar sem competição. Os times dela aparecem no amistoso, mas não em Nova carreira nem nos rankings. Na carreira, eles treinam com os times da mesma região.
 
@@ -85,6 +87,8 @@ A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profi
 - **Formatos (`tipo`):** `todos_contra_todos`, `suico`, `eliminacao` e `eliminacao_dupla`.
 - **`melhor_de` vazio:** vale o da liga em `regras.csv`.
 - **`sede` em `competicoes.csv`:** as regiões que recebem o torneio, separadas por espaço, uma por ano, em rodízio. Durante o torneio, os times classificados treinam entre si e com os times dessa região. Opcional: sem ela, só entre si.
+- **`categoria` em `competicoes.csv`:** `academy` ou `trainee`, para competições da base. Vazia, é do time principal. A primeira fase precisa ser `todos_contra_todos`, entram todos os times da liga, e tudo precisa funcionar com um time a menos.
+- **`estrangeiros` em `regras.csv`:** quantos jogadores de outras regiões cabem no elenco, no geral ou por liga. Opcional: sem ela, são 2.
 - **`patch_semanas` em `regras.csv`:** de quantas em quantas semanas sai um patch; `0` desliga. Opcional: sem ela, são 4. Nenhum patch entra no meio de um torneio.
 - **`avancam`:** quantos times passam, somando os grupos. A fase seguinte os recebe com `recebe`.
 - **`origem` em `vagas.csv`:** `liga` (todos os times), `classificacao` (uma posição em uma etapa), `pontos` (o próximo em pontos no ano) ou `torneio` (o próprio time que ficou naquela posição de um torneio).

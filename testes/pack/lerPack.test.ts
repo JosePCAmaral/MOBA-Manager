@@ -142,7 +142,7 @@ describe('lerPack', () => {
     const { mundo, problemas } = lerPack(comLigas('l1,melhor_de,5\nl1,fearless,nao'))
     expect(problemas).toEqual([])
     expect(mundo!.regrasDasLigas).toEqual({ l1: { melhorDe: 5, fearless: false } })
-    expect(regrasDaLiga(mundo!, 'l1')).toEqual({ melhorDe: 5, fearless: false, draft: mundo!.regras.draft })
+    expect(regrasDaLiga(mundo!, 'l1')).toEqual({ melhorDe: 5, fearless: false, draft: mundo!.regras.draft, estrangeiros: 2 })
     expect(regrasDaLiga(mundo!, 'outra')).toEqual(mundo!.regras)
   })
 

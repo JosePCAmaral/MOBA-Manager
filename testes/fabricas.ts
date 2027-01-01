@@ -32,6 +32,7 @@ export function criarJogador(parcial: Partial<Jogador> = {}): Jogador {
     id: 'j1',
     nick: 'Teste',
     timeId: 't1',
+    regiaoId: 'r1',
     posicao: 'meio',
     idade: 21,
     potencial: 90,
@@ -108,6 +109,7 @@ export function criarMundoTeste(): Mundo {
         tipo: p[0] === 'B' ? 'ban' : 'pick',
         vez: p[1] === '1' ? 1 : 2,
       })),
+      estrangeiros: 2,
     },
     regrasDasLigas: {},
     patchSemanas: 4,
@@ -118,6 +120,8 @@ export function criarMundoTeste(): Mundo {
         semana: 1, semanas: 1, dias: [5], vagas: [{ origem: 'liga', ligaId: 'l1', exceto: [] }],
       }],
     }],
+    competicoesDaBase: [],
+    nicks: [],
     calendario: [{ inicio: 1, fim: 2, nome: 'Temporada', janela: false }],
   }
 }
