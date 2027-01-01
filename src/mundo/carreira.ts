@@ -6,7 +6,7 @@ import { DIAS_DA_SEMANA } from './agenda'
 import { aplicarSerie } from './desempenho'
 import { semEstatisticas } from './estatisticas'
 import type { Serie } from './formatos/formato'
-import { virarSemana } from './semana'
+import { semanaAbsoluta, virarSemana } from './semana'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
 import { criarVestiario, salaDe, type Vestiario } from './vestiario'
@@ -35,10 +35,6 @@ export type Parada =
   | { tipo: 'fimDoAno' }
 
 export type MinhaSerie = EnderecoSerie & { serie: Serie }
-
-/** A semana de hoje, contando desde a primeira da carreira. */
-export const semanaAbsoluta = (c: Carreira) =>
-  (c.temporada.numero - 1) * (diasDoAno(c.mundo) / DIAS_DA_SEMANA) + Math.floor(c.dia / DIAS_DA_SEMANA) + 1
 
 const sementeDoAno = (semente: string, numero: number) => `${semente}:${numero}`
 
@@ -140,9 +136,10 @@ export function virarAno(c: Carreira): Carreira {
   }
   const anteriores = [...c.anteriores, encerrada].slice(-2)
   const numero = temporada.numero + 1
+  const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: j.idade + 1 })) }
   return {
-    ...c, dia: 0, anteriores,
-    temporada: criarTemporada(c.mundo, numero, sementeDoAno(c.semente, numero), anteriores),
+    ...c, mundo, dia: 0, anteriores,
+    temporada: criarTemporada(mundo, numero, sementeDoAno(c.semente, numero), anteriores),
     historico: [...c.historico, { temporada: temporada.numero, campeoes }],
   }
 }

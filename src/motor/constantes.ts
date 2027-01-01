@@ -117,6 +117,44 @@ export const ESTADO = {
 
 export const MAESTRIA = {
   porJogo: 0.6,
+  /** Uma semana de treino normal com foco no campeão, pela dificuldade dele. */
+  porTreino: { 1: 5, 2: 4, 3: 3 },
+  /** Daqui para cima, o treino rende metade. */
+  dificilAcimaDe: 90,
+  /** Depois de tantas semanas sem jogar nem treinar, perde um pouco por semana até o piso. */
+  semUso: { semanas: 8, perda: 0.5, piso: 40 },
+} as const
+
+export const EVOLUCAO = {
+  /** Pontos de over por ano. */
+  porIdade: [
+    { ate: 20, pontos: 4.5 },
+    { ate: 24, pontos: 2.5 },
+    { ate: 26, pontos: 0.8 },
+    { ate: 28, pontos: -0.8 },
+    { ate: 30, pontos: -1.5 },
+    { ate: Infinity, pontos: -2.5 },
+  ],
+  /** A menos pontos que isto do potencial, a subida vai freando. */
+  distanciaCheia: 8,
+  /** A queda para aqui, em pontos abaixo do potencial. */
+  quedaMaxima: 8,
+  intensidade: { leve: 0.7, normal: 1, forte: 1.2 },
+  descanso: 0.3,
+  /** Quem não entra em jogo nenhum numa semana com jogos evolui só esta parte. */
+  parado: 0.6,
+  jogosCheios: 2,
+  /** O atributo em foco e os outros, na subida. Na queda, o do foco não cai. */
+  foco: 2,
+  fora: 0.85,
+  /** Sorte da semana em cada atributo, para mais ou para menos. */
+  variacao: 0.5,
+  tecnico: {
+    minimo: 0.85, ganho: 0.3,
+    energiaDeDescanso: -0.035, energiaDoForte: -0.02, idadeDoForte: 20, idadeDosAtributos: 24, chanceDeErro: 0.3,
+  },
+  /** Pontos de over por ano para cada palavra da ficha. */
+  ritmo: { rapido: 3, normal: 1, lento: 0.25 },
 } as const
 
 export const DISPUTA = {

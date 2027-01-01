@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { simularSerie, type ResumoSerie } from '../../src/mundo/simularSerie'
 import type { ConfigSerie } from '../../src/motor/serie'
-import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, semanaAbsoluta, type Carreira } from '../../src/mundo/carreira'
+import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { semanaAbsoluta } from '../../src/mundo/semana'
 import { aplicarSerie, chanceEsperada } from '../../src/mundo/desempenho'
 import { inverterSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, seriesDoDia } from '../../src/mundo/temporada'
@@ -172,14 +173,16 @@ describe('no fim do domingo', () => {
   const estado = (c: Carreira, id: string) => c.vestiario.jogadores[id]!
 
   it('recupera a energia, menos o treino da semana, sem passar de zero', () => {
-    const cansados = { 't16-topo': { energia: -0.05, foco: { tipo: 'descanso' } }, 't16-cacador': { energia: -0.05, intensidade: 'forte' }, 't16-meio': { energia: -0.05 }, 't16-suporte': { energia: -0.001 } } as const
+    const cansados = { 't16-topo': { energia: -0.05, foco: { tipo: 'descanso' } }, 't16-cacador': { energia: -0.05, foco: { tipo: 'atributo', atributo: 'macro' }, intensidade: 'forte' }, 't16-meio': { energia: -0.05, foco: { tipo: 'atributo', atributo: 'macro' } }, 't16-atirador': { energia: -0.05 }, 't16-suporte': { energia: -0.001 } } as const
     const c = domingo(com(nova(), cansados))
     expect(estado(c, 't16-topo').energia).toBeCloseTo(-0.022, 10)
     expect(estado(c, 't16-cacador').energia).toBeCloseTo(-0.038, 10)
     expect(estado(c, 't16-meio').energia).toBeCloseTo(-0.03, 10)
+    // O técnico manda descansar quem está muito cansado.
+    expect(estado(c, 't16-atirador').energia).toBeCloseTo(-0.022, 10)
     expect(estado(c, 't16-suporte').energia).toBe(0)
-    // Nos outros times, a intensidade guardada não vale.
-    expect(estado(domingo(com(nova(), { 't1-topo': { energia: -0.05, intensidade: 'forte' } })), 't1-topo').energia).toBeCloseTo(-0.03, 10)
+    // Nos outros times, o foco e a intensidade guardados não valem.
+    expect(estado(domingo(com(nova(), { 't1-topo': { energia: -0.03, foco: { tipo: 'descanso' }, intensidade: 'forte' } })), 't1-topo').energia).toBeCloseTo(-0.01, 10)
   })
 
   it('a moral volta 10% em direção a zero, e a contagem de jogos recomeça', () => {
