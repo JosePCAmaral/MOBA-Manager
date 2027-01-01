@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { avancarDia, criarCarreira, virarAno, type Carreira } from '../../src/mundo/carreira'
+import { criarCarreira, virarAno, type Carreira } from '../../src/mundo/carreira'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
 import { tabelaDaFase, titulosDoTime } from '../../src/mundo/consultas'
@@ -9,7 +9,7 @@ import { Novidades } from '../../src/ui/carreira/Novidades'
 import { FichaTime } from '../../src/ui/time/FichaTime'
 import { TelaMundo } from '../../src/ui/mundo/Mundo'
 import { POSICOES } from '../../src/tipos'
-import { placar } from '../mundo/apoio'
+import { avancarSemParar, placar } from '../mundo/apoio'
 import { packComTorneio, trocarCelula } from '../pack/packTeste'
 import { tocar } from './apoio'
 
@@ -23,10 +23,8 @@ const jogar = (c: { melhorDe: number; escalacoes: { a: { timeId: string }; b: { 
 }
 function criar(timeId: string, dias = 0, pack: ArquivosPack = packComTorneio()): Carreira {
   const mundo = lerPack(pack).mundo!
-  // Enquanto os dias passam, o time é um que não joga, para não parar nas séries dele.
-  const comFantasma = { ...mundo, times: [...mundo.times, { ...mundo.times[0]!, id: 'ninguem' }] }
   let c = criarCarreira(mundo, { id: 'x', manager: 'Zé', timeId, semente: 's' })
-  while (c.dia < dias) c = { ...avancarDia({ ...c, timeId: 'ninguem', mundo: comFantasma }, jogar).carreira, timeId, mundo }
+  while (c.dia < dias) c = avancarSemParar(c, jogar)
   return c
 }
 const abrir = (carreira: Carreira) => render(<TelaMundo carreira={carreira} menu={null} />)

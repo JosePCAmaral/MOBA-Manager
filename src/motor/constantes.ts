@@ -94,6 +94,31 @@ export const ENTROSAMENTO = {
   porPonto: 0.00025,
 } as const
 
+/** Como forma, moral e energia mudam. Frações do rendimento, nas faixas que o motor aceita. */
+export const ESTADO = {
+  formaMaxima: 0.03,
+  moralMaxima: 0.03,
+  energiaMinima: -0.06,
+  /** Quanto cada ponto de over a mais pesa no resultado esperado: 5 pontos dão 70%. */
+  pesoOver: 0.17,
+  /** A nota de um jogo: o resultado contra o esperado e a atuação contra o rival da posição. */
+  jogosDaForma: 5,
+  notaResultado: 0.7,
+  notaAtuacao: 0.3,
+  escalaAtuacao: 6,
+  moralPorSerie: 0.01,
+  /** Quanto da moral se perde por semana, para mais ou para menos. */
+  moralEsquecida: 0.1,
+  banco: { semanas: 3, diferencaDeOver: 3, perda: 0.002 },
+  energiaPorJogo: 0.003,
+  energiaDoDomingo: 0.028,
+  energiaDoTreino: { leve: 0.003, normal: 0.008, forte: 0.016 },
+} as const
+
+export const MAESTRIA = {
+  porJogo: 0.6,
+} as const
+
 export const DISPUTA = {
   /** Quanto a diferença de força decide uma disputa. */
   k: 3.1,

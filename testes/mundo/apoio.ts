@@ -1,5 +1,7 @@
+import { avancarDia, type Carreira } from '../../src/mundo/carreira'
 import type { ConfigFase, Formato, Serie } from '../../src/mundo/formatos/formato'
 import type { ResumoSerie } from '../../src/mundo/simularSerie'
+import { criarVestiario } from '../../src/mundo/vestiario'
 import { criarRng, sortear } from '../../src/motor/rng'
 
 export const nomes = (n: number) => Array.from({ length: n }, (_, i) => `t${i + 1}`)
@@ -14,6 +16,15 @@ export function placar(a: number, b: number, minutos = 30): ResumoSerie {
     placar: { a, b }, vencedor: a > b ? 'a' : 'b',
     jogos: [...Array.from({ length: a }, () => jogo('a')), ...Array.from({ length: b }, () => jogo('b'))],
   }
+}
+
+/** Passa um dia como um time que não joga nada, para não parar nas minhas séries. Elenco e vestiário ficam como estavam. */
+export function avancarSemParar(c: Carreira, jogar: Parameters<typeof avancarDia>[1]): Carreira {
+  const time = { ...c.mundo.times[0]!, id: 'ninguem' }
+  const elenco = c.mundo.jogadores.filter((j) => j.timeId === c.mundo.times[0]!.id).map((j) => ({ ...j, id: `ninguem-${j.id}`, timeId: time.id }))
+  const mundo = { ...c.mundo, times: [...c.mundo.times, time], jogadores: [...c.mundo.jogadores, ...elenco] }
+  const { carreira } = avancarDia({ ...c, timeId: time.id, mundo, vestiario: criarVestiario(mundo) }, jogar)
+  return { ...carreira, timeId: c.timeId, mundo: c.mundo, vestiario: c.vestiario }
 }
 
 /** Uma série já jogada, para montar tabelas à mão. */

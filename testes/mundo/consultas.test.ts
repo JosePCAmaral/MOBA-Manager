@@ -3,7 +3,7 @@ import { criarCarreira, avancarDia, type Carreira } from '../../src/mundo/carrei
 import { chaveDaFase, colocacao, estadoDaFase, minhaFase, tabelaDaFase } from '../../src/mundo/consultas'
 import { lerPack } from '../../src/pack/lerPack'
 import { packComTorneio } from '../pack/packTeste'
-import { placar } from './apoio'
+import { avancarSemParar, placar } from './apoio'
 
 const mundo = lerPack(packComTorneio()).mundo!
 /** O time de número maior vence sempre, com exceção das minhas, que ficam por jogar. */
@@ -14,7 +14,7 @@ const jogar = (c: { melhorDe: number; escalacoes: { a: { timeId: string }; b: { 
 }
 /** Assiste ao ano como um time que não existe nas séries: troca o time só para não parar. */
 function ate(c: Carreira, parar: (c: Carreira) => boolean, como: Parameters<typeof avancarDia>[1] = jogar): Carreira {
-  while (!parar(c)) c = { ...avancarDia({ ...c, timeId: 'ninguem', mundo: { ...c.mundo, times: [...c.mundo.times, { ...c.mundo.times[0]!, id: 'ninguem' }] } }, como).carreira, timeId: c.timeId, mundo: c.mundo }
+  while (!parar(c)) c = avancarSemParar(c, como)
   return c
 }
 const nova = (timeId: string) => criarCarreira(mundo, { id: 'x', manager: 'Zé', timeId, semente: 's' })

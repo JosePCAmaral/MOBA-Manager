@@ -1,4 +1,4 @@
-import { ENTROSAMENTO } from '../motor/constantes'
+import { ENTROSAMENTO, ESTADO } from '../motor/constantes'
 import type { Patch } from '../motor/draft'
 import { escalarTitulares } from '../motor/escalar'
 import type { Atributo, Escalacao, EstadoSemanal, FuncaoStaff, Mundo, Posicao } from '../tipos'
@@ -73,6 +73,11 @@ export function criarVestiario(mundo: Mundo): Vestiario {
     relatorio: [],
   }
 }
+
+const entre = (min: number, max: number, v: number) => Math.min(max, Math.max(min, v)) + 0 // O +0 troca -0 por 0, que é o que volta do JSON.
+export const limitarForma = (v: number) => entre(-ESTADO.formaMaxima, ESTADO.formaMaxima, v)
+export const limitarMoral = (v: number) => entre(-ESTADO.moralMaxima, ESTADO.moralMaxima, v)
+export const limitarEnergia = (v: number) => entre(ESTADO.energiaMinima, 0, v)
 
 /** Nota do time -> fração do rendimento. */
 const efeitoDoEntrosamento = (nota: number) => (nota - ENTROSAMENTO.inicial) * ENTROSAMENTO.porPonto

@@ -2,8 +2,11 @@ import { criarDia, type Dia, type Preparo } from '../dia/dia'
 import { CARREIRA } from '../motor/constantes'
 import type { ConfigSerie } from '../motor/serie'
 import type { Mundo } from '../tipos'
+import { DIAS_DA_SEMANA } from './agenda'
+import { aplicarSerie } from './desempenho'
 import { semEstatisticas } from './estatisticas'
 import type { Serie } from './formatos/formato'
+import { virarSemana } from './semana'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
 import { criarVestiario, salaDe, type Vestiario } from './vestiario'
@@ -32,6 +35,10 @@ export type Parada =
   | { tipo: 'fimDoAno' }
 
 export type MinhaSerie = EnderecoSerie & { serie: Serie }
+
+/** A semana de hoje, contando desde a primeira da carreira. */
+export const semanaAbsoluta = (c: Carreira) =>
+  (c.temporada.numero - 1) * (diasDoAno(c.mundo) / DIAS_DA_SEMANA) + Math.floor(c.dia / DIAS_DA_SEMANA) + 1
 
 const sementeDoAno = (semente: string, numero: number) => `${semente}:${numero}`
 
@@ -83,7 +90,16 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const hoje = paradaDaMinha(c)
   if (hoje) return { carreira: c, parada: hoje }
 
-  const carreira = { ...c, temporada: jogarDia(c.mundo, c.temporada, c.dia, jogar, salaDe(c)), dia: c.dia + 1 }
+  const feitas: [ConfigSerie, ResumoSerie][] = []
+  const temporada = jogarDia(c.mundo, c.temporada, c.dia, (config) => {
+    const resumo = jogar(config)
+    feitas.push([config, resumo])
+    return resumo
+  }, salaDe(c))
+  // Só depois do dia inteiro: uma série não muda o estado de quem joga outra.
+  const { mundo, vestiario } = feitas.reduce((s, [config, resumo]) => aplicarSerie(s, config, resumo, semanaAbsoluta(c)), salaDe(c))
+  const jogado = { ...c, mundo, vestiario, temporada, dia: c.dia + 1 }
+  const carreira = jogado.dia % DIAS_DA_SEMANA === 0 ? virarSemana(jogado) : jogado
   const fases = encerradasNoDia(carreira, c.dia)
   if (fases.length > 0) return { carreira, parada: { tipo: 'faseEncerrada', fases } }
   return { carreira, parada: carreira.dia >= ultimo ? { tipo: 'fimDoAno' } : paradaDaMinha(carreira) }
@@ -110,7 +126,8 @@ export function registrarMinhaSerie(c: Carreira, d: Dia): Carreira {
   if (d.fase !== 'fim') throw new Error('A série ainda não terminou.')
   const { placar } = d.serie
   const resumo: ResumoSerie = { placar, vencedor: placar.a > placar.b ? 'a' : 'b', jogos: d.resumos }
-  return { ...c, temporada: registrarSerie(c.mundo, c.temporada, minha, minha.serie.a === c.timeId ? resumo : inverterSerie(resumo)) }
+  const { mundo, vestiario } = aplicarSerie(salaDe(c), d.serie.config, resumo, semanaAbsoluta(c), d.serie.moral)
+  return { ...c, mundo, vestiario, temporada: registrarSerie(c.mundo, c.temporada, minha, minha.serie.a === c.timeId ? resumo : inverterSerie(resumo)) }
 }
 
 export function virarAno(c: Carreira): Carreira {
