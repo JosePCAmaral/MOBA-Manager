@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Carreira } from '../../mundo/carreira'
-import { JOGOS_PARA_LIDERAR, listarCampeoes, listarJogadores } from '../../mundo/consultas'
+import { acharPessoa, JOGOS_PARA_LIDERAR, listarCampeoes, listarJogadores } from '../../mundo/consultas'
 import type { Estatisticas } from '../../mundo/estatisticas'
 import { RetratoCampeao } from '../comum/Campeao'
 import { Escudo } from '../comum/Escudo'
@@ -25,11 +25,13 @@ export function TelaEstatisticas({ carreira: c, numeros }: { carreira: Carreira;
       {quem === 'jogadores' ? (
         <Quadro escolha={escolha} colunas={DE_JOGADORES} ordem={porJogador} ordenar={setPorJogador}>
           {jogadores.map((x) => {
-            const j = c.mundo.jogadores.find((y) => y.id === x.id)!
-            const time = c.mundo.times.find((y) => y.id === j.timeId)!
+            const j = acharPessoa(c, x.id)
+            if (!j) return null
+            const time = c.mundo.times.find((y) => y.id === j.timeId)
+            const nome = <>{j.nick}<small>{NOME_POSICAO[j.posicao]}</small></>
             return (
-              <tr key={x.id} className={time.id === c.timeId ? 'eu' : ''}>
-                <th scope="row"><span><LinkTime time={time}><Escudo time={time} />{j.nick}<small>{NOME_POSICAO[j.posicao]}</small></LinkTime></span></th>
+              <tr key={x.id} className={j.timeId === c.timeId ? 'eu' : ''}>
+                <th scope="row"><span>{time ? <LinkTime time={time}><Escudo time={time} />{nome}</LinkTime> : nome}</span></th>
                 <td>{x.jogos}</td><td>{x.abates}</td><td>{x.mortes}</td><td>{x.assistencias}</td><td>{x.kda.toFixed(1).replace('.', ',')}</td>
               </tr>
             )

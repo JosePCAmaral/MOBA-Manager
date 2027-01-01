@@ -1,5 +1,7 @@
 import { qualidadeDaStaff } from '../../motor/escalar'
+import { BASE } from '../../motor/constantes'
 import { calcularOver, nivelMaestria } from '../../motor/jogador'
+import { descer, motivoParaNao } from '../../mundo/base'
 import { ritmoDeEvolucao } from '../../mundo/evolucao'
 import { faixaPotencial } from '../../mundo/staff'
 import { definirTitular, escalarNaCarreira } from '../../mundo/vestiario'
@@ -9,6 +11,7 @@ import { Rosto } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
 import { NOME_ATRIBUTO, NOME_POSICAO } from '../nomes'
 import { EstadoDoJogador } from './EstadoDoJogador'
+import { SERIE_ABERTA } from '../base/FichaJovem'
 import { AVISO_DA_SERIE, type PropsDoTime } from './Time'
 
 const RITMO = { rapido: 'Evolui rápido', normal: 'Evolui bem', lento: 'Evolui pouco', estavel: 'Estável', queda: 'Em queda' }
@@ -27,6 +30,8 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
   useTelaNova(`${escolhido}`)
   const potencial = faixaPotencial(j, qualidadeDaStaff(c.mundo, c.timeId, 'olheiro'))
   const over = calcularOver(j)
+  const paraAcademy = c.base?.times[c.timeId] && j.idade <= BASE.idadeMaxima.academy
+  const naoDesce = serieAberta ? SERIE_ABERTA : paraAcademy ? motivoParaNao(c, { tipo: 'descer', id: j.id }) : null
   const comeco = c.vestiario.overNoComeco?.[j.id]
   const ritmo = ritmoDeEvolucao(j, e, qualidadeDaStaff(c.mundo, c.timeId, 'tecnico'))
   const mudou = new Map(c.vestiario.relatorio.filter((x) => x.jogadorId === j.id).map((x) => [x.atributo, x.para - x.de]))
@@ -51,6 +56,12 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
               </button>
               <p className="nota-da-ficha">{serieAberta ? AVISO_DA_SERIE
                 : escolhido ? 'Titular por escolha sua.' : titular ? 'Titular por escolha do técnico.' : 'No banco. Trocar titulares baixa o entrosamento.'}</p>
+            </>
+          )}
+          {paraAcademy && (
+            <>
+              <button className="mandar" disabled={naoDesce !== null} onClick={() => { mudar((x) => descer(x, j.id), true); fechar() }}>Mandar para a academy</button>
+              {!(serieAberta && temDisputa) && <p className="nota-da-ficha">{naoDesce ?? 'Joga a liga academy e mantém o contrato.'}</p>}
             </>
           )}
         </section>

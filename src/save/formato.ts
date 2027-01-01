@@ -1,7 +1,7 @@
 import { agir, type Acao, type Dia, type Preparo } from '../dia/dia'
 import { CARREIRA, DIA } from '../motor/constantes'
 import { criarMinhaSerie, minhaSerieDeHoje, proximaSerie, type Carreira } from '../mundo/carreira'
-import { completarCarreira, type CarreiraLida } from '../mundo/contratos'
+import { completarCarreira, type CarreiraLida } from '../mundo/completar'
 import { calcularRanking, pontosDoAno } from '../mundo/ranking'
 import { configDaSerie, diasDoAno, semanaAbsoluta, seriesDoDia } from '../mundo/temporada'
 import { escalarNaCarreira, salaDe } from '../mundo/vestiario'

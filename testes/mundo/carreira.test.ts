@@ -3,8 +3,9 @@ import type { Dia } from '../../src/dia/dia'
 import { criarRng, sortear } from '../../src/motor/rng'
 import type { ConfigSerie } from '../../src/motor/serie'
 import {
-  avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, proximaSerie, registrarMinhaSerie, virarAno, type Carreira, type Parada,
+  avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, proximaSerie, registrarMinhaSerie, type Carreira, type Parada,
 } from '../../src/mundo/carreira'
+import { virarAno } from '../../src/mundo/viradaDoAno'
 import { calcularRanking } from '../../src/mundo/ranking'
 import { simularSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, diasDoAno, seriesDoDia } from '../../src/mundo/temporada'

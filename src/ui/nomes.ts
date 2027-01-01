@@ -49,6 +49,9 @@ export function dinheiro(valor: number): string {
   const n = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   return valor >= 1e6 ? `R$ ${n(valor / 1e6)} mi` : valor >= 1e3 ? `R$ ${n(valor / 1e3)} mil` : `R$ ${n(valor)}`
 }
+export const faixaEmTexto = ({ de, ate }: { de: number; ate: number }) => (de === ate ? `${de}` : `${de} a ${ate}`)
+export const kdaEmTexto = (n: { abates: number; mortes: number; assistencias: number }) => ((n.abates + n.assistencias) / Math.max(1, n.mortes)).toFixed(1).replace('.', ',')
+export const vitoriasEmTexto = (n: { jogos: number; vitorias: number }) => (n.jogos > 0 ? `${Math.round((n.vitorias / n.jogos) * 100)}%` : '–')
 /** Só letras, números e hífens, para servir em qualquer aparelho. */
 export const nomeDoArquivo = (manager: string, temporada: number) =>
   `carreira-${manager.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'manager'}-temporada-${temporada}.json`

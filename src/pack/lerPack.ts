@@ -1,4 +1,4 @@
-import { ajustarOver, calcularOver } from '../motor/jogador'
+import { ajustarOver, calcularOver, gerarAtributos, gerarMaestrias } from '../motor/jogador'
 import { regrasDaLiga } from '../motor/regras'
 import {
   ATRIBUTOS,
@@ -21,7 +21,6 @@ import {
   type Sinergia,
   type Time,
 } from '../tipos'
-import { gerarAtributos, gerarMaestrias } from './completar'
 import { lerCsv, type Problema } from './csv'
 import { Leitor, paraSnake } from './leitor'
 import { lerCompeticoes } from './lerCompeticoes'

@@ -72,6 +72,7 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; comp
     if (c.id !== '' && porId.has(c.id)) l.problema('id', `O id "${c.id}" está repetido.`)
     else porId.set(c.id, c)
     if (ehDaBase(c) && c.ligaId === undefined) return l.problema('liga', 'Competições da base precisam de uma liga.')
+    if (ehDaBase(c) && (ligas.find((x) => x.id === c.ligaId)?.tier ?? 1) !== 1) return l.problema('liga', 'Só ligas de tier 1 têm competições da base.')
     if (c.etapa === undefined) return
     if (c.ligaId === undefined) return l.problema('liga', 'Preencha a liga desta etapa, ou deixe a etapa vazia em um torneio.')
     const chave = chaveDaEtapa(c.ligaId, c.etapa, c.categoria)

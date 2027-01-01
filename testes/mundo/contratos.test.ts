@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { carregarPack } from '../../scripts/carregarPack'
 import type { ConfigSerie } from '../../src/motor/serie'
-import { avancarDia, criarCarreira, virarAno, type Carreira } from '../../src/mundo/carreira'
+import { avancarDia, criarCarreira, type Carreira } from '../../src/mundo/carreira'
+import { virarAno } from '../../src/mundo/viradaDoAno'
 import { acharPessoa } from '../../src/mundo/consultas'
 import { criarMercado, gastoAnual, pagarSemana, podePagar, salarioDeReferencia, salarioNaLiga, valorDeMercado } from '../../src/mundo/contratos'
 import { diasDoAno, semanasDoAno } from '../../src/mundo/temporada'
@@ -18,7 +19,7 @@ const rapido = (c: ConfigSerie) => placar((c.melhorDe + 1) / 2, 0)
 const nova = (m: Mundo = mundo, timeId = m.times[0]!.id) => criarCarreira(m, { id: 'c', manager: 'Zé', timeId, semente: 'contratos' })
 const time = (c: Carreira, id = c.timeId) => c.mundo.times.find((t) => t.id === id)!
 const com = (c: Carreira, mercado: Partial<Carreira['mercado']>): Carreira => ({ ...c, mercado: { ...c.mercado, ...mercado } })
-const semPagar = (c: Carreira) => com(c, { contratos: {} })
+const semPagar = (c: Carreira): Carreira => ({ ...com(c, { contratos: {} }), base: null })
 
 describe('salários', () => {
   it('over 60 em liga de riqueza 1 custa 120 mil por ano, e 66 custa o dobro', () => {
@@ -31,7 +32,7 @@ describe('salários', () => {
     const c = nova(real)
     for (const l of real.ligas) {
       const times = real.times.filter((t) => t.ligaId === l.id)
-      const folha = times.reduce((s, t) => s + gastoAnual(c, t.id), 0)
+      const folha = times.reduce((s, t) => s + gastoAnual({ ...c, base: null }, t.id), 0)
       expect(folha / times.reduce((s, t) => s + t.orcamento, 0), l.nome).toBeCloseTo(0.6, 3)
     }
   })
@@ -140,8 +141,8 @@ describe('caixa', () => {
 describe('pessoas e passos', () => {
   it('acharPessoa encontra jogadores e aposentados, e nulo para quem não existe', () => {
     const c: Carreira = { ...nova(), aposentados: [{ jogadorId: 'velho', nick: 'Velho', posicao: 'topo', timeId: 't2', idade: 34, over: 70, temporada: 1 }] }
-    expect(acharPessoa(c, 't1-topo')).toEqual({ nick: 'Nick t1 topo', timeId: 't1' })
-    expect(acharPessoa(c, 'velho')).toEqual({ nick: 'Velho', timeId: 't2' })
+    expect(acharPessoa(c, 't1-topo')).toEqual({ nick: 'Nick t1 topo', timeId: 't1', posicao: 'topo' })
+    expect(acharPessoa(c, 'velho')).toEqual({ nick: 'Velho', timeId: 't2', posicao: 'topo' })
     expect(acharPessoa(c, 'ninguem')).toBeNull()
   })
 

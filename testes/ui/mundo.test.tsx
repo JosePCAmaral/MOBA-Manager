@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { criarCarreira, virarAno, type Carreira } from '../../src/mundo/carreira'
+import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
+import { virarAno } from '../../src/mundo/viradaDoAno'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { lerPack, type ArquivosPack } from '../../src/pack/lerPack'
 import { tabelaDaFase, titulosDoTime } from '../../src/mundo/consultas'

@@ -5,6 +5,7 @@ import { diasDoAno } from '../../mundo/temporada'
 import { empacotar, type Abertura, type Carreiras } from '../../save/carreiras'
 import { entregar } from '../baixar'
 import type { Avancador } from '../carreiraWorker'
+import { TelaBase } from '../base/TelaBase'
 import { Folha } from '../comum/Folha'
 import type { ModosDaSerie } from '../comum/Modos'
 import { nomeDoArquivo } from '../nomes'
@@ -59,8 +60,9 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
         : hoje ? <AntesDaPartida carreira={c} hoje={hoje} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} comecar={comecar} voltar={() => setPreparando(false)} />
         : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} noPatch={destino === 'patch'} />
         : aba === 'Time' ? <TelaTime carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'treino' ? 'Treino' : destino === 'staff' ? 'Staff' : 'Elenco'} />
+        : aba === 'Base' ? <TelaBase carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'academy' ? 'Academy' : destino === 'trainee' ? 'Trainee' : 'SoloQ'} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
-        : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} ir={(d) => abrirAba(d === 'patch' ? 'Mundo' : 'Time', d)} />}
+        : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} ir={(d) => abrirAba(d === 'patch' ? 'Mundo' : d === 'soloq' || d === 'academy' || d === 'trainee' ? 'Base' : 'Time', d)} />}
       {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}
       {!naSerie && (x.gravacao === 'cheio' || x.gravacao === 'falha') && (
         <div className="atualizacao sem-espaco" role="alert">

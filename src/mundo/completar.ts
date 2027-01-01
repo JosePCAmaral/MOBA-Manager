@@ -1,0 +1,16 @@
+import { criarBase, type Base } from './base'
+import type { Carreira } from './carreira'
+import { completarSoloQ, regioesDaSoloQ } from './soloq'
+import { criarMercado, type Mercado } from './contratos'
+
+/** O que sai da passagem entre versões do save: o nulo ainda não foi criado. */
+export type CarreiraLida = Omit<Carreira, 'mercado' | 'base'> & { mercado: Mercado | null; base: Base | null }
+
+/** Cria o que entrou no jogo depois que a carreira foi guardada. */
+export function completarCarreira(c: CarreiraLida): Carreira {
+  const pronta = { ...c, mercado: c.mercado ?? criarMercado(c.mundo, c.semente, c.temporada.numero) }
+  if (!pronta.base) return criarBase(pronta)
+  // Quem começou antes de a soloQ existir ganha os talentos ao abrir.
+  const completa: Carreira = { ...pronta, base: { ...pronta.base, completos: pronta.base.completos ?? [] } }
+  return completa.base!.jovens.some((j) => j.categoria === 'soloq') ? completa : regioesDaSoloQ(completa).reduce(completarSoloQ, completa)
+}

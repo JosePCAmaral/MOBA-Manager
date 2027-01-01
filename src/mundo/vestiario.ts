@@ -61,13 +61,15 @@ export interface Sala { mundo: Mundo; vestiario: Vestiario; meuTime: string }
 
 export const salaDe = (c: Carreira): Sala => ({ mundo: c.mundo, vestiario: c.vestiario, meuTime: c.timeId })
 
+export const estadoNeutro = (): EstadoJogador => ({
+  forma: 0, moral: 0, energia: 0, ultimas: [], progresso: {}, usos: {}, semanasParado: 0, jogosNaSemana: 0,
+  foco: { tipo: 'tecnico' }, intensidade: 'normal',
+})
+
 /** Ao mudar o que existe aqui, mude também a passagem de versão em src/save/formato.ts. */
 export function criarVestiario(mundo: Mundo): Vestiario {
   return {
-    jogadores: Object.fromEntries(mundo.jogadores.map((j): [string, EstadoJogador] => [j.id, {
-      forma: 0, moral: 0, energia: 0, ultimas: [], progresso: {}, usos: {}, semanasParado: 0, jogosNaSemana: 0,
-      foco: { tipo: 'tecnico' }, intensidade: 'normal',
-    }])),
+    jogadores: Object.fromEntries(mundo.jogadores.map((j) => [j.id, estadoNeutro()])),
     times: Object.fromEntries(mundo.times.map((t): [string, EstadoTime] => [t.id, { entrosamento: ENTROSAMENTO.inicial, ultimaEscalacao: [] }])),
     titulares: {},
     planoTreinos: { quantidade: 'tecnico', rivalId: null },

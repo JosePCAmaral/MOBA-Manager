@@ -1,5 +1,6 @@
 import { ligaTemJogos } from '../src/mundo/consultas'
-import { avancarDia, criarCarreira, virarAno, type Carreira } from '../src/mundo/carreira'
+import { avancarDia, criarCarreira, type Carreira } from '../src/mundo/carreira'
+import { virarAno } from '../src/mundo/viradaDoAno'
 import { overDaEscalacao } from '../src/mundo/desempenho'
 import { seriesDoDia } from '../src/mundo/temporada'
 import { escalarNaCarreira } from '../src/mundo/vestiario'

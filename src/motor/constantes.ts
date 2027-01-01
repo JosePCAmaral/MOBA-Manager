@@ -163,8 +163,8 @@ export const EVOLUCAO = {
   ],
   /** A menos pontos que isto do potencial, a subida vai freando. Quase todo titular está a menos de 6: um freio mais longo apaga o treino. */
   distanciaCheia: 3,
-  /** A queda para aqui, em pontos abaixo do potencial. Sem aposentadoria nem jovens novos, um piso mais baixo esvazia as ligas em 10 anos. */
-  quedaMaxima: 4,
+  /** A queda para aqui, em pontos abaixo do potencial. Os veteranos param antes de chegar muito fundo. */
+  quedaMaxima: 12,
   intensidade: { leve: 0.7, normal: 1, forte: 1.35 },
   descanso: 0.3,
   /** Quem não entra em jogo nenhum numa semana com jogos evolui só esta parte. */
@@ -323,6 +323,97 @@ export const MERCADO = {
   olheiroDaMulta: 50,
   /** Do orçamento. */
   base: { academy: { criar: 0.02, manter: 0.03 }, trainee: { criar: 0.01, manter: 0.015 } },
+} as const
+
+/** Quem sai do jogo e quem chega, na virada do ano. */
+export const GERACOES = {
+  aposentadoria: {
+    /** Com time, ninguém para antes. */
+    idadeMinima: 28,
+    porIdade: [
+      { ate: 27, chance: 0 }, { ate: 28, chance: 0.06 }, { ate: 29, chance: 0.1 }, { ate: 30, chance: 0.18 }, { ate: 31, chance: 0.28 },
+      { ate: 32, chance: 0.4 }, { ate: 33, chance: 0.55 }, { ate: 34, chance: 0.7 }, { ate: 35, chance: 0.85 },
+    ],
+    semTime: { idade: 25, mais: 0.3 },
+    /** Quantos de outros times a carreira guarda por ano. */
+    lembrados: 20,
+  },
+  /** `abaixo`: quanto o potencial médio fica abaixo do over dos titulares da liga principal da região. */
+  talento: {
+    base: { abaixo: 6, desvio: 6 },
+    soloq: { abaixo: 9, desvio: 7 },
+    faltaPorIdade: [
+      { ate: 16, pontos: 22 }, { ate: 17, pontos: 18 }, { ate: 18, pontos: 14 }, { ate: 19, pontos: 11 }, { ate: 20, pontos: 8 }, { ate: Infinity, pontos: 5 },
+    ],
+    variacao: 3,
+  },
+  nivelSemTimes: 70,
+  /** Posição vazia no elenco. `livreAcima`: um jogador livre aceita times até tantos pontos mais fracos que ele. */
+  buraco: { livreAcima: 12, idadeDoNovo: 20 },
+  staff: { saem: 0.05, qualidade: { minima: 45, maxima: 92 } },
+  /** Para quando os nomes do pack acabam. As sílabas foram escolhidas para não formar palavrões. */
+  nomes: {
+    silabas: ['be', 'bi', 'da', 'de', 'do', 'dri', 'fe', 'fi', 'ga', 'gue', 'ja', 'ju', 'ke', 'ki', 'le', 'li', 'lo', 'lu', 'ma', 'me', 'mi', 'mo', 'na', 'ne', 'ni', 'no', 're', 'ri', 'ru', 'sa', 'se', 'su', 'ta', 'ti', 'tri', 'va', 've', 'vi', 'za', 'ze'],
+    finais: ['', '', '', 'n', 'r', 'x', 'l', 's'],
+  },
+} as const
+
+export const SOLOQ = {
+  porRegiao: 30,
+  idade: { de: 16, ate: 20 },
+  saemPorEtapa: 10,
+  jogos: { minimo: 15, maximo: 40 },
+  /** A nota do talento, comparada com a média da região, decide a chance de vencer. */
+  pesos: { mecanica: 0.35, rota: 0.3, farm: 0.2, consistencia: 0.15 },
+  chance: { minima: 0.44, maxima: 0.6, media: 0.52, porPonto: 0.006, sorte: 0.015 },
+  notaPadrao: 60,
+  pontosIniciais: 1000,
+  pontosPorJogo: 18,
+  campeoes: 5,
+  semanasDeHistorico: 4,
+  /** Por jogo, com o atributo médio. */
+  abates: {
+    atributoMedio: 65,
+    porPosicao: {
+      topo: { abates: 5.5, mortes: 5.5, assistencias: 5 }, cacador: { abates: 6, mortes: 5.5, assistencias: 8 }, meio: { abates: 7, mortes: 5.5, assistencias: 6.5 },
+      atirador: { abates: 7.5, mortes: 5.5, assistencias: 6.5 }, suporte: { abates: 2, mortes: 6, assistencias: 12 },
+    },
+  },
+  /** O tamanho da faixa de over sem nenhuma observação. */
+  faixaOver: 12,
+  /** Semanas até saber tudo, com um olheiro 1 e com um 99. */
+  observar: { maximo: 3, pior: 6, melhor: 3 },
+  /** Para os outros times, tantos pontos na soloQ valem um ponto de potencial. */
+  pontosPorInteresse: 100,
+} as const
+
+/** Academy e trainee. Os custos estão em MERCADO.base. */
+export const BASE = {
+  tamanho: { academy: 7, trainee: 5 },
+  /** Quantos a direção mantém em cada categoria. */
+  inicial: 5,
+  idadeInicial: { academy: { de: 17, ate: 21 }, trainee: { de: 16, ate: 18 } },
+  idadeDeChegada: { academy: { de: 17, ate: 19 }, trainee: { de: 16, ate: 17 } },
+  idadeMaxima: { academy: 22, trainee: 18 },
+  idadeMaximaDaSoloQ: 20,
+  idadeDoPrincipal: 17,
+  elencoMaximo: 10,
+  anosAoSubir: 2,
+  /** Os outros times voltam a este tamanho quando alguém sobe. */
+  elencoDaIA: 7,
+  /** Sem reserva na posição, sobe quem está a até tantos pontos do titular. */
+  abaixoDoTitular: 9,
+  /** Na hora de cortar um reserva, uma promessa vale mais que o over dela. */
+  idadeDePromessa: 21,
+  bonusDePromessa: 5,
+  /** Quem deixa a base fica livre se está a até tantos pontos do nível da região. */
+  livreAbaixo: 12,
+  /** O over de quem completa um time sem ninguém na posição. */
+  convidado: 40,
+  pesoOver: 0.17,
+  abates: { minimo: 8, maximo: 24, vantagem: 5 },
+  expoenteDoAtributo: 3,
+  pesoDeAbate: { topo: 1, cacador: 0.9, meio: 1.3, atirador: 1.4, suporte: 0.35 },
 } as const
 
 export const CARREIRA = {

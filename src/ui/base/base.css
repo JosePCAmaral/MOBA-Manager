@@ -1,0 +1,38 @@
+/* A aba Base. O cabeçalho, as fichas e o treino são os da aba Time. */
+.vazio-da-base { padding: 12px 18px; border-radius: 20px; background: #0c2230ed; }
+.soloq, .sem-competicao { display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+.soloq .grupo legend, .sem-competicao .grupo legend, .competicao-da-base .grupo legend { display: none; }
+.filtro-da-soloq { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.filtro-da-soloq .grupo div, .competicao-da-base .grupo div { flex-wrap: nowrap; } .filtro-da-soloq .grupo span, .competicao-da-base .grupo span { padding: 0 calc(14 * var(--u)); font: 700 max(16px, calc(17 * var(--u)))/1 var(--titulo); }
+.filtro-da-soloq p { padding: 4px 12px 5px; border-radius: 16px; background: #07131cd9; font: 700 max(15px, calc(16 * var(--u)))/1.1 var(--titulo); }
+.sem-competicao .grupo { align-self: start; }
+
+.quadro-da-soloq { border-radius: calc(18 * var(--u)); background: #0c2230ed; box-shadow: inset 0 1px #ffffff2e; } .quadro-da-soloq > p { padding: 12px 18px; }
+.ranking { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 1px; font: 700 max(15px, calc(16 * var(--u)))/1 var(--titulo); font-variant-numeric: tabular-nums; }
+.ranking thead th { position: sticky; top: 0; z-index: 1; padding: 6px 0 5px; background: #0c2230; font: 500 13px/1.1 Barlow, sans-serif; letter-spacing: -.02em; color: var(--suave); text-align: center; } .ranking thead th:nth-child(2) { text-align: left; }
+.ranking td, .ranking tbody th { height: 46px; padding: 0; text-align: center; white-space: nowrap; } .ranking tbody th { text-align: left; } .ranking td:first-child { color: var(--suave); }
+.ranking tbody tr:nth-child(odd) > * { background: #16384d66; }
+.ranking tbody th button { width: 100%; padding: 0 4px 0 0; overflow: hidden; border-radius: 0; background: none; text-align: left; text-overflow: ellipsis; font: 700 max(16px, calc(17 * var(--u)))/1.05 var(--titulo); } .ranking th small { display: block; font: 500 13px/1.1 Barlow, sans-serif; color: var(--suave); }
+.ranking td button { width: calc(100% - 6px); padding: 0; background: var(--azul); font: 700 max(15px, calc(16 * var(--u)))/1 var(--titulo); } .ranking .parar { background: #f2f7fa; color: #0c2230; }
+.ranking .eu > * { background: #ffc93c2e !important; } .do-meu-time { display: flex; align-items: center; justify-content: center; gap: 5px; } .do-meu-time .escudo { width: 20px; }
+.tres-campeoes { display: flex; justify-content: center; gap: 2px; color: #3f7694; } .tres-campeoes .retrato { width: calc(25 * var(--u)); }
+.r-lugar { width: calc(30 * var(--u)); } .r-curta { width: max(38px, calc(44 * var(--u))); } .r-media { width: max(48px, calc(54 * var(--u))); } .r-campeoes { width: max(74px, calc(86 * var(--u))); } .r-faixa { width: max(58px, calc(62 * var(--u))); } .r-acao { width: max(82px, calc(92 * var(--u))); }
+
+/* Academy e trainee: os jovens à esquerda, e o que a categoria joga à direita. */
+.categoria { display: grid; grid-template-columns: minmax(0, 1fr) calc(220 * var(--u)); gap: calc(10 * var(--u)); }
+.jovens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: calc(7 * var(--u)); padding: 0; list-style: none; } .jovens .vazio-da-base { grid-column: 1 / -1; }
+.jovens button { display: grid; grid-template: auto auto auto / calc(46 * var(--u)) minmax(0, 1fr) auto; align-items: center; gap: 1px 9px; width: 100%; min-height: calc(82 * var(--u)); padding: 6px 12px 6px 8px; overflow: hidden; border-radius: 18px; text-align: left; background: linear-gradient(100deg, var(--cor) -60%, #0c2230 55%); box-shadow: inset 0 0 0 2px #f2f7fa40; }
+.jovens .rosto { grid-row: 1 / 4; align-self: end; margin-bottom: -8px; } .jovens strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 max(17px, calc(19 * var(--u)))/1.1 var(--titulo); }
+.jovens small { font: 500 13px/1.2 Barlow, sans-serif; color: #dcebf3; } .jovens button > b { font: italic 800 max(22px, calc(26 * var(--u)))/1 var(--titulo); color: var(--amarelo); } .jovens .potencial, .numeros-do-jovem { grid-column: 2 / 4; }
+.painel-da-categoria { display: grid; align-content: start; gap: 6px; padding: calc(10 * var(--u)) calc(12 * var(--u)); border-radius: calc(20 * var(--u)); background: #0c2230ed; box-shadow: inset 0 1px #ffffff2e; } .painel-da-categoria h3 { margin-top: 4px; font-size: 18px; } .painel-da-categoria p { font-size: 14px; line-height: 1.3; color: #dcebf3; } .painel-da-categoria .alerta { color: #ffd98a; }
+.painel-da-categoria > button { margin-top: 6px; }
+.serie-da-base { display: flex; align-items: center; gap: 8px; } .serie-da-base .escudo { flex: none; width: 28px; } .serie-da-base span { flex: 1; min-width: 0; } .serie-da-base strong { display: block; font: 700 16px/1.1 var(--titulo); } .serie-da-base small { display: block; font-size: 13px; line-height: 1.2; color: var(--suave); } .serie-da-base b { flex: none; font: italic 800 18px/1 var(--titulo); }
+.sem-categoria { display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; } .sem-categoria p { max-width: 30em; } .sem-categoria .escalar { width: auto; padding: 0 30px; }
+
+.competicao-da-base { display: flex; flex-direction: column; } .competicao-da-base > .lugar { flex: 1; padding: 0; } .clube .competicao-da-base h1 { flex: none; padding: 0; font-size: max(19px, calc(21 * var(--u))); } .competicao-da-base .lugar > header > div:first-child { flex: 1; min-width: 0; }
+.competicao-da-base .lugar > header .grupo { flex: none; } .clube .abas-mundo { align-self: start; }
+
+.ficha-jovem { grid-template-columns: 13.500em minmax(0, 1.1fr) minmax(0, 1fr); } .ficha-jovem .atributos li { grid-template-columns: 6.500em minmax(0, 1fr) 1.500em; } .retrato-da-ficha .faixa { font-size: 27px; } .ficha-jovem p { font-size: 15px; line-height: 1.35; } .ficha-jovem .nota-da-ficha { font-size: 13px; line-height: 1.25; }
+.acoes-da-ficha { display: grid; gap: 6px; } .acoes-da-ficha button { width: 100%; font: 700 17px/1.05 var(--titulo); }
+.campeoes-da-soloq { display: grid; gap: 4px; margin-top: 6px; } .campeoes-da-soloq li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 2.600em; align-items: center; gap: 8px; color: #3f7694; } .campeoes-da-soloq strong { font: 700 16px/1.1 var(--titulo); color: var(--texto); } .campeoes-da-soloq small { font-size: 13px; color: var(--suave); } .campeoes-da-soloq b { font: 700 17px/1 var(--titulo); text-align: right; color: var(--texto); }
+.ficha-time .da-base small { display: inline; margin-left: 6px; }

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { agir, type Acao, type Dia } from '../../dia/dia'
-import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, virarAno, type Carreira, type EnderecoFase } from '../../mundo/carreira'
+import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira, type EnderecoFase } from '../../mundo/carreira'
+import { virarAno } from '../../mundo/viradaDoAno'
 import type { Carreiras, Gravacao } from '../../save/carreiras'
 import type { Avancador } from '../carreiraWorker'
 import type { ModosDaSerie } from '../comum/Modos'

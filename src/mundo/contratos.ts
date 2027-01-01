@@ -32,12 +32,11 @@ export interface Mercado {
   conversas: Record<string, Conversa>
   /** As que esperam a minha resposta. */
   propostas: PropostaRecebida[]
+  /** Quem começou esta temporada sem time. Falta nas carreiras de antes da primeira virada. */
+  semTime?: string[]
   /** Os últimos, do mais antigo ao mais recente. */
   movimentos: Movimento[]
 }
-
-/** O que sai da passagem entre versões do save: o nulo ainda não foi criado. */
-export type CarreiraLida = Omit<Carreira, 'mercado'> & { mercado: Mercado | null }
 
 const referencia = (over: number) => MERCADO.salario.base * 2 ** ((over - MERCADO.salario.over) / MERCADO.salario.dobraA)
 
@@ -83,10 +82,6 @@ export function criarMercado(mundo: Mundo, semente: string, temporada: number): 
   }
 }
 
-/** Cria o que entrou no jogo depois que a carreira foi guardada. */
-export const completarCarreira = (c: CarreiraLida): Carreira =>
-  ({ ...c, mercado: c.mercado ?? criarMercado(c.mundo, c.semente, c.temporada.numero) })
-
 /** Quanto o clube perde ao ficar sem o jogador. `potencial`: a estimativa de quem avalia, nunca o verdadeiro. Livre, não custa nada. */
 export function valorDeMercado(c: Carreira, j: Jogador, potencial: number): number {
   const time = c.mundo.times.find((t) => t.id === j.timeId)
@@ -105,7 +100,8 @@ const timeDe = (c: Carreira, timeId: string): Time => c.mundo.times.find((t) => 
 
 const salariosPorTime = (c: Carreira) => {
   const soma = new Map<string, number>()
-  for (const j of c.mundo.jogadores) soma.set(j.timeId, (soma.get(j.timeId) ?? 0) + (c.mercado.contratos[j.id]?.salario ?? 0))
+  // Quem desceu para a academy continua com o contrato.
+  for (const j of [...c.mundo.jogadores, ...(c.base?.jovens ?? [])]) soma.set(j.timeId, (soma.get(j.timeId) ?? 0) + (c.mercado.contratos[j.id]?.salario ?? 0))
   return soma
 }
 

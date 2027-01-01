@@ -3,16 +3,16 @@ import { CARREIRA } from '../motor/constantes'
 import type { ConfigSerie } from '../motor/serie'
 import type { Mundo } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
-import type { Aposentado, Base } from './base'
-import { criarMercado, recolherSobra, type Mercado } from './contratos'
+import { criarBase, type Aposentado, type Base } from './base'
+import { jogarDiaDaBase } from './competicoesDaBase'
+import { criarMercado, type Mercado } from './contratos'
 import { aplicarSerie } from './desempenho'
-import { semEstatisticas } from './estatisticas'
 import type { Serie } from './formatos/formato'
 import { virarSemana } from './semana'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
-import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, semanaAbsoluta, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
+import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, semanaAbsoluta, sementeDoAno, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
 import { treinarEmEquipe } from './treinos'
-import { criarVestiario, oversDe, salaDe, type Vestiario } from './vestiario'
+import { criarVestiario, salaDe, type Vestiario } from './vestiario'
 
 export interface Carreira {
   versao: number
@@ -30,7 +30,7 @@ export interface Carreira {
   /** `campeoes`: competicaoId -> timeId */
   historico: { temporada: number; campeoes: Record<string, string> }[]
   mercado: Mercado
-  /** Nula enquanto as categorias de base não existem. */
+  /** Nula só enquanto a carreira está sendo criada. */
   base: Base | null
   aposentados: Aposentado[]
   /** O número do próximo jogador criado. Nunca volta. */
@@ -45,15 +45,13 @@ export type Parada =
 
 export type MinhaSerie = EnderecoSerie & { serie: Serie }
 
-const sementeDoAno = (semente: string, numero: number) => `${semente}:${numero}`
-
 export function criarCarreira(mundo: Mundo, p: Pick<Carreira, 'id' | 'manager' | 'timeId' | 'semente'>): Carreira {
   if (!mundo.times.some((t) => t.id === p.timeId)) throw new Error(`O time "${p.timeId}" não existe.`)
-  return {
+  return criarBase({
     versao: CARREIRA.versaoSave, id: p.id, manager: p.manager, timeId: p.timeId, semente: p.semente, mundo, dia: 0,
     temporada: criarTemporada(mundo, 1, sementeDoAno(p.semente, 1), []), vestiario: criarVestiario(mundo), anteriores: [], historico: [],
     mercado: criarMercado(mundo, p.semente, 1), base: null, aposentados: [], proximoId: 1,
-  }
+  })
 }
 
 /** A série do meu time marcada para hoje e ainda sem resultado. */
@@ -96,7 +94,7 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const hoje = paradaDaMinha(c)
   if (hoje) return { carreira: c, parada: hoje }
 
-  c = treinarEmEquipe(c, jogar)
+  c = jogarDiaDaBase(treinarEmEquipe(c, jogar))
   const feitas: [ConfigSerie, ResumoSerie][] = []
   const temporada = jogarDia(c.mundo, c.temporada, c.dia, (config) => {
     const resumo = jogar(config)
@@ -135,25 +133,4 @@ export function registrarMinhaSerie(c: Carreira, d: Dia): Carreira {
   const resumo: ResumoSerie = { placar, vencedor: placar.a > placar.b ? 'a' : 'b', jogos: d.resumos }
   const { mundo, vestiario } = aplicarSerie(salaDe(c), d.serie.config, resumo, semanaAbsoluta(c), d.serie.moral)
   return { ...c, mundo, vestiario, temporada: registrarSerie(c.mundo, c.temporada, minha, minha.serie.a === c.timeId ? resumo : inverterSerie(resumo)) }
-}
-
-export function virarAno(c: Carreira): Carreira {
-  if (c.dia < diasDoAno(c.mundo)) throw new Error('O ano ainda não terminou.')
-  const { temporada } = c
-  const campeoes = Object.fromEntries(Object.entries(temporada.competicoes).map(([id, x]) => [id, x.classificacao![0]!]))
-  const encerrada: Temporada = {
-    ...temporada,
-    competicoes: Object.fromEntries(Object.entries(temporada.competicoes).map(([id, x]) => [id, { ...x, estatisticas: semEstatisticas() }])),
-  }
-  const anteriores = [...c.anteriores, encerrada].slice(-2)
-  const numero = temporada.numero + 1
-  const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: j.idade + 1 })) }
-  return {
-    ...c, mundo, dia: 0, anteriores,
-    // Os dias recomeçam, e um treino antigo pareceria desta semana.
-    vestiario: { ...c.vestiario, treinos: [], overNoComeco: oversDe(mundo) },
-    temporada: criarTemporada(mundo, numero, sementeDoAno(c.semente, numero), anteriores),
-    mercado: { ...c.mercado, caixa: recolherSobra(mundo, c.mercado.caixa) },
-    historico: [...c.historico, { temporada: temporada.numero, campeoes }],
-  }
 }

@@ -1,4 +1,4 @@
-import type { Competicao, FaseCompeticao, Mundo } from '../tipos'
+import type { Competicao, FaseCompeticao, Mundo, Posicao } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira, EnderecoFase } from './carreira'
 import { montarTabela, type LinhaTabela } from './classificacao'
@@ -9,9 +9,9 @@ import { dividirEmGrupos } from './formatos/grupos'
 import { configDaFase, inicioDe, type EstadoFase, type Temporada } from './temporada'
 
 /** Quem é, mesmo que já tenha saído do time, esteja na base ou tenha parado de jogar. Nulo se a carreira não lembra mais. */
-export function acharPessoa(c: Carreira, id: string): { nick: string; timeId: string } | null {
+export function acharPessoa(c: Carreira, id: string): { nick: string; timeId: string; posicao: Posicao } | null {
   const pessoa = c.mundo.jogadores.find((j) => j.id === id) ?? c.base?.jovens.find((j) => j.id === id) ?? c.aposentados.find((a) => a.jogadorId === id)
-  return pessoa ? { nick: pessoa.nick, timeId: pessoa.timeId } : null
+  return pessoa ? { nick: pessoa.nick, timeId: pessoa.timeId, posicao: pessoa.posicao } : null
 }
 
 /** A tabela de cada grupo da fase, do primeiro ao último. Nula em chaves, que não têm tabela. */

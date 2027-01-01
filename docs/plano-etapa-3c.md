@@ -457,6 +457,7 @@ it('quem está em observação e sai da soloQ libera o lugar', …)
 - **Ficha do jogador do time principal:** ganha "Mandar para a academy", até 22 anos.
 - **Ficha dos outros times:** lista os jovens, com nome, posição e idade.
 - **Aviso no Início:** observação completa; jovem que já supera o reserva da posição.
+- Feito assim: quem eu assino continua no ranking da soloQ, com a marca do time; não há descer da academy para o trainee; `telas.mjs` não ganhou as telas novas.
 - Dispensar e encerrar pedem confirmação. Subir, não: dá para desfazer.
 
 - [ ] **Passo 1: testes que falham**

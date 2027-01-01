@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ATRIBUTOS, type Jogador } from '../../src/tipos'
 import { ESTADO, PESOS_OVER } from '../../src/motor/constantes'
 import { calcularOver } from '../../src/motor/jogador'
-import { avancarDia, criarCarreira, minhaSerieDeHoje, registrarMinhaSerie, criarMinhaSerie, virarAno, type Carreira } from '../../src/mundo/carreira'
+import { avancarDia, criarCarreira, minhaSerieDeHoje, registrarMinhaSerie, criarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { virarAno } from '../../src/mundo/viradaDoAno'
 import { definirFoco, focoDoTecnico, ritmoDeEvolucao, treinarSemana, type SemanaDeTreino } from '../../src/mundo/evolucao'
 import { criarVestiario, type EstadoJogador } from '../../src/mundo/vestiario'
 import { diasDoAno } from '../../src/mundo/temporada'
@@ -76,14 +77,14 @@ describe('evolução', () => {
     expect(calcularOver(j)).toBeGreaterThanOrEqual(73)
   })
 
-  it('aos 30 cai aos poucos, e nunca mais de 4 abaixo do potencial', () => {
+  it('aos 30 cai aos poucos, e nunca mais de 12 abaixo do potencial', () => {
     let j = criarJogador({ idade: 30, atributos: atributosIguais(85), potencial: 85 })
     let e = estado({ foco: { tipo: 'descanso' } })
     ;({ jogador: j, estado: e } = ano(j, e))
     expect(calcularOver(j)).toBeGreaterThanOrEqual(83)
     expect(calcularOver(j)).toBeLessThan(85)
     for (let i = 0; i < 8; i++) ({ jogador: j, estado: e } = ano({ ...j, idade: 35 }, e))
-    expect(calcularOver(j)).toBe(81)
+    expect(calcularOver(j)).toBe(73)
   })
 
   it('o atributo em foco sobe cerca do triplo, e na queda não cai', () => {
@@ -118,7 +119,7 @@ describe('evolução', () => {
 
   it('o ritmo mostrado acompanha a idade e a distância até o potencial', () => {
     const r = (idade: number, over: number, potencial: number) => ritmoDeEvolucao(criarJogador({ idade, atributos: atributosIguais(over), potencial }), estado({ foco: FOCO }), 60)
-    expect([r(18, 70, 85), r(22, 78, 86), r(25, 80, 86), r(31, 85, 85), r(31, 77, 85)]).toEqual(['rapido', 'normal', 'lento', 'queda', 'estavel'])
+    expect([r(18, 70, 85), r(22, 78, 86), r(25, 80, 86), r(31, 85, 85), r(31, 73, 85)]).toEqual(['rapido', 'normal', 'lento', 'queda', 'estavel'])
     // Quem chegou ao potencial aparece como quem está perto dele: o valor exato é segredo.
     expect([r(19, 85, 85), r(22, 85, 85), r(25, 85, 85)]).toEqual(['lento', 'lento', 'lento'])
     expect([r(19, 85, 86), r(22, 85, 86), r(25, 85, 86)]).toEqual(['lento', 'lento', 'lento'])
@@ -251,7 +252,9 @@ describe('na carreira', () => {
   it('todos fazem aniversário uma vez por ano', () => {
     const fim = passar(nova(), diasDoAno(mundo))
     expect(fim.mundo.jogadores.map((j) => j.idade)).toEqual(mundo.jogadores.map((j) => j.idade))
-    expect(virarAno(fim).mundo.jogadores.map((j) => j.idade)).toEqual(mundo.jogadores.map((j) => j.idade + 1))
+    // Da base, os outros times podem ter subido mais gente.
+    const depois = new Map(virarAno(fim).mundo.jogadores.map((j) => [j.id, j.idade]))
+    expect(mundo.jogadores.map((j) => depois.get(j.id))).toEqual(mundo.jogadores.map((j) => j.idade + 1))
   })
 
   it('os pesos do over somam 100, então um ponto em cada atributo é um ponto de over', () => {

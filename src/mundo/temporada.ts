@@ -38,6 +38,8 @@ export interface Temporada {
 
 export interface EnderecoSerie { competicaoId: string; faseId: string; serieId: string }
 
+export const sementeDoAno = (semente: string, numero: number) => `${semente}:${numero}`
+
 export const diasDoAno = (mundo: Mundo) => Math.max(...mundo.calendario.map((p) => p.fim)) * DIAS_DA_SEMANA
 
 export const semanasDoAno = (mundo: Mundo) => diasDoAno(mundo) / DIAS_DA_SEMANA
@@ -151,7 +153,7 @@ export const inicioDe = (c: Competicao) => Math.min(...c.fases.map((f) => f.sema
 export const fimDe = (c: Competicao) => Math.max(...c.fases.map((f) => f.semana + f.semanas - 1))
 
 /** Abre as competições cujas anteriores, no calendário, já terminaram. */
-function abrirCompeticoes(mundo: Mundo, t: Temporada): Temporada {
+export function abrirCompeticoes(mundo: Mundo, t: Temporada): Temporada {
   const competicoes = { ...t.competicoes }
   for (const c of mundo.competicoes) {
     const estado = t.competicoes[c.id]!

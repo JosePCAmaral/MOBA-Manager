@@ -29,7 +29,7 @@ export function TelaTreino(p: PropsDoTime) {
   )
 }
 
-function nomeDoFoco(foco: Foco, mundo: Mundo): string {
+export function nomeDoFoco(foco: Foco, mundo: Mundo): string {
   switch (foco.tipo) {
     case 'tecnico': return 'O técnico decide'
     case 'descanso': return 'Descanso'
@@ -97,7 +97,7 @@ function Plano({ carreira: c, mudar, jogador: j, fechar }: PropsDoTime & { jogad
             {ATRIBUTOS.map((a) => <button key={a} aria-pressed={foco.tipo === 'atributo' && foco.atributo === a} onClick={() => aplicar({ tipo, atributo: a })}>{NOME_ATRIBUTO[a]}<b>{j.atributos[a]}</b></button>)}
           </div>
         )}
-        {tipo === 'campeao' && <Campeoes mundo={c.mundo} jogador={j} escolhido={campeao?.id} escolher={(campeaoId) => aplicar({ tipo, campeaoId })} />}
+        {tipo === 'campeao' && <CampeoesParaTreinar mundo={c.mundo} jogador={j} escolhido={campeao?.id} escolher={(campeaoId) => aplicar({ tipo, campeaoId })} />}
       </div>
       {vale && (foco.tipo === 'atributo' || foco.tipo === 'campeao') && (
         <Grupo nome="Intensidade" valor={intensidade} opcoes={[['leve', 'Treino leve'], ['normal', 'Treino normal'], ['forte', 'Treino forte']]} mudar={(i) => aplicar(foco, i)} />
@@ -117,7 +117,7 @@ function Plano({ carreira: c, mudar, jogador: j, fechar }: PropsDoTime & { jogad
 }
 
 /** Os da posição e os que ele já conhece, do mais treinado ao menos. */
-function Campeoes({ mundo, jogador: j, escolhido, escolher }: { mundo: Mundo; jogador: Jogador; escolhido: string | undefined; escolher: (id: string) => void }) {
+export function CampeoesParaTreinar({ mundo, jogador: j, escolhido, escolher }: { mundo: Mundo; jogador: Jogador; escolhido: string | undefined; escolher: (id: string) => void }) {
   const m = (id: string) => j.maestrias[id] ?? 0
   const lista = mundo.campeoes.filter((x) => x.posicao === j.posicao || x.posicao2 === j.posicao || m(x.id) > 0)
     .sort((a, b) => m(b.id) - m(a.id) || (a.nome < b.nome ? -1 : 1))

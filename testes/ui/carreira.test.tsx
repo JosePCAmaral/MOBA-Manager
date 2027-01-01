@@ -13,6 +13,7 @@ import { criarBanco } from '../../src/save/banco'
 import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
 import { App } from '../../src/ui/App'
 import { Avancando } from '../../src/ui/carreira/Avancando'
+import { FimDoAno } from '../../src/ui/carreira/FimDoAno'
 import { avancarDias, criarLeitura } from '../../src/ui/carreira/avancarDias'
 import type { Avancador } from '../../src/ui/carreiraWorker'
 import { nomeDoDia } from '../../src/ui/nomes'
@@ -474,6 +475,19 @@ it('fim do ano mostra os campeões e a minha campanha, e começa o próximo', as
   tocar('Começar a temporada 2')
   expect(await esperarBotao('Avançar')).toBeTruthy()
   await waitFor(async () => expect((await guardada()).carreira).toMatchObject({ dia: 0, temporada: { numero: 2 } }))
+})
+
+it('o fim do ano mostra quem se aposentou no meu time', () => {
+  const c = nova()
+  const idade = (id: string) => (id === 't16-topo' || id === 't3-meio' ? 36 : 21)
+  const m = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: idade(j.id) })) }
+  const fim = (m2: typeof m) => ({ ...c, mundo: m2, dia: diasDoAno(mundo), temporada: { ...c.temporada, competicoes: Object.fromEntries(Object.entries(c.temporada.competicoes).map(([id, x]) => [id, { ...x, classificacao: ['t1'] }])) } })
+  const mostrar = (x: Carreira) => { cleanup(); render(<FimDoAno carreira={x} menu={null} exportar={() => {}} virar={() => {}} />) }
+  mostrar(fim(m))
+  expect(screen.getByRole('list', { name: 'Aposentadorias no seu time' }).textContent).toMatch(/Nick t16 topo.*Topo.*37 anos/)
+  expect(screen.getByRole('list', { name: 'Aposentadorias nos outros times' }).textContent).toMatch(/Nick t3 meio/)
+  mostrar(fim(c.mundo))
+  expect(screen.queryByRole('heading', { name: 'Aposentadorias' })).toBeNull()
 })
 
 it('tocar em um time abre a ficha dele, e fechar volta ao mesmo lugar', async () => {
