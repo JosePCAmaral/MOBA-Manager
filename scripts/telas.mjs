@@ -72,9 +72,22 @@ try {
     await tocar('Avançar')
     await esperar(`document.querySelectorAll('.avancando .serie').length > 3`)
     await foto('avancando')
+    // O primeiro treino contra outro time é na quarta.
+    for (let i = 0; i < 3 && !(await js(`!!document.querySelector('[aria-label="Treino"]')`)); i++) {
+      await tocar('Continuar')
+      await tocar('Avançar')
+      await esperar(achar('Continuar'))
+    }
+    await esperar(`document.querySelector('[aria-label="Treino"]')`)
+    await foto('avancando-treino')
     await tocar('Pular placares')
     await esperar(achar('Jogar'))
     await foto('inicio-jogo')
+    await tocar('Jogar')
+    await esperar(achar('Começar'))
+    await dormir(600)
+    await foto('antes-da-partida')
+    await clicar(`document.querySelector('.voltar').click()`)
     await tocar('Mundo')
     await esperar(`document.querySelector('.classificacao')`)
     await foto('mundo-tabela')
@@ -135,7 +148,7 @@ try {
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
       const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
-      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .porque li, .porque p, .resumo-jogo header p, .resumo-jogo h1, .destaque strong, .jogadores td, .jogadores th, .fim-serie h1, .fim-serie li span, .conteudo > *, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .cartao strong, .cartao span, .contrato > *, .metade strong, .evento b, .quando, .semana li, .painel-resumo, .painel-resumo h2, .inicio header p, .inicio h1, .serie, .fim-do-ano strong, .classificacao th > span:not(.oculto), .classificacao .do-time, .painel-resumo .do-time, .historico td, .elenco strong, .elenco small, .ficha-time header p, .casa i, .jogos span, .lugares b, .lugar h1, .lugar > header p, .detalhe-serie strong, .abas button, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .porque li, .porque p, .resumo-jogo header p, .resumo-jogo h1, .destaque strong, .jogadores td, .jogadores th, .fim-serie h1, .fim-serie li span, .conteudo > *, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .cartao strong, .cartao span, .contrato > *, .metade strong, .evento b, .quando, .semana li, .painel-resumo, .painel-resumo h2, .inicio header p, .inicio h1, .serie, .fim-do-ano strong, .classificacao th > span:not(.oculto), .classificacao .do-time, .painel-resumo .do-time, .historico td, .elenco strong, .elenco small, .ficha-time header p, .casa i, .jogos span, .lugares b, .lugar h1, .lugar > header p, .detalhe-serie strong, .quem-troca strong, .abrir-trocas, .abas button, .painel > p, .planos')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
       if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }
@@ -243,6 +256,12 @@ try {
     await esperar(`document.querySelector('.pos-jogo')`)
     await dormir(500)
     await foto('resultado')
+    await tocar('Trocar jogador')
+    await dormir(300)
+    await foto('trocar-jogador')
+    await clicar(`document.querySelector('.trocas li > button').click()`)
+    await dormir(150)
+    await tocar('Pronto')
     for (const [i, x] of [[1, 'ouro'], [2, 'jogadores']]) {
       await clicar(`document.querySelectorAll('[role=tab]')[${i}].click()`)
       await dormir(150)
@@ -263,6 +282,13 @@ try {
     await tocar('Ver a série')
     await dormir(600)
     await foto('fim-da-serie')
+    // Depois da minha série, o dia termina com os outros jogos da minha liga.
+    await cmd('Page.reload')
+    await esperar(`document.querySelector('.cartao')`)
+    await clicar(`document.querySelector('.cartao').click()`)
+    await tocar('Jogar')
+    await tocar('Começar')
+    for (let i = 0; i < 5; i++) {
       await esperar(`document.querySelector('.escolhas button')`)
       await clicar(`document.querySelector('.escolhas button').click()`)
       await esperar(`document.querySelector('.pos-jogo footer .principal')`)
