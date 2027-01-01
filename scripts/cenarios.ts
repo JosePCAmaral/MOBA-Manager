@@ -1,5 +1,6 @@
 // Cenários de balanceamento, usados pelo relatório e pelos testes.
 import { identificarPlano, type Composicao, type Plano } from '../src/motor/composicao'
+import { ENTROSAMENTO } from '../src/motor/constantes'
 import { politicaIA, politicaOtima, type Politica } from '../src/motor/decisoesIA'
 import { distribuirPosicoes, iniciarDraft } from '../src/motor/draft'
 import { completarDraft } from '../src/motor/draftIA'
@@ -19,7 +20,13 @@ export interface Resultado {
   detalhe?: string
 }
 
-export interface Lados { over: number; politica: Politica; staff: number }
+export interface Lados {
+  over: number
+  politica: Politica
+  staff: number
+  /** Nota de 0 a 100. Sem ela, é a neutra. */
+  entrosamento?: number
+}
 
 /** Time com todos os atributos iguais ao over. A pool muda a cada jogo e é a mesma nos dois lados. */
 function escalacao(mundo: Mundo, lado: Lado, l: Lados, sementePool: string): Escalacao {
@@ -30,7 +37,9 @@ function escalacao(mundo: Mundo, lado: Lado, l: Lados, sementePool: string): Esc
       return [posicao, { id: `${lado}-${posicao}`, nick: posicao, timeId: lado, posicao, idade: 22, potencial: 90, atributos, maestrias: gerarMaestrias(pool, {}, mundo.campeoes) }]
     }),
   ) as Record<Posicao, Jogador>
-  return { timeId: lado, jogadores, reservas: [], estados: {}, tecnico: l.staff, analista: l.staff }
+  const entrosamento = ((l.entrosamento ?? ENTROSAMENTO.inicial) - ENTROSAMENTO.inicial) * ENTROSAMENTO.porPonto
+  const estados = Object.fromEntries(Object.values(jogadores).map((j) => [j.id, { forma: 0, moral: 0, energia: 0, entrosamento }]))
+  return { timeId: lado, jogadores, reservas: [], estados, tecnico: l.staff, analista: l.staff }
 }
 
 const media = politicaIA('medio', 50)
@@ -100,6 +109,7 @@ export function medir(jogos: number): Resultado[] {
   meta('Time com +5 de over (%)', 65, 75, cenario('mais5', { ...normal, over: 80 }, normal, false))
   meta('Time com +10 de over (%)', 82, 92, cenario('mais10', { ...normal, over: 85 }, normal, false))
   meta('Staff 99 contra 1, só no draft (%)', 60, 70, cenario('draft', { ...normal, staff: 99 }, { ...normal, staff: 1 }, false))
+  meta('Entrosamento 75 contra 60 (%)', 50, 53, cenario('entrosamento', { ...normal, entrosamento: 75 }, normal, false))
   meta('Agressivo contra médio (%)', 48, 52, cenario('agressivo', { ...normal, politica: politicaIA('agressivo', 50) }, normal, true))
   meta('Passivo contra médio (%)', 48, 52, cenario('passivo', { ...normal, politica: politicaIA('passivo', 50) }, normal, true))
   meta('Decisões ótimas contra IA média (%)', 52, 58, cenario('otima', { ...normal, politica: politicaOtima }, normal, true))

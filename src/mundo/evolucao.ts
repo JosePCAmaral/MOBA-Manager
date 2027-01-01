@@ -117,13 +117,13 @@ function treinarCampeoes(j: Jogador, e: EstadoJogador, { foco, intensidade }: Tr
   return { maestrias, usos }
 }
 
-/** O que a ficha mostra no lugar do potencial exato, como se o jogador estivesse jogando. */
+/** O que a ficha mostra no lugar do potencial exato, como se o jogador estivesse jogando. Um jovem no potencial é `lento`, como quem está perto dele: `estavel` entregaria o valor. */
 export function ritmoDeEvolucao(j: Jogador, e: EstadoJogador, tecnico: number): 'rapido' | 'normal' | 'lento' | 'estavel' | 'queda' {
   const { idadeDoForte, energiaDoForte } = EVOLUCAO.tecnico
   const intensidade = e.foco.tipo === 'tecnico' ? intensidadeDoTecnico(j, e, idadeDoForte, energiaDoForte) : e.intensidade
   const anual = pontosPorAno(j, tecnico, { foco: e.foco, intensidade })
   const { rapido, normal, lento } = EVOLUCAO.ritmo
-  return anual < 0 ? 'queda' : anual >= rapido ? 'rapido' : anual >= normal ? 'normal' : anual >= lento ? 'lento' : 'estavel'
+  return anual < 0 ? 'queda' : anual >= rapido ? 'rapido' : anual >= normal ? 'normal' : anual >= lento || pontosDaIdade(j.idade) > 0 ? 'lento' : 'estavel'
 }
 
 export function definirFoco(c: Carreira, jogadorId: string, foco: Foco, intensidade: Intensidade): Carreira {

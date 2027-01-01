@@ -5,6 +5,7 @@ import { POSICOES } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
 import { overDaEscalacao, somarMaestria } from './desempenho'
+import { limite } from './formatos/suico'
 import { simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, semanaAbsoluta, seriesDoDia } from './temporada'
 import { escalarNaCarreira, limitarEnergia, treinarEntrosamento, type Intensidade, type TreinoEquipe, type Vestiario } from './vestiario'
@@ -84,6 +85,20 @@ export function previsaoDeEnergia(c: Carreira, jogadorId: string, treino: Intens
   return depois > agora + margem ? 'sobe' : depois < agora - margem ? 'cai' : 'igual'
 }
 
+/** Se o meu time está vivo em uma fase que marca as séries aos poucos: pode aparecer uma que a previsão de energia não conta. */
+export function podeSurgirSerie(c: Carreira): boolean {
+  return c.mundo.competicoes.some((x) => x.fases.some((f) => {
+    const estado = c.temporada.competicoes[x.id]?.fases.find((e) => e.faseId === f.id)
+    if (f.tipo === 'todosContraTodos' || !estado || estado.classificacao || !estado.times.includes(c.timeId)) return false
+    const minhas = estado.series.filter((s) => s.resultado && (s.a === c.timeId || s.b === c.timeId))
+    const vitorias = minhas.filter((s) => s.resultado!.vencedor === (s.a === c.timeId ? 'a' : 'b')).length
+    const derrotas = minhas.length - vitorias
+    if (f.tipo !== 'suico') return derrotas < (f.tipo === 'eliminacao' ? 1 : 2)
+    const precisa = limite(estado.times)
+    return vitorias < precisa && derrotas < precisa
+  }))
+}
+
 /** O que está marcado de hoje até domingo. A tela e o jogo usam a mesma conta. */
 export function agendaDeTreinos(c: Carreira): AgendaDeTreinos {
   const segunda = segundaDe(c.dia)
@@ -97,8 +112,10 @@ export function agendaDeTreinos(c: Carreira): AgendaDeTreinos {
   if (faltam <= 0) return { treinos: [], motivo: null }
 
   const livres = TREINO.dias[quantidade].map((d) => segunda + d).filter((d) => d >= c.dia && !diasDeSerie.has(d))
+  // Os dias em que o adversário escolhido pode vêm antes.
+  const semEscolhido = (x: { rivais: string[] }) => (planoTreinos.rivalId !== null && x.rivais.includes(planoTreinos.rivalId) ? 0 : 1)
   const marcados = livres.map((dia) => ({ dia, rivais: adversariosPossiveis(c, dia) })).filter((x) => x.rivais.length > 0)
-    .slice(0, faltam).sort((x, y) => x.dia - y.dia)
+    .sort((x, y) => semEscolhido(x) - semEscolhido(y)).slice(0, faltam).sort((x, y) => x.dia - y.dia)
   if (marcados.length === 0) return { treinos: [], motivo: feitos.length > 0 ? null : livres.length === 0 ? 'semDia' : 'semRival' }
 
   const recentes = treinos.filter((t) => t.dia >= segunda - TREINO.semanasSemRepetir * DIAS_DA_SEMANA).map((t) => t.rivalId)

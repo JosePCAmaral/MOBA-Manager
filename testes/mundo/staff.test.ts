@@ -166,5 +166,7 @@ describe('proximaJanela', () => {
     const cedo = { ...teste, calendario: [{ inicio: 1, fim: 2, nome: 'Janela', janela: true }, { inicio: 3, fim: 14, nome: 'Jogos', janela: false }] }
     expect(em(5, cedo)).toEqual({ aberta: false, semana: 1, anoQueVem: true })
     expect(em(5, { ...teste, calendario: [{ inicio: 1, fim: 14, nome: 'Jogos', janela: false }] })).toBeNull()
+    // Com o ano terminado, a próxima é sempre a do ano que vem.
+    expect(em(15)).toEqual({ aberta: false, semana: 13, anoQueVem: true })
   })
 })

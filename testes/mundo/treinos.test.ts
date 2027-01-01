@@ -6,7 +6,7 @@ import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrar
 import { aplicarSerie, overDaEscalacao } from '../../src/mundo/desempenho'
 import { simularSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, seriesDoDia } from '../../src/mundo/temporada'
-import { adversariosPossiveis, agendaDeTreinos, campDe, definirTreinos, previsaoDeEnergia, rivaisDaSemana, treinarEmEquipe } from '../../src/mundo/treinos'
+import { adversariosPossiveis, agendaDeTreinos, campDe, definirTreinos, podeSurgirSerie, previsaoDeEnergia, rivaisDaSemana, treinarEmEquipe } from '../../src/mundo/treinos'
 import { escalarNaCarreira, salaDe, type EstadoJogador } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { montarPasso, temPlacares } from '../../src/ui/carreira/avancarDias'
@@ -118,9 +118,33 @@ describe('o que a tela de treino mostra', () => {
     expect(previsaoDeEnergia(cansado, id, 'descanso')).toBe('sobe')
     expect(previsaoDeEnergia(nova(), id, 'descanso')).toBe('cheia')
   })
+
+  it('no mata-mata, avisa que pode surgir série enquanto o time não cai; na fase de pontos, não', () => {
+    expect(podeSurgirSerie(nova())).toBe(false)
+    const c = copa()
+    for (const t of naCopa(c)) expect(podeSurgirSerie(como(c, t))).toBe(true)
+    const jogada = (x: Carreira) => x.temporada.competicoes['copa']!.fases[0]!.series.find((s) => s.resultado)
+    const depois = passar(c, (x) => jogada(x) !== undefined)
+    const { a, b, resultado } = jogada(depois)!
+    const [venceu, perdeu] = resultado!.vencedor === 'a' ? [a, b] : [b, a]
+    expect([venceu, perdeu].map((t) => podeSurgirSerie(como(depois, t)))).toEqual([true, false])
+  })
 })
 
 describe('a agenda da semana', () => {
+  it('o adversário escolhido define o dia: se ele só pode em outro dia de treino, o treino vai para lá', () => {
+    const c = nova()
+    const rivalId = rivaisDaSemana(c).find((id) => c.mundo.times.find((t) => t.id === id)!.ligaId === 'l1')!
+    const ocupado = { ...c, temporada: { ...c.temporada, competicoes: Object.fromEntries(Object.entries(c.temporada.competicoes).map(([id, x]) => [id, {
+      ...x, fases: x.fases.map((f) => ({ ...f, series: f.series.map((s, i, todas) => (i === todas.findIndex((y) => (y.a === rivalId || y.b === rivalId) && y.a !== 't1' && y.b !== 't1') ? { ...s, dia: 2 } : s)) })),
+    }])) } }
+    expect(adversariosPossiveis(ocupado, 2)).not.toContain(rivalId)
+    const livre = TREINO.dias[1].find((d) => adversariosPossiveis(ocupado, d).includes(rivalId))!
+    expect(livre).toBeDefined()
+    expect(agendaDeTreinos(definirTreinos(ocupado, { quantidade: 1, rivalId })).treinos).toEqual([{ dia: livre, rivalId }])
+    expect(agendaDeTreinos(definirTreinos(ocupado, { quantidade: 1, rivalId: null })).treinos[0]!.dia).toBe(2)
+  })
+
   it('uma semana com série tem um treino na quarta; sem série, dois, na terça e na quinta, com times diferentes', () => {
     expect(agendaDeTreinos(nova()).treinos.map((t) => t.dia)).toEqual([2])
     const ferias = agendaDeTreinos(ateDia(nova(), 84))
@@ -262,7 +286,7 @@ describe('entrosamento', () => {
     expect(nota(d, 't2')).toBeCloseTo(57 + 0.08 * 43, 10)
     const maestrias = (x: Carreira) => x.mundo.jogadores.find((j) => j.id === 't92-topo')!.maestrias
     const melhores = Object.entries(maestrias(c)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3).map(([id]) => id)
-    for (const id of melhores) expect(maestrias(d)[id]! - maestrias(c)[id]!).toBeCloseTo(Math.min(0.5, 100 - maestrias(c)[id]!), 5)
+    for (const id of melhores) expect(maestrias(d)[id]! - maestrias(c)[id]!).toBeCloseTo(Math.min(0.4, 100 - maestrias(c)[id]!), 5)
   })
 
   it('o técnico não troca quem vinha jogando por um reserva quase igual, só por um claramente melhor', () => {

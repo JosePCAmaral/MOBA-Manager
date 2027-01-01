@@ -88,7 +88,7 @@ describe('depois de uma série', () => {
     expect(venceu.forma).toBeLessThan(0.0005)
     expect(perdeu.forma).toBeLessThan(-0.0035)
     expect(venceu.moral).toBeLessThan(0.001)
-    expect(perdeu.moral).toBeLessThan(-0.008)
+    expect(perdeu.moral).toBeLessThan(-0.006)
     // O azarão ganha o que o favorito perde.
     expect(de(jogar(inicio, 't16', 't1', ['b']), 't1-topo').forma).toBeCloseTo(-perdeu.forma, 10)
   })
@@ -120,7 +120,7 @@ describe('depois de uma série', () => {
     const s = jogar(inicio, 't16', 't1', ['a', 'b', 'a'])
     expect(de(s, 'quase')).toEqual(de(inicio, 'quase'))
     expect(de(s, 't16-meio')).toMatchObject({ jogosNaSemana: 3, usos: { c3: 1 } })
-    expect(de(s, 't16-meio').energia).toBeCloseTo(-0.009, 10)
+    expect(de(s, 't16-meio').energia).toBeCloseTo(-0.018, 10)
     expect(s.mundo.jogadores.find((j) => j.id === 'quase')).toBe(inicio.mundo.jogadores.find((j) => j.id === 'quase'))
   })
 
@@ -132,12 +132,12 @@ describe('depois de uma série', () => {
     expect(de(s, 'quase').jogosNaSemana).toBe(1)
   })
 
-  it('cada jogo oficial dá 0,6 de maestria no campeão usado, sem passar de 100', () => {
+  it('cada jogo oficial dá 0,4 de maestria no campeão usado, sem passar de 100', () => {
     const maestria = (s: Sala, id: string, c: string) => s.mundo.jogadores.find((j) => j.id === id)!.maestrias[c]!
     let s = jogar(inicio, 't16', 't1', ['a', 'b', 'a'])
-    expect(maestria(s, 't16-meio', 'c3')).toBeCloseTo(Math.min(100, maestria(inicio, 't16-meio', 'c3') + 1.8), 10)
+    expect(maestria(s, 't16-meio', 'c3')).toBeCloseTo(Math.min(100, maestria(inicio, 't16-meio', 'c3') + 1.2), 10)
     expect(maestria(s, 't16-meio', 'c4')).toBe(maestria(inicio, 't16-meio', 'c4'))
-    for (let i = 0; i < 60; i++) s = jogar(s, 't16', 't1', ['a', 'b', 'a'])
+    for (let i = 0; i < 90; i++) s = jogar(s, 't16', 't1', ['a', 'b', 'a'])
     expect(maestria(s, 't16-meio', 'c3')).toBe(100)
   })
 
@@ -207,14 +207,14 @@ describe('no fim do domingo', () => {
   it('recupera a energia, menos o treino da semana, sem passar de zero', () => {
     const cansados = { 't16-topo': { energia: -0.05, foco: { tipo: 'descanso' } }, 't16-cacador': { energia: -0.05, foco: { tipo: 'atributo', atributo: 'macro' }, intensidade: 'forte' }, 't16-meio': { energia: -0.05, foco: { tipo: 'atributo', atributo: 'macro' } }, 't16-atirador': { energia: -0.05 }, 't16-suporte': { energia: -0.001 } } as const
     const c = domingo(com(nova(), cansados))
-    expect(estado(c, 't16-topo').energia).toBeCloseTo(-0.022, 10)
-    expect(estado(c, 't16-cacador').energia).toBeCloseTo(-0.038, 10)
-    expect(estado(c, 't16-meio').energia).toBeCloseTo(-0.03, 10)
+    expect(estado(c, 't16-topo').energia).toBeCloseTo(-0.01, 10)
+    expect(estado(c, 't16-cacador').energia).toBeCloseTo(-0.021, 10)
+    expect(estado(c, 't16-meio').energia).toBeCloseTo(-0.016, 10)
     // O técnico manda descansar quem está muito cansado.
-    expect(estado(c, 't16-atirador').energia).toBeCloseTo(-0.022, 10)
+    expect(estado(c, 't16-atirador').energia).toBeCloseTo(-0.01, 10)
     expect(estado(c, 't16-suporte').energia).toBe(0)
     // Nos outros times, o foco e a intensidade guardados não valem.
-    expect(estado(domingo(com(nova(), { 't1-topo': { energia: -0.03, foco: { tipo: 'descanso' }, intensidade: 'forte' } })), 't1-topo').energia).toBeCloseTo(-0.01, 10)
+    expect(estado(domingo(com(nova(), { 't1-topo': { energia: -0.035, foco: { tipo: 'descanso' }, intensidade: 'forte' } })), 't1-topo').energia).toBeCloseTo(-0.001, 10)
   })
 
   it('a moral volta 10% em direção a zero, e a contagem de jogos recomeça', () => {

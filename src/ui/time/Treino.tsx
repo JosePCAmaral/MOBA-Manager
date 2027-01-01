@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { ENTROSAMENTO } from '../../motor/constantes'
+import { qualidadeDaStaff } from '../../motor/escalar'
 import { nivelMaestria } from '../../motor/jogador'
 import { DIAS_DA_SEMANA } from '../../mundo/agenda'
 import type { Carreira } from '../../mundo/carreira'
-import { definirFoco } from '../../mundo/evolucao'
+import { definirFoco, ritmoDeEvolucao } from '../../mundo/evolucao'
 import { diasDoAno } from '../../mundo/temporada'
-import { agendaDeTreinos, campDe, definirTreinos, previsaoDeEnergia, rivaisDaSemana } from '../../mundo/treinos'
+import { agendaDeTreinos, campDe, definirTreinos, podeSurgirSerie, previsaoDeEnergia, rivaisDaSemana } from '../../mundo/treinos'
 import { escalarNaCarreira, type Foco, type Intensidade, type Vestiario } from '../../mundo/vestiario'
 import { ATRIBUTOS, POSICOES, type Jogador, type Mundo } from '../../tipos'
 import { RetratoCampeao } from '../comum/Campeao'
@@ -69,6 +70,10 @@ const PREVISAO = {
   cheia: 'Deve começar a próxima semana com a energia cheia.', sobe: 'Deve recuperar mais energia do que gasta nesta semana.',
   igual: 'Deve manter a energia de hoje.', cai: 'Deve gastar mais energia do que recupera nesta semana.',
 }
+function efeitoDoFoco(atributo: string, ritmo: ReturnType<typeof ritmoDeEvolucao>): string {
+  if (ritmo === 'queda' || ritmo === 'estavel') return `Nesta idade, ${atributo} não sobe mais: o foco só evita que caia, em qualquer intensidade. `
+  return `${atributo} ganha prioridade sobre os outros atributos${ritmo === 'lento' ? ', mas o jogador evolui pouco' : ''}. `
+}
 const APRENDER = { 1: 'fácil de aprender', 2: 'de dificuldade média', 3: 'difícil de aprender' }
 
 /** O treino de um jogador. Cada escolha vale na hora; um tipo que pede outra escolha só vale depois dela. */
@@ -100,9 +105,10 @@ function Plano({ carreira: c, mudar, jogador: j, fechar }: PropsDoTime & { jogad
       <p className="efeito-do-treino" role="status">
         {!vale ? (tipo === 'atributo' ? 'Escolha o atributo. Até lá, vale o treino de antes.' : 'Escolha o campeão. Até lá, vale o treino de antes.') : (
           <>
-            {foco.tipo === 'atributo' && `${NOME_ATRIBUTO[foco.atributo]} ganha prioridade sobre os outros atributos. `}
+            {foco.tipo === 'atributo' && efeitoDoFoco(NOME_ATRIBUTO[foco.atributo], ritmoDeEvolucao(j, c.vestiario.jogadores[j.id]!, qualidadeDaStaff(c.mundo, c.timeId, 'tecnico')))}
             {campeao && `${campeao.nome} é ${APRENDER[campeao.dificuldade]}. `}
             {foco.tipo !== 'tecnico' && PREVISAO[previsaoDeEnergia(c, j.id, foco.tipo === 'descanso' ? 'descanso' : intensidade)]}
+            {foco.tipo !== 'tecnico' && podeSurgirSerie(c) && ' A conta não inclui séries ainda não marcadas.'}
           </>
         )}
       </p>
@@ -130,7 +136,7 @@ function Campeoes({ mundo, jogador: j, escolhido, escolher }: { mundo: Mundo; jo
 }
 
 const SEM_TREINO = {
-  semDia: 'Nenhum treino nesta semana: não há dia livre até domingo.',
+  semDia: 'Nenhum treino nesta semana: não sobrou dia livre entre terça e quinta, quando o time treina.',
   semRival: 'Nenhum treino nesta semana: nenhum time está livre nos dias de treino.',
   descanso: 'Nenhum treino em equipe nesta semana.',
 }
@@ -142,6 +148,7 @@ function EmEquipe({ carreira: c, mudar }: PropsDoTime) {
   const definir = (x: Partial<Vestiario['planoTreinos']>) => mudar((y) => definirTreinos(y, { ...y.vestiario.planoTreinos, ...x }), false)
   const acabou = c.dia >= diasDoAno(c.mundo)
   const agenda = agendaDeTreinos(c)
+  const treinouNaSemana = treinos.some((t) => t.dia >= c.dia - (c.dia % DIAS_DA_SEMANA))
   const nota = Math.round(c.vestiario.times[c.timeId]!.entrosamento)
   return (
     <>
@@ -153,8 +160,8 @@ function EmEquipe({ carreira: c, mudar }: PropsDoTime) {
           {acabou ? <p>O ano terminou. Os treinos voltam na próxima temporada.</p>
             : agenda.treinos.length > 0 ? (
               <ul aria-label="Treinos marcados">{agenda.treinos.map((t) => <li key={t.dia}><Escudo time={time(t.rivalId)} /><span><strong>{time(t.rivalId).nome}</strong><small>{nomeDoDia(t.dia)}</small></span></li>)}</ul>
-            ) : <p>{agenda.motivo ? SEM_TREINO[agenda.motivo] : 'Os treinos desta semana já foram feitos.'}</p>}
-          {!acabou && agenda.treinos.length > 0 && plano.rivalId !== null && agenda.treinos.some((t) => t.rivalId !== plano.rivalId) && <p>{time(plano.rivalId).nome} não está livre em todos os dias. Nos outros, o técnico escolhe.</p>}
+            ) : <p>{agenda.motivo === 'descanso' && treinouNaSemana ? 'Nenhum outro treino nesta semana.' : agenda.motivo ? SEM_TREINO[agenda.motivo] : 'Os treinos desta semana já foram feitos.'}</p>}
+          {!acabou && agenda.treinos.length > 0 && plano.rivalId !== null && agenda.treinos.some((t) => t.rivalId !== plano.rivalId) && <p>{time(plano.rivalId).nome} {agenda.treinos.some((t) => t.rivalId === plano.rivalId) ? 'não está livre em todos os dias. Nos outros, o técnico escolhe.' : 'não está livre nos dias de treino. O técnico escolhe outro.'}</p>}
         </section>
         <section aria-label="Entrosamento">
           <h3>Entrosamento <b>{nota}</b></h3>

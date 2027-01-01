@@ -4,6 +4,8 @@ import type { Dia } from '../../src/dia/dia'
 import { CARREIRA, DIA } from '../../src/motor/constantes'
 import type { ConfigSerie } from '../../src/motor/serie'
 import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { virarSemana } from '../../src/mundo/semana'
+import { semanaAbsoluta } from '../../src/mundo/temporada'
 import { criarVestiario } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco, type Banco } from '../../src/save/banco'
@@ -17,6 +19,12 @@ const mundo = lerPack(packComTorneio()).mundo!
 const MODOS = { modoDraft: 'jogado', modoPartida: 'jogada', estilo: 'medio', relogio: false } as const
 const rapido = (c: ConfigSerie) => placar((c.melhorDe + 1) / 2, 0)
 const nova = (timeId = 't16') => criarCarreira(mundo, { id: `id-${timeId}`, manager: `Manager ${timeId}`, timeId, semente: `s-${timeId}` })
+/** As versões 1 e 2 não tinham vestiário: todos abrem neutros, com os campeões conhecidos usados por último hoje. */
+const deAntesDoVestiario = (c: Carreira): Carreira => {
+  const neutro = criarVestiario(c.mundo)
+  return { ...c, vestiario: { ...neutro, jogadores: Object.fromEntries(c.mundo.jogadores.map((j) =>
+    [j.id, { ...neutro.jogadores[j.id]!, usos: Object.fromEntries(Object.keys(j.maestrias).map((id) => [id, semanaAbsoluta(c)])) }])) } }
+}
 const avancar = (c: Carreira) => avancarDia(c, rapido).carreira
 const ateMinha = (c: Carreira): Carreira => {
   const { carreira, parada } = avancarDia(c, rapido)
@@ -233,7 +241,7 @@ describe('duas abas', () => {
   })
 
   it('uma carreira de antes da staff abre, com a staff vazia', async () => {
-    const c = nova()
+    const c = deAntesDoVestiario(nova())
     await carreiras.guardar(1, c)
     const { staff: _, ...antigo } = c.mundo
     await mudar('1:0', { ...c, versao: 1, mundo: antigo })
@@ -249,8 +257,7 @@ describe('duas abas', () => {
       return c
     }
     const jogada = ateMinha(nova())
-    // A versão 2 não tinha vestiário: todos abrem neutros.
-    const meio = { ...jogada, vestiario: criarVestiario(jogada.mundo) }
+    const meio = deAntesDoVestiario(jogada)
     await carreiras.guardar(1, meio)
     await carreiras.guardarSerie(1, noMeio(meio))
     const { vestiario: _, ...resto } = meio
@@ -261,6 +268,15 @@ describe('duas abas', () => {
     // A série que estava aberta continua de onde parou.
     expect(r).toMatchObject({ aviso: null, serie: { fase: 'partida' } })
     expect(mes(r.carreira)).toEqual(mes(meio))
+  })
+
+  it('uma carreira da versão 2 com mais de 8 semanas não perde maestria ao abrir', async () => {
+    const c: Carreira = { ...nova(), dia: 70, temporada: { ...nova().temporada, numero: 3 } }
+    const passar = MIGRACOES[2] as unknown as (x: Carreira) => Carreira
+    const migrada = passar({ ...c, versao: 2 })
+    const antes = new Map(migrada.mundo.jogadores.map((j) => [j.id, j.maestrias]))
+    const depois = virarSemana({ ...migrada, dia: 77 })
+    for (const j of depois.mundo.jogadores) for (const [id, m] of Object.entries(antes.get(j.id)!)) expect(j.maestrias[id]!).toBeGreaterThanOrEqual(m)
   })
 
   it('uma carreira sem o estado de um jogador não abre', async () => {

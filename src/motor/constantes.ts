@@ -114,28 +114,29 @@ export const ESTADO = {
   notaResultado: 0.7,
   notaAtuacao: 0.3,
   escalaAtuacao: 6,
-  moralPorSerie: 0.01,
+  moralPorSerie: 0.008,
   /** Quanto da moral se perde por semana, para mais ou para menos. */
   moralEsquecida: 0.1,
   banco: { semanas: 3, diferencaDeOver: 3, perda: 0.002 },
-  energiaPorJogo: 0.003,
-  energiaDoDomingo: 0.028,
-  energiaDoTreino: { leve: 0.003, normal: 0.008, forte: 0.016 },
+  energiaPorJogo: 0.006,
+  /** Com duas séries por semana, o treino normal se paga, e o forte esgota em cerca de 8 semanas. */
+  energiaDoDomingo: 0.04,
+  energiaDoTreino: { leve: 0.003, normal: 0.006, forte: 0.011 },
 } as const
 
 export const MAESTRIA = {
-  porJogo: 0.6,
-  porJogoDeTreino: 0.5,
+  porJogo: 0.4,
+  porJogoDeTreino: 0.4,
   /** Quanto o analista muda o que se aprende nos treinos contra outros times. */
   analista: { minimo: 0.85, ganho: 0.3 },
   /** Os times da IA não jogam os treinos: toda semana, os titulares ganham isto nos melhores campeões. */
-  daIA: { campeoes: 3, ganho: 0.5 },
+  daIA: { campeoes: 3, ganho: 0.4 },
   /** Uma semana de treino normal com foco no campeão, pela dificuldade dele. */
-  porTreino: { 1: 5, 2: 4, 3: 3 },
+  porTreino: { 1: 4, 2: 3, 3: 2 },
   /** Daqui para cima, o treino rende metade. */
   dificilAcimaDe: 90,
   /** Depois de tantas semanas sem jogar nem treinar, perde um pouco por semana até o piso. */
-  semUso: { semanas: 8, perda: 0.5, piso: 40 },
+  semUso: { semanas: 8, perda: 1, piso: 40 },
 } as const
 
 /** Treinos contra outros times. */
@@ -162,8 +163,8 @@ export const EVOLUCAO = {
   ],
   /** A menos pontos que isto do potencial, a subida vai freando. */
   distanciaCheia: 8,
-  /** A queda para aqui, em pontos abaixo do potencial. */
-  quedaMaxima: 8,
+  /** A queda para aqui, em pontos abaixo do potencial. Sem aposentadoria nem jovens novos, um piso mais baixo esvazia as ligas em 10 anos. */
+  quedaMaxima: 4,
   intensidade: { leve: 0.7, normal: 1, forte: 1.2 },
   descanso: 0.3,
   /** Quem não entra em jogo nenhum numa semana com jogos evolui só esta parte. */

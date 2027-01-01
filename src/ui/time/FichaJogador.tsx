@@ -11,7 +11,7 @@ import { NOME_ATRIBUTO, NOME_POSICAO } from '../nomes'
 import { EstadoDoJogador } from './EstadoDoJogador'
 import { AVISO_DA_SERIE, type PropsDoTime } from './Time'
 
-const RITMO = { rapido: 'Evolui rápido', normal: 'Evolui bem', lento: 'Evolui devagar', estavel: 'Estável', queda: 'Em queda' }
+const RITMO = { rapido: 'Evolui rápido', normal: 'Evolui bem', lento: 'Evolui pouco', estavel: 'Estável', queda: 'Em queda' }
 /** A nota de um jogo vai de -1 a 1, contra o que se esperava dele. */
 const atuacao = (nota: number) => (nota > 0.2 ? 'acima' : nota < -0.2 ? 'abaixo' : 'na-media')
 const ATUACAO = { acima: ['▲', 'acima do esperado'], 'na-media': ['=', 'dentro do esperado'], abaixo: ['▼', 'abaixo do esperado'] } as const

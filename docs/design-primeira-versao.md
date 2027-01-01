@@ -88,7 +88,7 @@ Os formatos são simplificações dos reais. **O jogador nunca escolhe formato, 
 - **Classificação ao Mundial:** o campeão da 3ª etapa garante vaga. As demais saem da soma de pontos do ano, em que a 2ª etapa vale o dobro da 1ª, e a 3ª, o triplo. É uma simplificação: na realidade, cada região usa um método próprio.
 - **Desempate:** confronto direto, saldo de jogos, tempo médio de vitória.
 - **Academy e trainee:** cada região tem uma liga academy e uma copa trainee por etapa, em MD1 e sempre simuladas.
-- Tier 1 não tem rebaixamento nesta versão, porque não há tier 2. O formato de dados já prevê acesso e rebaixamento.
+- **Tier 2:** uma liga com `tier` 2 ou mais pode existir sem competição. Os times dela servem para os treinos em equipe e para o amistoso, e não podem ser escolhidos na carreira. Tier 1 não tem rebaixamento nesta versão. O formato de dados já prevê acesso e rebaixamento.
 
 ## 4. Jogadores
 
@@ -123,13 +123,20 @@ Titulares começam com 5 a 12 campeões em Treinado ou acima. Jogar fora de posi
 
 - **Forma:** -3% a +3%, segue os últimos cinco jogos.
 - **Moral:** -3% a +3%, muda com vitórias, tempo de jogo, contrato, promessas e opiniões ignoradas no draft.
-- **Energia:** -6% a 0%, cai com jogos e treino intenso e sobe com descanso.
+- **Energia:** -6% a 0%, cai com jogos e treino intenso e sobe com descanso. Com duas séries por semana, o treino normal se paga, e o forte esgota em cerca de 8 semanas.
+
+Forma e moral comparam o resultado com o esperado pelo over: vencer um time fraco vale pouco, e perder dele custa caro.
+
+### Entrosamento
+
+É do time, de 0 a 100, começa em 60 e muda o rendimento em campo de -1,5% a +1%. Sobe com treinos em equipe, mais contra times fortes. Cai um pouco toda semana e a cada titular diferente da última série oficial. Trocar um titular só compensa por alguém claramente melhor ou mais descansado.
 
 ### Evolução **[C]**
 
-- Cada jogador tem um **potencial** verdadeiro, oculto. Você vê uma faixa, que olheiros melhores estreitam de ±10 até ±2.
+- Cada jogador tem um **potencial** verdadeiro, oculto. Você vê uma faixa, que olheiros melhores estreitam de ±10 até ±2. A faixa sempre contém o valor certo, mas ele pode estar em qualquer ponto dela.
 - A evolução semanal depende da idade, da distância até o potencial, do foco de treino, do tempo de jogo e do técnico. Um jovem promissor bem treinado ganha de 3 a 6 pontos por ano.
 - Crescimento forte até 20 anos, moderado até 24, estável até 26 e queda gradual depois. Aposentadoria entre 28 e 36.
+- Enquanto não há aposentadoria nem jogadores novos (parte 3C), a queda para 4 pontos abaixo do potencial. Com 8, o over médio das ligas caía 6 pontos em 20 anos. A 3C deve rever esse número.
 - Cada jogador tem um foco por semana: **um atributo, um campeão ou descanso**. A intensidade pode ser leve, normal ou forte.
 - Maestria sobe com treino e jogos, conforme a dificuldade do campeão, e cai devagar após 8 semanas sem uso.
 
@@ -261,6 +268,17 @@ Medidas em testes automáticos, com milhares de jogos:
 | Duração do jogo | Média de 28 a 34 min |
 | Direto, assistido e jogado com as mesmas decisões | Resultado idêntico |
 | Decisões humanas boas contra a IA média, em times iguais | Até cerca de 58% |
+| Mesmo elenco, entrosamento 75 contra 60, um jogo | Até 53% |
+
+Em uma carreira de 20 anos no automático (`npm run temporadas -- 20`):
+
+| Medida | Meta | Medido na etapa 3B |
+|---|---|---|
+| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | -1,9 |
+| Energia média ao entrar nas séries da fase regular | -3% a -0,5% | -0,56% |
+| Forma e moral médias do melhor time de cada liga | Abaixo de +1,5% | Até 0,4% e 1,1% |
+| Save no ano 20 | Até 5 MB | 3,1 MB |
+| Escolher bem os treinos contra deixar com o técnico, um ano | Até 2 pontos de over a mais | Cerca de 0,2 |
 
 ## 7. Carreira
 
@@ -277,7 +295,7 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 **Time**
 - *Elenco:* figurinhas, titulares e reservas, atributos, maestrias, moral, contrato.
 - *Treino:* individual, com foco e intensidade por jogador, potencial e taxa de evolução; e em equipe, contra outros times.
-- *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99 e salário.
+- *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99. Nas janelas, dá para trocar cada função uma vez por alguém livre. **Ainda não há salário:** o que limita é a força do time, porque os melhores só aceitam os mais fortes. O salário chega com as finanças.
 
 **Mercado**
 - Busca com filtros por posição, idade, over, liga, preço e fim de contrato.
@@ -307,7 +325,8 @@ Pedido do usuário. Além do treino individual, o time treina contra outros time
 - Em torneios internacionais, podem ser de **outras regiões**, conforme o local do torneio: treina-se com quem está lá e com os times da região que recebe o torneio.
 - Exige dois dados novos no pack: o local de cada torneio e os times de tier 2.
 - Não contam para tabela, pontos nem estatísticas oficiais.
-- A definir no plano da 3B: o que se ganha com eles (maestria, entrosamento, forma), quanto cansam e se dá para assistir ou jogar.
+- Até dois por semana, sempre simulados. Dão entrosamento e maestria nos campeões usados, e cansam um pouco. Não mexem em forma nem moral. O técnico pode decidir a quantidade e o adversário.
+- A **sede** de cada torneio vem de `competicoes.csv`, uma região por ano, em rodízio.
 
 ### Finanças **[C]**
 

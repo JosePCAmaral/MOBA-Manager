@@ -4,7 +4,7 @@ import type { Formato, Serie } from './formato'
 interface Campanha { vitorias: number; derrotas: number; saldo: number; rivais: Set<string> }
 
 /** Quantas vitórias classificam e quantas derrotas eliminam: 2 com 8 times, 3 com 16. */
-function limite(times: string[]): number {
+export function limite(times: string[]): number {
   if (times.length !== 8 && times.length !== 16) throw new Error(`A fase suíça aceita 8 ou 16 times, e há ${times.length}.`)
   return times.length === 8 ? 2 : 3
 }

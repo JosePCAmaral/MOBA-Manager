@@ -18,7 +18,7 @@ npm run dev
 | `npm test` | Roda os testes |
 | `npm run balancear` | Mede o equilíbrio do jogo (leva alguns minutos) |
 | `npm run test:balanceamento` | Confere se o equilíbrio continua dentro das metas (leva alguns minutos) |
-| `npm run temporadas -- 5` | Simula 5 anos e mostra os campeões, o tempo e o tamanho de cada ano |
+| `npm run temporadas -- 20` | Simula uma carreira de 20 anos no automático e confere as metas de over, energia, forma, moral e tamanho |
 | `npm run telas` | Fotografa as telas em `telas/` e aponta o que não cabe |
 
 ## Carreira
@@ -26,6 +26,8 @@ npm run dev
 - **Três vagas.** Cada carreira tem um manager e um time de qualquer liga.
 - **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Os placares de cada dia ficam na tela, com a sua liga em destaque e as outras separadas. **Continuar** volta ao Início, e **Pular placares** vai direto à próxima parada.
 - **Sua série.** **Jogar** abre os dois times e, ali, você decide como vai ser: o draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
+- **Time.** Escale o elenco, escolha o treino de cada jogador e os adversários dos treinos em equipe, e troque a staff nas janelas. Se você não mexer em nada, o técnico decide tudo.
+- **Patches.** De tempos em tempos, alguns campeões ficam mais fortes ou mais fracos. As mudanças aparecem em **Mundo**, uma semana antes.
 - **Times.** Toque em um time para ver over, jogadores, staff e títulos.
 - **Som.** Música e sons dos botões se ajustam em **Som**, no menu e na entrada.
 - **Mundo.** Campeões ano a ano, tabelas, chaves, jogos e estatísticas de todas as ligas e torneios. As estatísticas zeram na virada do ano.
@@ -57,12 +59,19 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 
 ### Times e reservas
 
-- **Reservas:** `jogadores.csv` aceita quantos jogadores por posição você quiser. Joga o de maior over.
-- **Times de acesso:** liga com `tier` 2 ou mais em `ligas.csv` pode ficar sem competição. Os times dela aparecem no amistoso, mas não em Nova carreira nem nos rankings. Eles vão servir para os treinos.
+- **Reservas:** `jogadores.csv` aceita quantos jogadores por posição você quiser. Na carreira, o técnico escala quem rende mais no dia, com vantagem para quem vinha jogando.
+- **`potencial`:** o máximo que o jogador alcança com idade e treino. No jogo, aparece só como uma faixa.
+- **Times de acesso:** liga com `tier` 2 ou mais em `ligas.csv` pode ficar sem competição. Os times dela aparecem no amistoso, mas não em Nova carreira nem nos rankings. Na carreira, eles treinam com os times da mesma região.
 
 ### Staff
 
-`staff.csv` tem o técnico, o analista e o olheiro de cada time, com `qualidade` de 1 a 99. A qualidade do técnico e do analista influencia o draft. A do olheiro ainda não tem efeito. A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profissional está livre para contratação, que ainda não existe no jogo.
+`staff.csv` tem o técnico, o analista e o olheiro de cada time, com `qualidade` de 1 a 99. A qualidade do técnico e do analista influencia o draft. Além disso:
+
+- **Técnico:** melhora a evolução dos jogadores e acerta mais o treino de quem fica por conta dele.
+- **Analista:** aumenta o que se aprende nos treinos em equipe.
+- **Olheiro:** estreita a faixa de potencial dos jogadores.
+
+A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profissional está livre, e pode ser contratado nas janelas de `calendario.csv`. Os melhores só aceitam times fortes.
 
 ### Ligas, torneios e calendário
 
@@ -75,8 +84,8 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 
 - **Formatos (`tipo`):** `todos_contra_todos`, `suico`, `eliminacao` e `eliminacao_dupla`.
 - **`melhor_de` vazio:** vale o da liga em `regras.csv`.
-- **`sede` em `competicoes.csv`:** as regiões que recebem o torneio, separadas por espaço, uma por ano, em rodízio. Opcional e ainda sem efeito.
-- **`patch_semanas` em `regras.csv`:** de quantas em quantas semanas sairá um patch; `0` desliga. Opcional e ainda sem efeito.
+- **`sede` em `competicoes.csv`:** as regiões que recebem o torneio, separadas por espaço, uma por ano, em rodízio. Durante o torneio, os times classificados treinam entre si e com os times dessa região. Opcional: sem ela, só entre si.
+- **`patch_semanas` em `regras.csv`:** de quantas em quantas semanas sai um patch; `0` desliga. Opcional: sem ela, são 4. Nenhum patch entra no meio de um torneio.
 - **`avancam`:** quantos times passam, somando os grupos. A fase seguinte os recebe com `recebe`.
 - **`origem` em `vagas.csv`:** `liga` (todos os times), `classificacao` (uma posição em uma etapa), `pontos` (o próximo em pontos no ano) ou `torneio` (o próprio time que ficou naquela posição de um torneio).
 

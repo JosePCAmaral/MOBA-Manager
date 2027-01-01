@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ATRIBUTOS, type Jogador } from '../../src/tipos'
-import { PESOS_OVER } from '../../src/motor/constantes'
+import { ESTADO, PESOS_OVER } from '../../src/motor/constantes'
 import { calcularOver } from '../../src/motor/jogador'
 import { avancarDia, criarCarreira, minhaSerieDeHoje, registrarMinhaSerie, criarMinhaSerie, virarAno, type Carreira } from '../../src/mundo/carreira'
 import { definirFoco, focoDoTecnico, ritmoDeEvolucao, treinarSemana, type SemanaDeTreino } from '../../src/mundo/evolucao'
@@ -58,14 +58,14 @@ describe('evolução', () => {
     expect(calcularOver(j)).toBeGreaterThanOrEqual(73)
   })
 
-  it('aos 30 cai aos poucos, e nunca mais de 8 abaixo do potencial', () => {
+  it('aos 30 cai aos poucos, e nunca mais de 4 abaixo do potencial', () => {
     let j = criarJogador({ idade: 30, atributos: atributosIguais(85), potencial: 85 })
     let e = estado({ foco: { tipo: 'descanso' } })
     ;({ jogador: j, estado: e } = ano(j, e))
     expect(calcularOver(j)).toBeGreaterThanOrEqual(83)
     expect(calcularOver(j)).toBeLessThan(85)
     for (let i = 0; i < 8; i++) ({ jogador: j, estado: e } = ano({ ...j, idade: 35 }, e))
-    expect(calcularOver(j)).toBe(77)
+    expect(calcularOver(j)).toBe(81)
   })
 
   it('o atributo em foco sobe cerca do dobro, e na queda não cai', () => {
@@ -100,7 +100,9 @@ describe('evolução', () => {
 
   it('o ritmo mostrado acompanha a idade e a distância até o potencial', () => {
     const r = (idade: number, over: number, potencial: number) => ritmoDeEvolucao(criarJogador({ idade, atributos: atributosIguais(over), potencial }), estado({ foco: FOCO }), 60)
-    expect([r(18, 70, 85), r(22, 78, 86), r(25, 80, 86), r(19, 85, 85), r(31, 85, 85), r(31, 77, 85)]).toEqual(['rapido', 'normal', 'lento', 'estavel', 'queda', 'estavel'])
+    expect([r(18, 70, 85), r(22, 78, 86), r(25, 80, 86), r(31, 85, 85), r(31, 77, 85)]).toEqual(['rapido', 'normal', 'lento', 'queda', 'estavel'])
+    // Quem chegou ao potencial aparece como quem está perto dele: o valor exato é segredo.
+    expect([r(19, 85, 85), r(25, 85, 85)]).toEqual([r(19, 85, 86), r(25, 85, 86)])
   })
 })
 
@@ -111,20 +113,20 @@ describe('maestria', () => {
   }
 
   it('foco em campeão sobe mais rápido nos fáceis, e metade acima de 90', () => {
-    expect([com('c1', 50), com('c2', 50), com('c3', 50)]).toEqual([55, 54, 53])
-    expect(com('c1', 50, { intensidade: 'forte' })).toBe(56)
-    expect(com('c1', 92)).toBe(94.5)
+    expect([com('c1', 50), com('c2', 50), com('c3', 50)]).toEqual([54, 53, 52])
+    expect(com('c1', 50, { intensidade: 'forte' })).toBe(54.8)
+    expect(com('c1', 92)).toBe(94)
     expect(com('c1', 99)).toBe(100)
   })
 
   it('maestria sem uso só cai depois de 8 semanas, e para em 40', () => {
     const descanso = { foco: { tipo: 'descanso' } } as const
     expect(com('c1', 80, { ...descanso, usos: { c1: 10 } }, 18)).toBe(80)
-    expect(com('c1', 80, { ...descanso, usos: { c1: 10 } }, 19)).toBe(79.5)
+    expect(com('c1', 80, { ...descanso, usos: { c1: 10 } }, 19)).toBe(79)
     expect(com('c1', 40.2, descanso, 50)).toBe(40)
     expect(com('c1', 12, descanso, 50)).toBe(12)
     // Treinar também é usar.
-    expect(com('c1', 80, { usos: {} }, 50)).toBe(85)
+    expect(com('c1', 80, { usos: {} }, 50)).toBe(84)
   })
 })
 
@@ -158,7 +160,7 @@ it('treino forte com duas séries por semana esgota em cerca de 8 semanas; o nor
   const semanas = (intensidade: 'normal' | 'forte') => {
     let e = estado({ foco: FOCO, intensidade })
     for (let s = 1; s <= 30; s++) {
-      e = { ...e, energia: e.energia - 0.003 * 5 }
+      e = { ...e, energia: e.energia - ESTADO.energiaPorJogo * 5 }
       if (e.energia < -0.035) return s
       e = treinarSemana(jovem(), e, ctx({ semana: s })).estado
     }

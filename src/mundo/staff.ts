@@ -5,7 +5,7 @@ import { criarRng, sortear } from '../motor/rng'
 import { FUNCOES_STAFF, type FuncaoStaff, type Jogador, type MembroStaff, type Mundo } from '../tipos'
 import type { Carreira } from './carreira'
 import { overDaEscalacao } from './desempenho'
-import { semanaAbsoluta, semanasDoAno } from './temporada'
+import { diasDoAno, semanaAbsoluta, semanasDoAno } from './temporada'
 import { escalarNaCarreira } from './vestiario'
 
 /** Onde o olheiro acha que está o potencial. Contém sempre o verdadeiro, em um ponto que só depende do jogador. */
@@ -55,6 +55,8 @@ export function proximaJanela(c: Carreira): { aberta: boolean; semana: number; a
   const ano = semanasDoAno(c.mundo)
   const hoje = semanaNoAno(c)
   const aberta = janelaNaSemana(c.mundo, hoje)
+  // Com o ano terminado, hoje já conta como a primeira semana do seguinte.
+  const acabou = c.dia >= diasDoAno(c.mundo)
   if (aberta) {
     let semana = hoje
     while (semana < ano && janelaNaSemana(c.mundo, semana + 1)) semana++
@@ -62,7 +64,7 @@ export function proximaJanela(c: Carreira): { aberta: boolean; semana: number; a
   }
   for (let n = 1; n < ano; n++) {
     const semana = ((hoje + n - 1) % ano) + 1
-    if (janelaNaSemana(c.mundo, semana)) return { aberta, semana, anoQueVem: semana < hoje }
+    if (janelaNaSemana(c.mundo, semana)) return { aberta, semana, anoQueVem: semana < hoje || acabou }
   }
   return null
 }

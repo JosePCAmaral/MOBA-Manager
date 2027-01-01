@@ -180,6 +180,39 @@ describe('treino', () => {
     await waitFor(async () => expect((await guardada()).vestiario.planoTreinos.rivalId).toBe(rival))
   })
 
+  it('o texto do foco não promete ganho a quem não sobe mais', async () => {
+    const com = (idade: number, potencial: number) => nova({ ...mundo, jogadores: mundo.jogadores.map((j) => (j.id === 't8-topo' ? { ...j, idade, potencial } : j)) })
+    const texto = (c: Carreira) => {
+      cleanup()
+      const { foco, intensidade } = { foco: { tipo: 'atributo', atributo: 'mecanica' } as const, intensidade: 'forte' as const }
+      const x = { ...c, vestiario: { ...c.vestiario, jogadores: { ...c.vestiario.jogadores, 't8-topo': { ...c.vestiario.jogadores['t8-topo']!, foco, intensidade } } } }
+      render(<TelaTime carreira={x} menu={null} serieAberta={false} mudar={() => {}} />)
+      irPara('Treino')
+      fireEvent.click(botao(/^Nick t8 topo/))
+      return screen.getByText(/energia/i, { selector: '[role=status]' }).textContent!
+    }
+    expect(texto(com(18, 95))).toMatch(/ganha prioridade/)
+    expect(texto(com(30, 77))).toMatch(/não sobe mais/)
+    // No potencial e perto dele, o texto é o mesmo.
+    expect(texto(com(23, 77))).toMatch(/evolui pouco/)
+    expect(texto(com(23, 77))).toBe(texto(com(23, 78)))
+  })
+
+  it('o painel em equipe dá o motivo certo de não haver treino', () => {
+    const c = nova()
+    const ver = (x: Carreira) => {
+      cleanup()
+      render(<TelaTime carreira={x} menu={null} serieAberta={false} mudar={() => {}} />)
+      irPara('Treino')
+      marcar('Em equipe')
+      return screen.getByRole('region', { name: 'Plano' }).textContent!
+    }
+    const com = (dia: number, quantidade: 0 | 1, treinos: Carreira['vestiario']['treinos'] = []) => ({ ...c, dia, vestiario: { ...c.vestiario, planoTreinos: { quantidade, rivalId: null }, treinos } })
+    expect(ver(com(4, 1))).toMatch(/entre terça e quinta/)
+    expect(ver(com(2, 0, [{ dia: 1, rivalId: 't1', placar: [1, 0], campeoes: [] }]))).toMatch(/Nenhum outro treino/)
+    expect(ver(com(2, 0))).toMatch(/Nenhum treino em equipe/)
+  })
+
   it('depois do último dia do ano, não marca treino em uma semana que não existe', () => {
     render(<TelaTime carreira={nova(mundo, { dia: diasDoAno(mundo) })} menu={null} serieAberta={false} mudar={() => {}} />)
     irPara('Treino')
