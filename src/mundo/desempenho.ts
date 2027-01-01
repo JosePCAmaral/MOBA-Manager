@@ -20,17 +20,24 @@ interface Atuacao { equipe: Equipe; notas: number[]; campeoes: string[] }
  * `moral` é o que a série acumulou por pedidos negados no draft.
  */
 export function aplicarSerie(s: Sala, config: ConfigSerie, r: ResumoSerie, semana: number, moral: Record<string, number> = {}): Sala {
-  const over = { a: overDaEscalacao(config.escalacoes.a), b: overDaEscalacao(config.escalacoes.b) }
-  const esperado = { a: chanceEsperada(over.a, over.b), b: chanceEsperada(over.b, over.a) }
+  if (r.jogos.length === 0) return s
+  // Em cada jogo vale a força de quem jogou nele: a escalação pode ter mudado no meio da série.
+  const overs = new Map(Object.values(config.escalacoes).flatMap((e) => [...Object.values(e.jogadores), ...e.reservas]).map((j) => [j.id, calcularOver(j)]))
+  const media = (valores: number[]) => valores.reduce((n, x) => n + x, 0) / valores.length
+  const esperados = r.jogos.map(({ stats }) => {
+    const [a, b] = [stats.slice(0, POSICOES.length), stats.slice(POSICOES.length)].map((x) => media(x.map((y) => overs.get(y.jogadorId)!))) as [number, number]
+    return { a: chanceEsperada(a, b), b: chanceEsperada(b, a) }
+  })
+  const naSerie = { a: media(esperados.map((x) => x.a)), b: media(esperados.map((x) => x.b)) }
 
   const atuacoes = new Map<string, Atuacao>()
-  for (const jogo of r.jogos) {
+  for (const [n, jogo] of r.jogos.entries()) {
     jogo.stats.forEach((x, i) => {
       const equipe: Equipe = i < POSICOES.length ? 'a' : 'b'
       const lugar = i % POSICOES.length
       const rival = jogo.stats[equipe === 'a' ? i + POSICOES.length : lugar]!
       const atuacao = atuacoes.get(x.jogadorId) ?? { equipe, notas: [], campeoes: [] }
-      const resultado = (jogo.vencedor === equipe ? 1 : 0) - esperado[equipe]
+      const resultado = (jogo.vencedor === equipe ? 1 : 0) - esperados[n]![equipe]
       atuacao.notas.push(ESTADO.notaResultado * resultado + ESTADO.notaAtuacao * Math.tanh((saldo(x) - saldo(rival)) / ESTADO.escalaAtuacao))
       atuacao.campeoes.push(jogo.campeoes[equipe][POSICOES[lugar]!])
       atuacoes.set(x.jogadorId, atuacao)
@@ -42,7 +49,7 @@ export function aplicarSerie(s: Sala, config: ConfigSerie, r: ResumoSerie, seman
   for (const [id, { equipe, notas, campeoes }] of atuacoes) {
     const e = jogadores[id]!
     const ultimas = [...e.ultimas, ...notas].slice(-ESTADO.jogosDaForma)
-    const daSerie = ESTADO.moralPorSerie * ((r.vencedor === equipe ? 1 : 0) - esperado[equipe])
+    const daSerie = ESTADO.moralPorSerie * ((r.vencedor === equipe ? 1 : 0) - naSerie[equipe])
     jogadores[id] = {
       ...e, ultimas,
       // Um jogo que falta conta zero.

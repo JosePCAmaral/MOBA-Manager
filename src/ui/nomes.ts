@@ -1,3 +1,4 @@
+import { ESTADO } from '../motor/constantes'
 import type { Estilo } from '../motor/decisoesIA'
 import { DIAS_DA_SEMANA } from '../mundo/agenda'
 import type { Classe, Dano, Fase, Funcao, FuncaoStaff, Posicao, Traco } from '../tipos'
@@ -22,6 +23,9 @@ export const NOME_TRACO: Record<Traco, string> = {
 /** Borda do retrato conforme a maestria de quem vai jogar. O nome do nível sempre aparece junto. */
 export const COR_NIVEL: Record<string, string> = { Main: '#ffc93c', 'Confortável': '#7fe3f5', Treinado: '#d59a68', Improvisado: '#8499a6' }
 export const ESTILOS: [Estilo, string][] = [['agressivo', 'Agressivo'], ['medio', 'Médio'], ['passivo', 'Passivo']]
+
+/** O motor guarda o cansaço: 0 é descansado. */
+export const energiaEmTexto = (energia: number) => `${Math.round((1 - energia / ESTADO.energiaMinima) * 100)}%`
 
 export const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 export const DIAS_CURTOS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']

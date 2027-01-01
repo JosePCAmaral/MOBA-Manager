@@ -54,6 +54,17 @@
 .jogadores strong, .jogadores small { display: block; }
 .jogadores strong { font: italic 800 max(15px, calc(17 * var(--u)))/1 var(--titulo); } .jogadores small { font-size: 13px; line-height: 1.1; color: #dcebf3; }
 
+/* Troca entre os jogos */
+.abrir-trocas { min-height: max(46px, calc(50 * var(--u))); border-radius: 40px; padding: 0 calc(18 * var(--u)); font-size: max(14px, calc(15 * var(--u))); white-space: nowrap; }
+.trocas { display: grid; gap: 7px; padding: 0; list-style: none; overflow-y: auto; }
+.trocas li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px; border-radius: 20px; background: #07131c; }
+.quem-troca { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 4px 12px 0 8px; border-radius: 15px; background: #16384d; }
+.quem-troca .rosto { flex: none; align-self: end; width: 42px; } .quem-troca > span { flex: 1; min-width: 0; padding-bottom: 4px; }
+.quem-troca small { display: block; font-size: 13px; line-height: 1.2; color: var(--suave); } .quem-troca strong { display: block; font: italic 800 20px/1.1 var(--titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quem-troca b { font: italic 800 27px/1 var(--titulo); color: var(--amarelo); }
+.trocas li > button { background: var(--amarelo); color: var(--tinta); }
+.nota-trocas { margin-top: 9px; font-size: 14px; line-height: 1.3; color: var(--suave); }
+
 /* Fim da série */
 .fim-serie { justify-content: center; gap: calc(16 * var(--u)); }
 .fim-serie > header { display: flex; align-items: center; justify-content: center; gap: calc(20 * var(--u)); padding: 0 20px; }

@@ -3,7 +3,8 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { salvar } from '../../src/dia/save'
 import { vencedorDaSerie } from '../../src/motor/serie'
-import { jogarAte, mundoMD, novo } from '../dia/apoio'
+import { criarDia } from '../../src/dia/dia'
+import { comReservas, jogarAte, mundoMD, novo, preparo } from '../dia/apoio'
 import { abrir, memoria, passar, tocar } from './apoio'
 
 const RAPIDO = { modoDraft: 'simulado', modoPartida: 'direta' } as const
@@ -72,6 +73,56 @@ describe('série', () => {
     expect(acoes(g).at(-1)).toEqual({ tipo: 'proximoJogo', modoDraft: 'simulado', modoPartida: 'assistida' })
     escolherLado()
     expect(screen.getByRole('timer')).toBeTruthy()
+  })
+
+  describe('trocar jogador', () => {
+    const MD5 = comReservas(mundoMD(5))
+    function comBanco() {
+      const g = memoria()
+      salvar(g, jogarAte(criarDia(MD5, preparo(RAPIDO)), (x) => x.fase === 'resultado'))
+      abrir(g, preferencias(), 'tela', MD5)
+      tocar('Continuar série')
+      return g
+    }
+
+    it('mostra quem entra e quem sai, troca e desfaz', () => {
+      const g = comBanco()
+      tocar('Trocar jogador')
+      const linha = () => within(screen.getByRole('list', { name: 'Reservas' })).getAllByRole('listitem')
+      expect(linha()).toHaveLength(1)
+      expect(linha()[0]!.textContent).toMatch(/Meio.*Reserva t1.*100%.*70.*Titular.*Teste.*100%.*75/)
+      tocar('Trocar Teste por Reserva t1')
+      expect(acoes(g).at(-1)).toEqual({ tipo: 'trocarTitular', jogadorId: 't1-reserva' })
+      expect(screen.getByRole('dialog', { name: 'Trocar jogador' })).toBeTruthy()
+      tocar('Trocar Reserva t1 por Teste')
+      expect(acoes(g).at(-1)).toEqual({ tipo: 'trocarTitular', jogadorId: 't1-meio' })
+    })
+
+    it('quem entrou joga o próximo jogo', () => {
+      comBanco()
+      tocar('Trocar jogador')
+      tocar('Trocar Teste por Reserva t1')
+      tocar('Pronto')
+      tocar('Próximo jogo')
+      escolherLado()
+      fireEvent.click(screen.getByRole('tab', { name: 'Jogadores' }))
+      expect(screen.getAllByText('Reserva t1')).toHaveLength(1)
+    })
+
+    it('sem reservas, não há botão', () => {
+      noResultado()
+      expect(screen.queryByRole('button', { name: 'Trocar jogador' })).toBeNull()
+    })
+
+    it('com a série encerrada, não há botão', () => {
+      const g = memoria()
+      const m = comReservas(mundoMD(1))
+      abrir(g, preferencias(), 'tela', m)
+      tocar('Jogar')
+      escolherLado()
+      expect(screen.getByRole('button', { name: 'Ver a série' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Trocar jogador' })).toBeNull()
+    })
   })
 
   it('toque duplo em Próximo jogo conta uma vez', () => {

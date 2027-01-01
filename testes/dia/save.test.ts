@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { criarDia } from '../../src/dia/dia'
+import { agir, criarDia } from '../../src/dia/dia'
 import { esquecer, retomar, salvar, type Guarda } from '../../src/dia/save'
 import { ATRIBUTOS } from '../../src/tipos'
-import { jogarAte, mundo, novo } from './apoio'
+import { comReservas, jogarAte, mundo, mundoMD, novo } from './apoio'
 
 function memoria(inicial: string | null = null): Guarda & { valor: string | null } {
   return {
@@ -23,6 +23,15 @@ describe('retomar a série', () => {
       expect(aviso).toBeNull()
       expect(dia).toEqual(d)
     })
+  })
+
+  it('a troca é refeita ao reabrir a série', () => {
+    const g = memoria()
+    const d = agir(jogarAte(criarDia(comReservas(mundoMD(3)), novo().preparo), (x) => x.fase === 'resultado'), { tipo: 'trocarTitular', jogadorId: 't1-reserva' })
+    salvar(g, d)
+    expect(retomar(g).dia).toEqual(d)
+    salvar(g, jogarAte(d, (x) => x.fase === 'partida'))
+    expect(retomar(g).dia!.partida!.config.escalacoes[retomar(g).dia!.lados!.azul === 'a' ? 'azul' : 'vermelho'].jogadores.meio.id).toBe('t1-reserva')
   })
 
   it('sem nada salvo, não há dia nem aviso', () => {

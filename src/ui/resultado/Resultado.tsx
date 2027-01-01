@@ -7,6 +7,7 @@ import { Voltar } from '../comum/Voltar'
 import { montarResultado } from '../confrontar'
 import { JogadoresDoJogo, OuroDoJogo, ResumoDoJogo } from './DetalheJogo'
 import { FimDaSerie } from './FimDaSerie'
+import { Trocas } from './Trocas'
 
 const ABAS = ['Resumo', 'Ouro', 'Jogadores'] as const
 
@@ -58,6 +59,7 @@ export function Resultado({ dia, enviar, concluir, pausar, ...fim }: { dia: Dia;
           ? <button className="principal" onClick={() => setSerie(true)}>Ver a série</button>
           : <>
               <Voltar voltar={pausar} nome="Sair da série" />
+              {dia.serie.config.escalacoes.a.reservas.length > 0 && <Trocas dia={dia} enviar={enviar} oficial={!fim.jogarDeNovo} />}
               <Modos modos={modos} mudar={(m) => setModos((antes) => ({ ...antes, ...m }))} />
               <button className="principal" onClick={() => enviar({ tipo: 'proximoJogo', ...modos })}>Próximo jogo</button>
             </>}

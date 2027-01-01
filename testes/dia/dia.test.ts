@@ -5,7 +5,7 @@ import { escolherIA } from '../../src/motor/draftIA'
 import { criarRng } from '../../src/motor/rng'
 import { POSICOES } from '../../src/tipos'
 import { criarEscalacao } from '../fabricas'
-import { jogarAte, mundo, naPartida, novo, preparo } from './apoio'
+import { comReservas, jogarAte, mundo, mundoMD, naPartida, novo, preparo } from './apoio'
 
 const semConfig = (d: Dia) => { const { config: _, ...resto } = d.partida!; return resto }
 
@@ -127,6 +127,35 @@ describe('dia de jogo', () => {
     d = jogarAte(d, (x) => x.fase !== 'lados')
     expect(d.fase).toBe('draft')
     expect(d.modoPartida).toBe('direta')
+  })
+
+  describe('troca entre os jogos', () => {
+    const troca = { tipo: 'trocarTitular', jogadorId: 't1-reserva' } as const
+    const nova = () => criarDia(comReservas(mundoMD(5)), preparo({ modoDraft: 'simulado', modoPartida: 'direta' }))
+    const doMeio = (d: Dia) => d.resumos.map((r) => r.stats[2]!.jogadorId)
+
+    it('as estatísticas do jogo são de quem jogou, e o titular pode voltar', () => {
+      let d = agir(jogarAte(nova(), (x) => x.fase === 'resultado'), troca)
+      expect(d.fase).toBe('resultado')
+      expect(d.partida!.stats.some((s) => s.jogadorId === 't1-meio')).toBe(true)
+      d = jogarAte(d, (x) => x.resumos.length === 2)
+      expect(doMeio(d)).toEqual(['t1-meio', 't1-reserva'])
+      d = jogarAte(agir(d, { ...troca, jogadorId: 't1-meio' }), (x) => x.resumos.length === 3)
+      expect(doMeio(d)).toEqual(['t1-meio', 't1-reserva', 't1-meio'])
+    })
+
+    it('não dá para trocar no draft, na partida nem com a série encerrada', () => {
+      const jogada = criarDia(comReservas(mundoMD(3)), preparo())
+      for (const fase of ['lados', 'draft', 'posicoes', 'partida', 'fim'] as const) {
+        const d = jogarAte(jogada, (x) => x.fase === fase)
+        expect(() => agir(d, troca), fase).toThrow('não vale na fase')
+      }
+    })
+
+    it('o rival não pode ser trocado', () => {
+      const d = jogarAte(nova(), (x) => x.fase === 'resultado')
+      expect(() => agir(d, { ...troca, jogadorId: 't2-reserva' })).toThrow('reserva')
+    })
   })
 
   it('o rival escolhe os lados em parte das séries, e as minhas opções respondem ao que sobrou', () => {

@@ -110,6 +110,21 @@ export function escalacoesDoJogo(s: EstadoSerie, l: LadosDoJogo): Record<Lado, E
   return { azul: com(equipeDoLado(l, 'azul')), vermelho: com(equipeDoLado(l, 'vermelho')) }
 }
 
+/** Entre dois jogos, o reserva entra na própria posição, e quem sai fica no lugar dele no banco. */
+export function trocarTitular(s: EstadoSerie, e: Equipe, jogadorId: string): EstadoSerie {
+  if (vencedorDaSerie(s)) throw new Error('A série já terminou.')
+  const escalacao = s.config.escalacoes[e]
+  const entra = escalacao.reservas.find((j) => j.id === jogadorId)
+  if (!entra) throw new Error(`"${jogadorId}" não está na reserva do time.`)
+  const sai = escalacao.jogadores[entra.posicao]
+  const nova: Escalacao = {
+    ...escalacao,
+    jogadores: { ...escalacao.jogadores, [entra.posicao]: entra },
+    reservas: escalacao.reservas.map((j) => (j === entra ? sai : j)),
+  }
+  return { ...s, config: { ...s.config, escalacoes: { ...s.config.escalacoes, [e]: nova } } }
+}
+
 export function registrarPedido(s: EstadoSerie, jogadorId: string, aceito: boolean): EstadoSerie {
   return { ...s, recusas: { ...s.recusas, [jogadorId]: aceito ? 0 : (s.recusas[jogadorId] ?? 0) + 1 } }
 }

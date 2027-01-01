@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { simularSerie, type ResumoSerie } from '../../src/mundo/simularSerie'
 import type { ConfigSerie } from '../../src/motor/serie'
+import { agir } from '../../src/dia/dia'
 import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
 import { semanaAbsoluta } from '../../src/mundo/semana'
 import { aplicarSerie, chanceEsperada } from '../../src/mundo/desempenho'
@@ -47,6 +48,38 @@ describe('depois de uma série', () => {
     expect(chanceEsperada(80, 80)).toBe(0.5)
     expect(chanceEsperada(85, 80)).toBeCloseTo(0.7, 2)
     expect(chanceEsperada(80, 85)).toBeCloseTo(0.3, 2)
+  })
+
+  it('com troca no meio, o esperado de cada jogo é o de quem jogou nele', () => {
+    const [config, r] = serie('t16', 't15', ['a', 'b'])
+    const fraco = mundo.jogadores.find((j) => j.id === 'fraco')!
+    const titular = config.escalacoes.a.jogadores.topo
+    const trocada: ConfigSerie = { ...config, escalacoes: { ...config.escalacoes, a: { ...config.escalacoes.a, jogadores: { ...config.escalacoes.a.jogadores, topo: fraco }, reservas: [titular] } } }
+    const comTroca: ResumoSerie = { ...r, jogos: [r.jogos[0]!, { ...r.jogos[1]!, stats: r.jogos[1]!.stats.map((x) => (x.jogadorId === titular.id ? { ...x, jogadorId: 'fraco' } : x)) }] }
+    const sem = aplicarSerie(inicio, config, r, 1)
+    const com = aplicarSerie(inicio, trocada, comTroca, 1)
+    const notas = (s: Sala) => de(s, 't16-meio').ultimas
+    expect(notas(com)[0]).toBe(notas(sem)[0])
+    // Com o time mais fraco, a derrota pesa menos.
+    expect(notas(com)[1]).toBeGreaterThan(notas(sem)[1]!)
+    expect(de(com, 't16-topo').ultimas).toHaveLength(1)
+    expect(de(com, 'fraco').ultimas).toHaveLength(1)
+  })
+
+  it('a troca na minha série chega à carreira, e o entrosamento cai uma vez', () => {
+    const emTres = { ...mundo, competicoes: mundo.competicoes.map((x) => ({ ...x, fases: x.fases.map((f) => ({ ...f, melhorDe: 3 as const })) })) }
+    let c = ateMinha(criarCarreira(emTres, { id: 'c', manager: 'Zé', timeId: 't16', semente: 'desempenho' }))
+    const eu = { ...c.vestiario.times.t16!, ultimaEscalacao: POSICOES.map((p) => `t16-${p}`) }
+    c = { ...c, vestiario: { ...c.vestiario, titulares: { topo: 't16-topo', meio: 't16-meio' }, times: { ...c.vestiario.times, t16: eu } } }
+    const d = jogarAte(criarMinhaSerie(c, MODOS), (x) => x.fase === 'resultado')
+    const fim = jogarAte(agir(d, { tipo: 'trocarTitular', jogadorId: 'quase' }), (x) => x.fase === 'fim')
+    const depois = registrarMinhaSerie(c, fim)
+    const jogos = fim.resumos.length
+    expect([de(salaDe(depois), 't16-meio').jogosNaSemana, de(salaDe(depois), 'quase').jogosNaSemana]).toEqual([1, jogos - 1])
+    expect(depois.vestiario.times.t16!.entrosamento).toBe(eu.entrosamento - 6)
+    expect(depois.vestiario.times.t16!.ultimaEscalacao).toContain('quase')
+    // A troca vale só para esta série.
+    expect(depois.vestiario.titulares).toEqual(c.vestiario.titulares)
   })
 
   it('vencer um time muito mais fraco quase não muda a forma; perder dele derruba', () => {

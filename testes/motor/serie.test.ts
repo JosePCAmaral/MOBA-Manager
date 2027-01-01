@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   bloqueados, criarSerie, definirLados, escalacoesDoJogo, escolhaIA, jogoDecisivo, quemEscolhe, registrarJogo, registrarPedido,
-  sementeDoJogo, vencedorDaSerie, type ConfigSerie, type Equipe, type EscolhaInicial, type EstadoSerie, type JogoDaSerie,
+  sementeDoJogo, trocarTitular, vencedorDaSerie, type ConfigSerie, type Equipe, type EscolhaInicial, type EstadoSerie, type JogoDaSerie,
 } from '../../src/motor/serie'
 import { POSICOES, type Lado, type Posicao } from '../../src/tipos'
-import { criarEscalacao, criarMundoTeste } from '../fabricas'
+import { criarEscalacao, criarJogador, criarMundoTeste } from '../fabricas'
 
 const mundo = criarMundoTeste()
 const serie = (melhorDe: 1 | 3 | 5, extra: Partial<ConfigSerie> = {}) =>
@@ -103,6 +103,34 @@ describe('série', () => {
     let s = serie(3, { escalacoes: { a: e, b: criarEscalacao(75, 't2', mundo.campeoes) } })
     s = jogar(registrarPedido(registrarPedido(s, 't1-meio', false), 't1-meio', false), 'b')
     expect(escalacoesDoJogo(s, { azul: 'a', primeiro: 'azul' }).azul.estados['t1-meio']).toEqual({ forma: 0.01, moral: -0.03, energia: 0 })
+  })
+
+  describe('troca entre os jogos', () => {
+    const reserva = criarJogador({ id: 'reserva', timeId: 't1', posicao: 'meio' })
+    const outro = criarJogador({ id: 'outro', timeId: 't1', posicao: 'topo' })
+    const comReservas = () => jogar(serie(3, {
+      escalacoes: { a: { ...criarEscalacao(75, 't1', mundo.campeoes), reservas: [reserva, outro] }, b: criarEscalacao(75, 't2', mundo.campeoes) },
+    }), 'a')
+
+    it('o reserva entra na posição dele, e o titular pode voltar no jogo seguinte', () => {
+      const antes = comReservas()
+      const copia = structuredClone(antes)
+      const s = trocarTitular(antes, 'a', 'reserva')
+      expect(antes).toEqual(copia)
+      const { jogadores, reservas } = s.config.escalacoes.a
+      expect(jogadores).toEqual({ ...antes.config.escalacoes.a.jogadores, meio: reserva })
+      expect(reservas.map((j) => j.id)).toEqual(['t1-meio', 'outro'])
+      expect(s.config.escalacoes.b).toBe(antes.config.escalacoes.b)
+      expect(escalacoesDoJogo(s, { azul: 'b', primeiro: 'azul' }).vermelho.jogadores.meio.id).toBe('reserva')
+      expect(trocarTitular(s, 'a', 't1-meio')).toEqual(antes)
+    })
+
+    it('só entra quem está na reserva do time, e só com a série em aberto', () => {
+      const s = comReservas()
+      for (const id of ['t1-meio', 't2-meio', 'ninguem']) expect(() => trocarTitular(s, 'a', id)).toThrow('reserva')
+      expect(() => trocarTitular(s, 'b', 'reserva')).toThrow('reserva')
+      expect(() => trocarTitular(jogar(s, 'a'), 'a', 'reserva')).toThrow('já terminou')
+    })
   })
 
   it('só o último jogo possível é decisivo, ou todos em uma série decisiva', () => {

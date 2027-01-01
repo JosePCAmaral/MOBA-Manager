@@ -10,7 +10,7 @@ import { regrasDaLiga } from '../motor/regras'
 import { criarRng, sortear } from '../motor/rng'
 import {
   bloqueados, criarSerie, definirLados, escalacoesDoJogo, escolhaIA, jogoDecisivo, ladoDaEquipe, quemEscolhe, registrarJogo,
-  registrarPedido, sementeDoJogo, vencedorDaSerie, type ConfigSerie, type EscolhaInicial, type EstadoSerie, type LadosDoJogo,
+  registrarPedido, sementeDoJogo, trocarTitular, vencedorDaSerie, type ConfigSerie, type EscolhaInicial, type EstadoSerie, type LadosDoJogo,
 } from '../motor/serie'
 import { resumirJogo, type ResumoJogo } from '../mundo/simularSerie'
 import type { Escalacao, Lado, Mundo, Posicao, Regras } from '../tipos'
@@ -37,6 +37,7 @@ export type Acao =
   | { tipo: 'decidir'; opcaoId: string }
   | { tipo: 'decidirPeloEstilo'; estilo: Estilo }
   | { tipo: 'irAoFim'; estilo: Estilo }
+  | { tipo: 'trocarTitular'; jogadorId: string }
   | { tipo: 'proximoJogo'; modoDraft: ModoDraft; modoPartida: ModoPartida }
 
 export type Fase = 'lados' | 'draft' | 'posicoes' | 'partida' | 'resultado' | 'fim'
@@ -171,7 +172,7 @@ function irAoFim(d: Dia, estilo: Estilo): Dia {
 
 const FASE_DA_ACAO: Record<Acao['tipo'], Fase> = {
   lados: 'lados', campeao: 'draft', simularDraft: 'draft', trocarPosicoes: 'posicoes', confirmarPosicoes: 'posicoes',
-  decidir: 'partida', decidirPeloEstilo: 'partida', irAoFim: 'partida', proximoJogo: 'resultado',
+  decidir: 'partida', decidirPeloEstilo: 'partida', irAoFim: 'partida', trocarTitular: 'resultado', proximoJogo: 'resultado',
 }
 
 /** Aplica uma ação minha e tudo o que o rival faz em seguida. Não muda o dia recebido. */
@@ -207,6 +208,8 @@ export function agir(anterior: Dia, a: Acao): Dia {
       return responderPeloEstilo(d, a.estilo)
     case 'irAoFim':
       return irAoFim(d, a.estilo)
+    case 'trocarTitular':
+      return { ...d, serie: trocarTitular(d.serie, 'a', a.jogadorId) }
     case 'proximoJogo':
       return iniciarJogo({ ...d, modoDraft: a.modoDraft, modoPartida: a.modoPartida })
   }

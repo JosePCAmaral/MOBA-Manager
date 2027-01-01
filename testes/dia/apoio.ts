@@ -2,11 +2,17 @@ import { politicaIA } from '../../src/motor/decisoesIA'
 import { opcoesValidas } from '../../src/motor/draft'
 import { agir, contextoDraft, criarDia, meuLado, type Acao, type Dia, type Preparo } from '../../src/dia/dia'
 import type { Mundo } from '../../src/tipos'
-import { criarMundoTeste } from '../fabricas'
+import { atributosIguais, criarJogador, criarMundoTeste } from '../fabricas'
 
 export const mundo = criarMundoTeste()
 /** O mundo de teste com outro formato de série. */
 export const mundoMD = (melhorDe: 1 | 3 | 5): Mundo => ({ ...mundo, regras: { ...mundo.regras, melhorDe } })
+/** Os dois times com um reserva no meio. */
+export const comReservas = (m: Mundo): Mundo => ({
+  ...m,
+  jogadores: [...m.jogadores, ...['t1', 't2'].map((timeId) =>
+    criarJogador({ id: `${timeId}-reserva`, nick: `Reserva ${timeId}`, timeId, atributos: atributosIguais(70) }))],
+})
 export const preparo = (extra: Partial<Preparo> = {}): Preparo => ({
   semente: 'dia', meuTime: 't1', rival: 't2', modoDraft: 'jogado', modoPartida: 'jogada', estilo: 'medio', relogio: false, ...extra,
 })
