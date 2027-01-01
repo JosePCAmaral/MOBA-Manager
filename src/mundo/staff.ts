@@ -3,6 +3,7 @@ import { qualidadeDaStaff } from '../motor/escalar'
 import { calcularOver } from '../motor/jogador'
 import { criarRng, sortear } from '../motor/rng'
 import { FUNCOES_STAFF, type FuncaoStaff, type Jogador, type MembroStaff, type Mundo } from '../tipos'
+import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
 import { overDaEscalacao } from './desempenho'
 import { diasDoAno, semanaAbsoluta, semanasDoAno } from './temporada'
@@ -20,6 +21,23 @@ export function faixaPotencial(j: Jogador, olheiro: number): { de: number; ate: 
 
 const janelaNaSemana = (mundo: Mundo, semana: number) => mundo.calendario.some((p) => p.janela && semana >= p.inicio && semana <= p.fim)
 const semanaNoAno = (c: Carreira) => ((semanaAbsoluta(c) - 1) % semanasDoAno(c.mundo)) + 1
+
+/** Se hoje é semana de janela, para a staff e para os jogadores. */
+export const janelaAberta = (c: Carreira) => janelaNaSemana(c.mundo, semanaNoAno(c))
+/** Se a janela mais longa do calendário começa hoje. */
+export function abriuAJanelaPrincipal(c: Carreira): boolean {
+  if (c.dia % DIAS_DA_SEMANA !== 0 || c.dia >= diasDoAno(c.mundo)) return false
+  const janelas = c.mundo.calendario.filter((p) => p.janela)
+  const maior = Math.max(...janelas.map((p) => p.fim - p.inicio))
+  return janelas.find((p) => p.fim - p.inicio === maior)?.inicio === semanaNoAno(c)
+}
+/** A semana, desde o começo da carreira, em que a última janela abriu. Zero antes da primeira. */
+export function ultimaAbertura(c: Carreira): number {
+  const ano = semanasDoAno(c.mundo)
+  const aberta = (absoluta: number) => janelaNaSemana(c.mundo, ((absoluta - 1) % ano) + 1)
+  for (let s = semanaAbsoluta(c); s > 0; s--) if (aberta(s) && ((s - 1) % ano === 0 || !aberta(s - 1))) return s
+  return 0
+}
 
 /** Os times de tier 1, do maior over ao menor. */
 function timesPorForca(c: Carreira): string[] {
@@ -101,7 +119,7 @@ function contratacoesDaIA(c: Carreira): Mundo {
   return mundo
 }
 
-/** Depois do domingo: os outros times contratam se a janela fechou, e as minhas trocas zeram se uma vai abrir. */
+/** Depois do domingo: os outros times contratam se a janela fechou, e as minhas trocas e as conversas zeram se uma vai abrir. */
 export function seguirJanela(c: Carreira): Carreira {
   const ano = semanasDoAno(c.mundo)
   const fechada = semanaNoAno({ ...c, dia: c.dia - 1 })
@@ -109,5 +127,5 @@ export function seguirJanela(c: Carreira): Carreira {
   const seguinte = (fechada % ano) + 1
   const mundo = aberta(fechada) && !aberta(fechada + 1) ? contratacoesDaIA(c) : c.mundo
   const abre = aberta(seguinte) && !aberta(seguinte - 1)
-  return abre || mundo !== c.mundo ? { ...c, mundo, vestiario: abre ? { ...c.vestiario, trocasStaff: [] } : c.vestiario } : c
+  return abre || mundo !== c.mundo ? { ...c, mundo, vestiario: abre ? { ...c.vestiario, trocasStaff: [] } : c.vestiario, mercado: abre ? { ...c.mercado, conversas: {}, negocios: {} } : c.mercado } : c
 }

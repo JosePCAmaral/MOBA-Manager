@@ -9,6 +9,7 @@ import { criarMercado, type Mercado } from './contratos'
 import { aplicarSerie } from './desempenho'
 import type { Serie } from './formatos/formato'
 import { virarSemana } from './semana'
+import { abriuAJanelaPrincipal } from './staff'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, semanaAbsoluta, sementeDoAno, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
 import { treinarEmEquipe } from './treinos'
@@ -41,6 +42,11 @@ export type EnderecoFase = Pick<EnderecoSerie, 'competicaoId' | 'faseId'>
 export type Parada =
   | { tipo: 'minhaSerie'; endereco: EnderecoSerie }
   | { tipo: 'faseEncerrada'; fases: EnderecoFase[] }
+  | { tipo: 'proposta'; ids: string[] }
+  /** Outro time pagou a multa e levou jogadores meus. */
+  | { tipo: 'multaPaga'; jogadores: string[] }
+  /** A janela mais longa do calendário começou. */
+  | { tipo: 'janelaAbriu' }
   | { tipo: 'fimDoAno' }
 
 export type MinhaSerie = EnderecoSerie & { serie: Serie }
@@ -80,6 +86,17 @@ function encerradasNoDia(c: Carreira, dia: number): EnderecoFase[] {
       .map((f) => ({ competicaoId: comp.id, faseId: f.faseId })))
 }
 
+/** O que aconteceu no mercado, na virada de domingo, que pede a minha atenção. */
+function avisoDoMercado(antes: Carreira, depois: Carreira): Parada | null {
+  if (antes === depois) return null
+  const saiu = depois.mundo.jogadores.filter((j, i) => antes.mundo.jogadores[i]?.timeId === antes.timeId && j.timeId !== antes.timeId)
+  if (saiu.length > 0) return { tipo: 'multaPaga', jogadores: saiu.map((j) => j.id) }
+  const conhecidas = new Set(antes.mercado.propostas.map((p) => p.id))
+  const novas = depois.mercado.propostas.filter((p) => !conhecidas.has(p.id))
+  if (novas.length > 0) return { tipo: 'proposta', ids: novas.map((p) => p.id) }
+  return abriuAJanelaPrincipal(depois) ? { tipo: 'janelaAbriu' } : null
+}
+
 /**
  * Faz o treino marcado para hoje, joga as séries dos outros times e passa ao dia seguinte. Se a minha está sem resultado, só avisa.
  * `jogar` existe para os testes trocarem o motor.
@@ -107,6 +124,8 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const carreira = jogado.dia % DIAS_DA_SEMANA === 0 ? virarSemana(jogado) : jogado
   const fases = encerradasNoDia(carreira, c.dia)
   if (fases.length > 0) return { carreira, parada: { tipo: 'faseEncerrada', fases } }
+  const aviso = avisoDoMercado(jogado, carreira)
+  if (aviso) return { carreira, parada: aviso }
   return { carreira, parada: carreira.dia >= ultimo ? { tipo: 'fimDoAno' } : paradaDaMinha(carreira) }
 }
 

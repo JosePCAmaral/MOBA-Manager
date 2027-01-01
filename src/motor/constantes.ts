@@ -321,6 +321,52 @@ export const MERCADO = {
   /** Vezes o valor de mercado. */
   multa: { baixa: 1.5, normal: 2, alta: 3 },
   olheiroDaMulta: 50,
+  clube: {
+    /** Vezes o mínimo dele. */
+    pedidoMaximo: 1.35,
+    porTitular: 0.3,
+    /** Partes do pedido: aceita a partir de uma, e encerra a conversa abaixo da outra. */
+    aceitaDesde: 0.9,
+    ofensa: 0.6,
+    rodadas: 3,
+    /** Quanto o pedido anda, a cada rodada, em direção ao mínimo. */
+    desce: 1 / 3,
+  },
+  jogador: {
+    /** Ninguém aceita menos que esta parte do salário de hoje. */
+    doAtual: 0.9,
+    variacao: { de: 0.95, ate: 1.15 },
+    titularidade: 0.1,
+    /** Quem não tem time pede menos, e menos ainda quem já começou a temporada assim. */
+    semClube: { recente: 0.8, parado: 0.5 },
+    /** Por nível de multa acima da baixa. */
+    porMulta: 0.05,
+    /** Por ano de contrato além do primeiro: a mais para os novos, a menos para os veteranos. */
+    porAno: { peso: 0.03, novoAte: 24, velhoDesde: 27 },
+    descontoMaximo: 0.08,
+    tentativas: 3,
+  },
+  /** Quantos pontos acima do time o jogador ainda aceita. */
+  recusa: { comTime: 8, livre: 12 },
+  movimentosLembrados: 60,
+  /** Os outros times. */
+  ia: {
+    /** Pontos de over a mais na posição para valer um negócio. */
+    ganhoMinimo: 3,
+    negociosPorJanela: 2,
+    /** Do orçamento, no máximo, para renovar com um reserva. */
+    salarioDeReserva: 0.05,
+    /** Vezes o valor que o olheiro dela estima. */
+    pagaAte: 1.6,
+    anosPorIdade: [{ ate: 22, anos: 3 }, { ate: 26, anos: 2 }, { ate: Infinity, anos: 1 }],
+    /** Pelos meus jogadores: a chance de chegar alguma em um domingo, e o valor, vezes o mínimo do clube. */
+    propostas: { semVenda: 0.3, comVenda: 0.8, preContrato: 0.12 },
+    oferta: { de: 0.85, ate: 1.15 },
+    /** Até quanto acima da oferta eles sobem se eu pedir mais. */
+    aceitaAMais: 1.15,
+  },
+  /** Promessa de titularidade descumprida e salário baixo mexem com a moral toda semana. */
+  humor: { semanas: 8, parteDosJogos: 0.6, promessa: 0.003, salario: 0.001, salarioBaixo: 0.7 },
   /** Do orçamento. */
   base: { academy: { criar: 0.02, manter: 0.03 }, trainee: { criar: 0.01, manter: 0.015 } },
 } as const
@@ -334,14 +380,14 @@ export const GERACOES = {
       { ate: 27, chance: 0 }, { ate: 28, chance: 0.06 }, { ate: 29, chance: 0.1 }, { ate: 30, chance: 0.18 }, { ate: 31, chance: 0.28 },
       { ate: 32, chance: 0.4 }, { ate: 33, chance: 0.55 }, { ate: 34, chance: 0.7 }, { ate: 35, chance: 0.85 },
     ],
-    semTime: { idade: 25, mais: 0.3 },
+    semTime: { idade: 20, mais: 0.3 },
     /** Quantos de outros times a carreira guarda por ano. */
     lembrados: 20,
   },
   /** `abaixo`: quanto o potencial médio fica abaixo do over dos titulares da liga principal da região. */
   talento: {
-    base: { abaixo: 6, desvio: 6 },
-    soloq: { abaixo: 9, desvio: 7 },
+    base: { abaixo: 9, desvio: 6 },
+    soloq: { abaixo: 12, desvio: 7 },
     faltaPorIdade: [
       { ate: 16, pontos: 22 }, { ate: 17, pontos: 18 }, { ate: 18, pontos: 14 }, { ate: 19, pontos: 11 }, { ate: 20, pontos: 8 }, { ate: Infinity, pontos: 5 },
     ],

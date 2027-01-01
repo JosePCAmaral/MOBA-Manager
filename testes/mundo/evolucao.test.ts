@@ -251,8 +251,9 @@ describe('na carreira', () => {
 
   it('todos fazem aniversário uma vez por ano', () => {
     const fim = passar(nova(), diasDoAno(mundo))
-    expect(fim.mundo.jogadores.map((j) => j.idade)).toEqual(mundo.jogadores.map((j) => j.idade))
-    // Da base, os outros times podem ter subido mais gente.
+    // Durante o ano, os outros times podem ter subido gente da base.
+    const antes = new Map(fim.mundo.jogadores.map((j) => [j.id, j.idade]))
+    expect(mundo.jogadores.map((j) => antes.get(j.id))).toEqual(mundo.jogadores.map((j) => j.idade))
     const depois = new Map(virarAno(fim).mundo.jogadores.map((j) => [j.id, j.idade]))
     expect(mundo.jogadores.map((j) => depois.get(j.id))).toEqual(mundo.jogadores.map((j) => j.idade + 1))
   })

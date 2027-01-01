@@ -1,5 +1,6 @@
 import { ligaTemJogos } from '../src/mundo/consultas'
 import { avancarDia, criarCarreira, type Carreira } from '../src/mundo/carreira'
+import { gastoAnual } from '../src/mundo/contratos'
 import { virarAno } from '../src/mundo/viradaDoAno'
 import { overDaEscalacao } from '../src/mundo/desempenho'
 import { seriesDoDia } from '../src/mundo/temporada'
@@ -38,6 +39,9 @@ console.log(`Over médio dos titulares no começo: ${inicial.toFixed(1)} | ${lig
 
 for (let n = 1; n <= anos; n++) {
   const inicio = performance.now()
+  /** As compras e as chegadas de livres, pela liga de quem contrata. */
+  const compras = new Map<string, number>()
+  const livres = new Map<string, number>()
   let piorDia = 0
   /** O estado de quem entra em cada série da fase regular das ligas. */
   const energias = new Map(ligas.map((l): [string, number[]] => [l.id, []]))
@@ -65,7 +69,13 @@ for (let n = 1; n <= anos; n++) {
       }
     }
     const antes = performance.now()
+    const conhecidos = new Set(c.mercado.movimentos)
     const r = avancarDia(c)
+    for (const m of r.carreira.mercado.movimentos) {
+      if (conhecidos.has(m)) continue
+      const [mapa, ligaId] = [m.de === '' ? livres : compras, time.get(m.para)!.ligaId]
+      mapa.set(ligaId, (mapa.get(ligaId) ?? 0) + 1)
+    }
     piorDia = Math.max(piorDia, performance.now() - antes)
     c = r.parada?.tipo === 'minhaSerie' ? jogarMinhaSerie(r.carreira) : r.carreira
     if (r.parada?.tipo === 'fimDoAno' || (r.parada?.tipo === 'faseEncerrada' && avancarDia(c).parada?.tipo === 'fimDoAno')) break
@@ -94,6 +104,10 @@ for (let n = 1; n <= anos; n++) {
       + mundo.competicoes.filter((x) => x.ligaId === l.id).map((x) => time.get(campeoes[x.id]!)!.sigla).join(', '))
   }
   console.log(`  ${mundo.competicoes.filter((x) => !x.ligaId).map((x) => `${x.nome}: ${time.get(campeoes[x.id]!)!.nome}`).join(' | ')}`)
+  const folhas = mundo.times.map((t) => gastoAnual(c, t.id) / t.orcamento)
+  const semTitular = mundo.times.filter((t) => new Set(c.mundo.jogadores.filter((j) => j.timeId === t.id).map((j) => j.posicao)).size < 5).length
+  console.log(`  Compras: ${ligas.map((l) => `${l.nome} ${compras.get(l.id) ?? 0}`).join(', ')} | livres: ${ligas.map((l) => `${l.nome} ${livres.get(l.id) ?? 0}`).join(', ')}`)
+  console.log(`  Maior folha ${(100 * Math.max(...folhas)).toFixed(0)}%, folha média ${(100 * media(folhas)).toFixed(0)}%, caixas negativos ${mundo.times.filter((t) => c.mercado.caixa[t.id]! < 0).length}, times com posição vazia ${semTitular}`)
   c = virarAno(c)
 }
 

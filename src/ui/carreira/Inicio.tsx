@@ -11,7 +11,7 @@ import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
 import { Rosto } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
-import { DIAS, DIAS_CURTOS, nomeDoDia } from '../nomes'
+import { dinheiro, DIAS, DIAS_CURTOS, nomeDoDia } from '../nomes'
 import { LinkTime } from '../time/LinkTime'
 import { LinhaDeSerie } from './Placares'
 import { Avisos, type Destino } from './Semana'
@@ -34,6 +34,7 @@ export function Inicio({ carreira: c, serie, erro, menu, avancar, jogar, continu
       <header>
         <LinkTime time={time}><Escudo time={time} /></LinkTime>
         <div><h1>{nomeDoDia(c.dia)}</h1><p>Temporada {c.temporada.numero}{periodo && `, ${periodo.nome}`}</p></div>
+        <button className="caixa-do-time" onClick={() => ir('mercado')}><small>Caixa</small> <b>{dinheiro(c.mercado.caixa[c.timeId]!)}</b></button>
         <Avisos carreira={c} ir={ir} />
         <p className="quem"><b>{c.manager}</b>{time.nome}</p>
       </header>

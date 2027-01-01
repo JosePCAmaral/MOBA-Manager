@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { carregarPack } from '../../scripts/carregarPack'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
-import { virarSemana } from '../../src/mundo/semana'
 import { candidatos, contratar, faixaPotencial, podeContratar, proximaJanela, seguirJanela } from '../../src/mundo/staff'
 import { lerPack } from '../../src/pack/lerPack'
 import { FUNCOES_STAFF, type Jogador, type MembroStaff, type Mundo } from '../../src/tipos'
@@ -121,7 +120,7 @@ describe('a janela', () => {
 
   it('no último domingo, os times da IA trocam, do mais forte ao mais fraco, e o meu não', () => {
     const staff = [livre('a', 90), livre('b', 80), livre('velho', 70, 'tecnico', 't16'), livre('t15-ok', 74, 'tecnico', 't15'), livre('meu', 40, 'tecnico', 't14')]
-    const c = virarSemana(fimDaSemana(14, staff, 't14'))
+    const c = seguirJanela(fimDaSemana(14, staff, 't14'))
     expect(doTime(c, 't16')).toBe('a')
     // 80 é só 6 acima de 74.
     expect(doTime(c, 't15')).toBe('t15-ok')

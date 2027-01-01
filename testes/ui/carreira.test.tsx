@@ -6,7 +6,7 @@ import { criarRng, sortear } from '../../src/motor/rng'
 import type { ConfigSerie } from '../../src/motor/serie'
 import * as modulo from '../../src/mundo/carreira'
 import { avancarDia, criarCarreira, criarMinhaSerie, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
-import { diasDoAno, jogarDia, seriesDoDia } from '../../src/mundo/temporada'
+import { diasDoAno, semanasDoAno, jogarDia, seriesDoDia } from '../../src/mundo/temporada'
 import { definirTreinos } from '../../src/mundo/treinos'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco } from '../../src/save/banco'
@@ -488,6 +488,28 @@ it('o fim do ano mostra quem se aposentou no meu time', () => {
   expect(screen.getByRole('list', { name: 'Aposentadorias nos outros times' }).textContent).toMatch(/Nick t3 meio/)
   mostrar(fim(c.mundo))
   expect(screen.queryByRole('heading', { name: 'Aposentadorias' })).toBeNull()
+})
+
+it('o fim do ano lista as chegadas, as saídas, as renovações e os novatos do meu time', () => {
+  const c = nova()
+  const contratos = Object.fromEntries(Object.entries(c.mercado.contratos).map(([id, x]) => [id, { ...x, fim: id === 't16-topo' || id === 't16-meio' ? 1 : 3 }]))
+  const { 't16-suporte': _, ...overNoComeco } = c.vestiario.overNoComeco!
+  const semana = semanasDoAno(mundo)
+  const fim: Carreira = {
+    ...c, dia: diasDoAno(mundo), vestiario: { ...c.vestiario, overNoComeco },
+    mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: 21 })) },
+    temporada: { ...c.temporada, competicoes: Object.fromEntries(Object.entries(c.temporada.competicoes).map(([id, x]) => [id, { ...x, classificacao: ['t1'] }])) },
+    mercado: {
+      ...c.mercado, contratos, naoRenovar: ['t16-topo'],
+      movimentos: [{ semana, jogadorId: 't16-atirador', nick: 'Nick t16 atirador', de: 't3', para: 't16', valor: 5 }, { semana, jogadorId: 't3-topo', nick: 'Nick t3 topo', de: 't16', para: 't3', valor: 5 }],
+    },
+  }
+  render(<FimDoAno carreira={fim} menu={null} exportar={() => {}} virar={() => {}} />)
+  const lista = (nome: string) => screen.getByRole('list', { name: nome }).textContent
+  expect(lista('Chegadas')).toMatch(/^Nick t16 atirador Veio de Time t3$/)
+  expect(lista('Saídas')).toMatch(/Nick t3 topo Foi para Time t3.*Nick t16 topo Fica sem contrato/)
+  expect(lista('Renovações da direção')).toMatch(/^Nick t16 meio Até a temporada 3/)
+  expect(lista('Novatos no time principal')).toMatch(/^Nick t16 suporte/)
 })
 
 it('tocar em um time abre a ficha dele, e fechar volta ao mesmo lugar', async () => {

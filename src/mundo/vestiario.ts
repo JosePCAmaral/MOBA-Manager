@@ -22,6 +22,8 @@ export interface EstadoJogador {
   usos: Record<string, number>
   semanasParado: number
   jogosNaSemana: number
+  /** Jogos dele e do time nas últimas semanas com jogo. Só de quem recebeu promessa de titularidade no meu time. */
+  presencas?: [number, number][]
   /** Só os do meu time são lidos. */
   foco: Foco
   intensidade: Intensidade
@@ -107,6 +109,12 @@ export function escalar(mundo: Mundo, v: Vestiario, timeId: string, meuTime: str
 }
 
 export const escalarNaCarreira = (c: Carreira, timeId: string) => escalar(c.mundo, c.vestiario, timeId, c.timeId)
+
+/** Quem deixa o time deixa de ser titular por escolha minha. */
+export function semTitular(c: Carreira, jogadorId: string): Carreira {
+  const ficam = Object.entries(c.vestiario.titulares).filter(([, id]) => id !== jogadorId)
+  return ficam.length === Object.keys(c.vestiario.titulares).length ? c : { ...c, vestiario: { ...c.vestiario, titulares: Object.fromEntries(ficam) } }
+}
 
 /** Sem jogador, a posição volta para o técnico. */
 export function definirTitular(c: Carreira, posicao: Posicao, jogadorId: string | null): Carreira {

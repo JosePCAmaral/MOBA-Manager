@@ -9,7 +9,7 @@ import { NOME_POSICAO } from '../nomes'
 import { Elenco, overMedio } from './Elenco'
 
 /** Um time por dentro: over, jogadores, staff e o que já ganhou nesta carreira. */
-export function FichaTime({ carreira: c, timeId, fechar }: { carreira: Carreira; timeId: string; fechar: () => void }) {
+export function FichaTime({ carreira: c, timeId, fechar, negociar }: { carreira: Carreira; timeId: string; fechar: () => void; /** Falta enquanto os dias passam ou uma série está na tela. */ negociar?: ((jogadorId: string) => void) | undefined }) {
   const time = c.mundo.times.find((t) => t.id === timeId)!
   const escalacao = escalarNaCarreira(c, timeId)
   const titulos = titulosDoTime(c, timeId)
@@ -24,7 +24,8 @@ export function FichaTime({ carreira: c, timeId, fechar }: { carreira: Carreira;
           <p>Over médio <b>{overMedio(escalacao)}</b></p>
           <p>Títulos <b>{total}</b></p>
         </header>
-        <Elenco mundo={c.mundo} escalacao={escalacao} comReservas />
+        <Elenco mundo={c.mundo} escalacao={escalacao} comReservas negociar={timeId === c.timeId ? undefined : negociar}
+          contrato={(id) => { const fim = c.mercado.contratos[id]?.fim; return fim === undefined ? null : `contrato até a ${fim}ª temporada` }} />
         <section aria-label="Títulos">
           <h3>Títulos na carreira</h3>
           {total === 0 ? <p>Nenhum título desde a temporada 1.</p> : (

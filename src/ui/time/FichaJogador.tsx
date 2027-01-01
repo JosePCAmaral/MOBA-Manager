@@ -1,15 +1,18 @@
+import { useState } from 'react'
 import { qualidadeDaStaff } from '../../motor/escalar'
 import { BASE } from '../../motor/constantes'
 import { calcularOver, nivelMaestria } from '../../motor/jogador'
 import { descer, motivoParaNao } from '../../mundo/base'
 import { ritmoDeEvolucao } from '../../mundo/evolucao'
 import { faixaPotencial } from '../../mundo/staff'
+import { podeRenovar } from '../../mundo/negociar'
 import { definirTitular, escalarNaCarreira } from '../../mundo/vestiario'
 import { ATRIBUTOS } from '../../tipos'
 import { Folha } from '../comum/Folha'
 import { Rosto } from '../comum/Rosto'
+import { Negociacao } from '../mercado/Negociacao'
 import { useTelaNova } from '../comum/ToqueSeguro'
-import { NOME_ATRIBUTO, NOME_POSICAO } from '../nomes'
+import { dinheiro, NOME_ATRIBUTO, NOME_POSICAO } from '../nomes'
 import { EstadoDoJogador } from './EstadoDoJogador'
 import { SERIE_ABERTA } from '../base/FichaJovem'
 import { AVISO_DA_SERIE, type PropsDoTime } from './Time'
@@ -20,7 +23,9 @@ const atuacao = (nota: number) => (nota > 0.2 ? 'acima' : nota < -0.2 ? 'abaixo'
 const ATUACAO = { acima: ['▲', 'acima do esperado'], 'na-media': ['=', 'dentro do esperado'], abaixo: ['▼', 'abaixo do esperado'] } as const
 
 /** Um jogador do meu time por dentro, e a escolha de quem é titular na posição dele. */
-export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fechar }: PropsDoTime & { jogadorId: string; fechar: () => void }) {
+export function FichaJogador(p: PropsDoTime & { jogadorId: string; fechar: () => void }) {
+  const { carreira: c, serieAberta, mudar, jogadorId, fechar } = p
+  const [renovando, setRenovando] = useState(false)
   const j = c.mundo.jogadores.find((x) => x.id === jogadorId)!
   const e = c.vestiario.jogadores[j.id]!
   const { cor1, cor2 } = c.mundo.times.find((t) => t.id === c.timeId)!
@@ -28,6 +33,8 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
   const escolhido = c.vestiario.titulares[j.posicao] === j.id
   const temDisputa = c.mundo.jogadores.some((x) => x.timeId === c.timeId && x.posicao === j.posicao && x.id !== j.id)
   useTelaNova(`${escolhido}`)
+  if (renovando) return <Negociacao {...p} renovando fechar={() => setRenovando(false)} />
+  const contrato = c.mercado.contratos[j.id]
   const potencial = faixaPotencial(j, qualidadeDaStaff(c.mundo, c.timeId, 'olheiro'))
   const over = calcularOver(j)
   const paraAcademy = c.base?.times[c.timeId] && j.idade <= BASE.idadeMaxima.academy
@@ -48,6 +55,7 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
             <div><dt>Potencial</dt><dd>{potencial.de === potencial.ate ? potencial.de : `${potencial.de} a ${potencial.ate}`}</dd></div>
             <div><dt>Ritmo</dt><dd>{RITMO[ritmo]}</dd></div>
             {comeco !== undefined && <div><dt>Nesta temporada</dt><dd>{over > comeco ? `+${over - comeco}` : over === comeco ? 'Igual' : over - comeco}</dd></div>}
+            {contrato && <><div><dt>Contrato</dt><dd>Temporada {contrato.fim}</dd></div><div><dt>Salário</dt><dd>{dinheiro(contrato.salario)}</dd></div></>}
           </dl>
           {temDisputa && (
             <>
@@ -58,6 +66,7 @@ export function FichaJogador({ carreira: c, serieAberta, mudar, jogadorId, fecha
                 : escolhido ? 'Titular por escolha sua.' : titular ? 'Titular por escolha do técnico.' : 'No banco. Trocar titulares baixa o entrosamento.'}</p>
             </>
           )}
+          {contrato && podeRenovar(c, j.id) === null && <button className="mandar" onClick={() => setRenovando(true)}>Renovar</button>}
           {paraAcademy && (
             <>
               <button className="mandar" disabled={naoDesce !== null} onClick={() => { mudar((x) => descer(x, j.id), true); fechar() }}>Mandar para a academy</button>

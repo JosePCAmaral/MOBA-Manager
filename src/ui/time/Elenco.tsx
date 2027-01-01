@@ -10,11 +10,13 @@ export function overMedio(e: Escalacao): number {
 }
 
 /** Os titulares e a staff de um time e, com `comReservas`, o banco. */
-export function Elenco({ mundo, escalacao: { timeId, jogadores, reservas }, comReservas = false }: { mundo: Mundo; escalacao: Escalacao; comReservas?: boolean }) {
+export function Elenco({ mundo, escalacao: { timeId, jogadores, reservas }, comReservas = false, contrato, negociar }: {
+  mundo: Mundo; escalacao: Escalacao; comReservas?: boolean; /** O fim do contrato de um jogador, por extenso. */ contrato?: (jogadorId: string) => string | null; negociar?: ((jogadorId: string) => void) | undefined
+}) {
   const staff = FUNCOES_STAFF.flatMap((f) => mundo.staff.find((s) => s.timeId === timeId && s.funcao === f) ?? [])
   const { cor1, cor2 } = mundo.times.find((t) => t.id === timeId)!
   const linha = (id: string, nome: string, funcao: string, nota: number, idade?: number) => (
-    <li key={id}><Rosto id={id} cor={cor1} cor2={cor2} /><span><strong>{nome}</strong><small>{funcao}{idade !== undefined && <span>, {idade} anos</span>}</small></span><b>{nota}</b></li>
+    <li key={id}><Rosto id={id} cor={cor1} cor2={cor2} /><span><strong>{nome}</strong><small>{funcao}{idade !== undefined && <span>, {idade} anos</span>}{idade !== undefined && contrato?.(id) && <span>, {contrato(id)}</span>}</small></span><b>{nota}</b>{idade !== undefined && negociar && <button aria-label={`Negociar com ${nome}`} onClick={() => negociar(id)}>Negociar</button>}</li>
   )
   return (
     <div className="elenco">

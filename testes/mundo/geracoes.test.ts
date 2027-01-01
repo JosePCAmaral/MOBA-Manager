@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { carregarPack } from '../../scripts/carregarPack'
+import { GERACOES } from '../../src/motor/constantes'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarRng } from '../../src/motor/rng'
 import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
@@ -72,14 +73,15 @@ describe('gente nova', () => {
 
   it('o potencial acompanha o nível da região, e o over começa bem abaixo dele', () => {
     const nivel = nivelDaRegiao(real, 'brasil')
+    const { base, soloq } = GERACOES.talento
     const lista = jovens(300, 'academy')
-    expect(media(lista.map((j) => j.potencial))).toBeGreaterThan(nivel - 7.5)
-    expect(media(lista.map((j) => j.potencial))).toBeLessThan(nivel - 4.5)
+    expect(media(lista.map((j) => j.potencial))).toBeGreaterThan(nivel - base.abaixo - 1.5)
+    expect(media(lista.map((j) => j.potencial))).toBeLessThan(nivel - base.abaixo + 1.5)
     const falta = lista.map((j) => j.potencial - calcularOver(j))
     expect(media(falta)).toBeGreaterThan(17)
     expect(media(falta)).toBeLessThan(19)
     expect(Math.max(...falta)).toBeLessThanOrEqual(21)
-    expect(media(jovens(300, 'soloq').map((j) => j.potencial))).toBeLessThan(nivel - 7.5)
+    expect(media(jovens(300, 'soloq').map((j) => j.potencial))).toBeLessThan(nivel - soloq.abaixo + 1.5)
     expect(lista[0]).toMatchObject({ regiaoId: 'brasil', posicao: 'meio', idade: 17, categoria: 'academy' })
   })
 

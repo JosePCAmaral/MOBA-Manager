@@ -93,7 +93,7 @@ Regras.estrangeiros: number
 // contratos.ts
 interface Contrato { salario: number; fim: number; multa: number; titularidade: boolean }   // por ano; última temporada
 interface Mercado {
-  riqueza: Record<string, number>              // ligaId -> multiplicador dos salários, fixo desde o começo
+  riqueza: Record<string, number>              // ligaId -> multiplicador dos salários, refeito a cada virada do ano
   caixa: Record<string, number>                // timeId -> dinheiro
   contratos: Record<string, Contrato>          // jogadorId; só de quem tem time
   preContratos: Record<string, { timeId: string; contrato: Contrato }>   // entram na virada do ano
@@ -627,6 +627,17 @@ it('da ficha de outro time dá para abrir a negociação de um jogador', …)
 - [ ] **Passo 4:** rodar `npm test`, `npm run build` e `npm run telas`, e olhar as fotos.
 
 **Ponto de commit.** Título: `feat - avisos do mercado, resumo do ano e aposentados`
+
+---
+
+### O que mudou nas tarefas 8 a 11
+
+- **Riqueza das ligas:** é refeita a cada virada do ano, e não fixa. Fixa, metade dos titulares ficava sem contrato e as compras paravam em 4 anos.
+- **Sem time:** quem está livre pede 80% do salário de referência, e 50% depois de começar uma temporada assim. Parado um ano inteiro, pode se aposentar desde os 20 anos.
+- **Outros times:** contam como folga o salário do reserva que sai para o reforço entrar, e só renovam com reservas que custam até 5% do orçamento.
+- **Talentos:** nascem 3 pontos abaixo do que nasciam (`GERACOES.talento`), porque o mercado concentra os melhores. Em 15 anos, o over médio muda 2,4 pontos.
+- **Paradas:** há também `multaPaga`. Se uma fase acaba no mesmo domingo, a parada é a da fase, e os avisos do Início mostram o resto.
+- **Fotos:** o `scripts/telas.mjs` não ganhou as telas novas. O layout foi medido sem imagens.
 
 ---
 

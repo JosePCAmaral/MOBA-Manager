@@ -3,13 +3,16 @@ import { ESTADO } from '../../motor/constantes'
 import { calcularOver } from '../../motor/jogador'
 import { motivoParaNao } from '../../mundo/base'
 import type { Carreira } from '../../mundo/carreira'
-import { podeContratar, proximaJanela } from '../../mundo/staff'
+import { finalDoAno } from '../../mundo/contratos'
+import { podeRenovar } from '../../mundo/negociar'
+import { abriuAJanelaPrincipal, podeContratar, proximaJanela } from '../../mundo/staff'
 import { semanaAbsoluta } from '../../mundo/temporada'
+import { escalarNaCarreira } from '../../mundo/vestiario'
 import { FUNCOES_STAFF } from '../../tipos'
-import { energiaEmTexto, NOME_ATRIBUTO, semanaPorExtenso } from '../nomes'
+import { dinheiro, energiaEmTexto, NOME_ATRIBUTO, semanaPorExtenso } from '../nomes'
 
 /** Para onde um aviso leva. */
-export type Destino = 'treino' | 'elenco' | 'staff' | 'patch' | 'soloq' | 'academy' | 'trainee'
+export type Destino = 'treino' | 'elenco' | 'staff' | 'patch' | 'soloq' | 'academy' | 'trainee' | 'mercado' | 'contratos' | 'propostas'
 interface Aviso { destino: Destino; titulo: string; texto: string }
 
 const MAXIMO = 3
@@ -17,7 +20,10 @@ const MAXIMO = 3
 const CANSADO = 0.4
 
 const BROTO = <path d="M10.500 21v-7Q3 14 3 6q7.500 0 9 5.500Q13 4 21 3q.5 10-7.500 10v8Z" fill="currentColor" />
+const TROCA = <path d="M3 8h12V4l6 6-6 6v-4H3ZM21 20H9v2.500L4 18l5-4.500V16h12Z" fill="currentColor" />
 const ICONES: Record<Destino, ReactNode> = {
+  mercado: TROCA, propostas: TROCA,
+  contratos: <path d="M5 2h10l5 5v15H5ZM8 11v2h9v-2Zm0 5v2h6v-2Z" fill="currentColor" fillRule="evenodd" />,
   soloq: <path d="M10 3a7 7 0 1 0 4.300 12.500l5.200 5.200 2-2-5.200-5.200A7 7 0 0 0 10 3Zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fill="currentColor" />, academy: BROTO, trainee: BROTO,
   treino: <path d="M14 1 4 14h6l-1 9L20 9h-7Z" fill="currentColor" />,
   patch: <path d="M4 12 12 4l8 8M4 20l8-8 8 8" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" />,
@@ -29,6 +35,23 @@ const ICONES: Record<Destino, ReactNode> = {
 function avisosDaSemana(c: Carreira): Aviso[] {
   const { jogadores, patch, relatorio } = c.vestiario
   const avisos: Aviso[] = []
+  const jogador = (id: string) => c.mundo.jogadores.find((j) => j.id === id)!
+
+  const { propostas, movimentos, contratos, naoRenovar } = c.mercado
+  if (propostas.length > 0) {
+    avisos.push({ destino: 'propostas', titulo: propostas.length === 1 ? jogador(propostas[0]!.jogadorId).nick : `${propostas.length} propostas`, texto: propostas.length === 1 ? 'Recebeu proposta' : 'Esperam resposta' })
+  }
+  const levado = movimentos.findLast((m) => m.pelaMulta && m.de === c.timeId && m.semana === semanaAbsoluta(c))
+  if (levado) avisos.push({ destino: 'mercado', titulo: levado.nick, texto: `Multa paga, ${dinheiro(levado.valor)}` })
+
+  const acabando = finalDoAno(c) ? Object.values(escalarNaCarreira(c, c.timeId).jogadores).filter((j) => (contratos[j.id]?.fim ?? Infinity) <= c.temporada.numero && !naoRenovar.includes(j.id) && podeRenovar(c, j.id) === null) : []
+  if (acabando.length > 0) avisos.push({ destino: 'contratos', titulo: acabando.length === 1 ? acabando[0]!.nick : `${acabando.length} titulares`, texto: 'Contrato no fim' })
+
+  const janela = proximaJanela(c)
+  const daJanela: Aviso[] = janela?.aberta ? [{ destino: 'mercado', titulo: 'Janela aberta', texto: `Até a semana ${janela.semana}` }] : []
+  // No dia em que a janela principal abre, é por ela que os dias pararam.
+  const abriu = abriuAJanelaPrincipal(c)
+  if (abriu) avisos.push(...daJanela)
 
   const cansados = c.mundo.jogadores.filter((j) => j.timeId === c.timeId && 1 - jogadores[j.id]!.energia / ESTADO.energiaMinima < CANSADO)
     .sort((a, b) => jogadores[a.id]!.energia - jogadores[b.id]!.energia)
@@ -36,16 +59,11 @@ function avisosDaSemana(c: Carreira): Aviso[] {
     avisos.push({ destino: 'treino', titulo: cansados.length === 1 ? cansados[0]!.nick : `${cansados.length} cansados`, texto: cansados.length === 1 ? `Energia ${energiaEmTexto(jogadores[cansados[0]!.id]!.energia)}` : 'Energia baixa' })
   }
 
-  if (patch.proximo) avisos.push({ destino: 'patch', titulo: 'Novo patch', texto: semanaPorExtenso(c, patch.proximo.semana, true) })
-  else if (patch.numero > 0 && patch.semana === semanaAbsoluta(c)) avisos.push({ destino: 'patch', titulo: `Patch ${patch.numero}`, texto: 'Já está valendo' })
-
-  const janela = proximaJanela(c)
-  const podeTrocar = FUNCOES_STAFF.some((f) => podeContratar(c, f) === 'sim' && c.mundo.staff.some((s) => s.timeId === '' && s.funcao === f))
-  if (janela?.aberta && podeTrocar) avisos.push({ destino: 'staff', titulo: 'Janela da staff', texto: `Até a semana ${janela.semana}` })
-
   const jovens = c.base?.jovens ?? []
   const completos = jovens.filter((j) => c.base!.completos.includes(j.id))
   if (completos.length > 0) avisos.push({ destino: 'soloq', titulo: completos.length === 1 ? completos[0]!.nick : `${completos.length} talentos`, texto: 'Observação completa' })
+
+  if (!abriu) avisos.push(...daJanela)
 
   // Só quem pode subir hoje.
   const pronto = jovens.filter((j) => j.timeId === c.timeId).find((j) => {
@@ -54,13 +72,20 @@ function avisosDaSemana(c: Carreira): Aviso[] {
   })
   if (pronto) avisos.push({ destino: pronto.categoria === 'trainee' ? 'trainee' : 'academy', titulo: pronto.nick, texto: 'Supera o reserva' })
 
+  if (patch.proximo) avisos.push({ destino: 'patch', titulo: 'Novo patch', texto: semanaPorExtenso(c, patch.proximo.semana, true) })
+  else if (patch.numero > 0 && patch.semana === semanaAbsoluta(c)) avisos.push({ destino: 'patch', titulo: `Patch ${patch.numero}`, texto: 'Já está valendo' })
+
+  const podeTrocar = FUNCOES_STAFF.some((f) => podeContratar(c, f) === 'sim' && c.mundo.staff.some((s) => s.timeId === '' && s.funcao === f))
+  if (janela?.aberta && podeTrocar) avisos.push({ destino: 'staff', titulo: 'Staff', texto: 'Dá para trocar' })
+
   const subiram = relatorio.filter((x) => x.para > x.de)
   const quem = [...new Set(subiram.map((x) => x.jogadorId))]
   if (subiram.length > 0) {
     const nick = c.mundo.jogadores.find((j) => j.id === quem[0])!.nick
     avisos.push({ destino: 'elenco', titulo: quem.length === 1 ? nick : `${quem.length} evoluíram`, texto: subiram.length === 1 ? `Subiu ${NOME_ATRIBUTO[subiram[0]!.atributo]}` : `Subiram ${subiram.length} atributos` })
   }
-  return avisos.slice(0, MAXIMO)
+  // Um aviso por destino: a multa paga fica no lugar da janela.
+  return avisos.filter((a, i) => avisos.findIndex((x) => x.destino === a.destino) === i).slice(0, MAXIMO)
 }
 
 export function Avisos({ carreira, ir }: { carreira: Carreira; ir: (d: Destino) => void }) {

@@ -24,8 +24,10 @@ interface Cena { cansados?: string[]; patch?: Partial<Carreira['vestiario']['pat
 function cena({ cansados = [], patch = {}, subiu = [], caiu, dia = 0, mundo: m = mundo }: Cena = {}): Carreira {
   const c = { ...criarCarreira(m, { id: 'c', manager: 'Zé', timeId: 't8', semente: 'semana' }), dia }
   const v = c.vestiario
+  // Sem contratos no fim, que também são aviso.
+  const contratos = Object.fromEntries(Object.entries(c.mercado.contratos).map(([id, x]) => [id, { ...x, fim: 3 }]))
   return {
-    ...c, vestiario: {
+    ...c, mercado: { ...c.mercado, contratos }, vestiario: {
       ...v, patch: { ...v.patch, ...patch },
       jogadores: { ...v.jogadores, ...Object.fromEntries(cansados.map((id) => [id, { ...v.jogadores[id]!, energia: ESTADO.energiaMinima * 0.7 }])) },
       relatorio: [...subiu.map(([jogadorId, atributo]) => ({ jogadorId, atributo, de: 70, para: 71 })), ...(caiu ? [{ jogadorId: caiu, atributo: 'farm' as const, de: 70, para: 69 }] : [])],
@@ -43,12 +45,15 @@ describe('avisos do Início', () => {
   })
 
   it('no máximo três avisos, os mais importantes primeiro', () => {
-    const naJanela = { dia: 12 * 7, mundo: { ...mundo, staff: [livre] } }
+    const naJanela = { dia: 12 * 7 + 1, mundo: { ...mundo, staff: [livre] } }
     mostrar(cena({ ...naJanela, cansados: ['t8-topo'], patch: { proximo: { semana: 14, mudancas: {} } }, subiu: [['t8-meio', 'mecanica']] }))
     expect(avisos()).toHaveLength(3)
     expect(avisos()[0]).toMatch(/Nick t8 topo.*Energia 30%/)
-    expect(avisos()[1]).toMatch(/patch.*semana 14/i)
-    expect(avisos()[2]).toMatch(/Janela.*semana 14/)
+    expect(avisos()[1]).toMatch(/Janela aberta.*semana 14/)
+    expect(avisos()[2]).toMatch(/patch.*semana 14/i)
+    // No dia em que a janela principal abre, ela vem antes.
+    mostrar(cena({ ...naJanela, dia: 12 * 7, cansados: ['t8-topo'] }))
+    expect(avisos()[0]).toMatch(/Janela aberta/)
     mostrar(cena({ subiu: [['t8-meio', 'mecanica']] }))
     expect(avisos()).toEqual([expect.stringMatching(/Nick t8 meio.*Mecânica/)])
   })
@@ -58,12 +63,36 @@ describe('avisos do Início', () => {
     expect(avisos()).toEqual([])
   })
 
-  it('a janela só é aviso se há quem contratar e função por trocar', () => {
+  /** Um titular meu no último ano, na parte final dele. */
+  const noFim = (extra: Partial<Carreira['mercado']> = {}): Carreira => {
+    const c = cena({ dia: 8 * 7, cansados: ['t8-topo'] })
+    const contratos = Object.fromEntries(Object.entries(c.mercado.contratos).map(([id, x]) => [id, { ...x, fim: id === 't8-meio' ? 1 : 3 }]))
+    return { ...c, mercado: { ...c.mercado, contratos, ...extra } }
+  }
+
+  it('uma proposta vem antes de qualquer outro aviso, e depois quem saiu pela multa', () => {
+    const c = noFim()
+    const propostas = [{ id: 'p', jogadorId: 't8-topo', timeId: 't16', valor: 1e6, tipo: 'compra' as const, ate: 9 }]
+    const movimentos = [{ semana: 9, jogadorId: 'x', nick: 'Fulano', de: 't8', para: 't16', valor: 1e6, pelaMulta: true }]
+    mostrar({ ...c, mercado: { ...c.mercado, propostas, movimentos } })
+    expect(avisos()).toEqual([expect.stringMatching(/Nick t8 topo.*Recebeu proposta/), expect.stringMatching(/Fulano.*Multa paga/), expect.stringMatching(/Nick t8 meio.*Contrato no fim/)])
+  })
+
+  it('o contrato no fim só é aviso de titular que pode renovar', () => {
+    mostrar(noFim())
+    expect(avisos()[0]).toMatch(/Nick t8 meio.*Contrato no fim/)
+    mostrar(noFim({ naoRenovar: ['t8-meio'] }))
+    expect(avisos()).toEqual([expect.stringMatching(/Energia/)])
+  })
+
+  it('a janela da staff só é aviso se há quem contratar e função por trocar', () => {
     mostrar(cena({ dia: 12 * 7 }))
-    expect(avisos()).toEqual([])
+    expect(avisos()).toEqual([expect.stringMatching(/Janela aberta/)])
+    mostrar(cena({ dia: 12 * 7, mundo: { ...mundo, staff: [livre] } }))
+    expect(avisos()).toEqual([expect.stringMatching(/Janela aberta/), expect.stringMatching(/Staff/)])
     const c = cena({ dia: 12 * 7, mundo: { ...mundo, staff: [livre] } })
     mostrar({ ...c, vestiario: { ...c.vestiario, trocasStaff: ['tecnico'] } })
-    expect(avisos()).toEqual([])
+    expect(avisos()).toEqual([expect.stringMatching(/Janela aberta/)])
   })
 
   it('o patch que entrou é aviso só na primeira semana dele', () => {
@@ -95,6 +124,16 @@ describe('tocar em um aviso', () => {
     tocar('Início')
     tocar('Time')
     expect(screen.getByRole('list', { name: 'Titulares' })).toBeTruthy()
+  })
+
+  it('tocar no aviso de contrato abre os contratos, e no caixa, a busca', async () => {
+    const c = cena({ dia: 8 * 7 })
+    await abrir({ ...c, mercado: { ...c.mercado, contratos: Object.fromEntries(Object.entries(c.mercado.contratos).map(([id, x]) => [id, { ...x, fim: id === 't8-meio' ? 1 : 3 }])) } })
+    tocar(/Nick t8 meio.*Contrato no fim/)
+    expect(screen.getByRole('table', { name: 'Contratos' })).toBeTruthy()
+    tocar('Início')
+    tocar(/^Caixa/)
+    expect(screen.getByRole('tab', { name: 'Buscar' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('tocar no aviso do patch abre o patch no Mundo', async () => {

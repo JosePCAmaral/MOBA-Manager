@@ -6,12 +6,12 @@ import { criarRng, sortear } from '../motor/rng'
 import { CATEGORIAS_BASE, POSICOES, type Atributo, type CategoriaBase, type Jogador, type Posicao } from '../tipos'
 import type { Carreira } from './carreira'
 import { competicaoEmAndamento, criarTemporadaDaBase, refazerVagas } from './competicoesDaBase'
-import { podePagar, salarioNaLiga } from './contratos'
+import { chegando, folgaNaFolha, podePagar, salarioNaLiga, semPendencias, type Contrato } from './contratos'
 import { focoDoTecnico, treinarSemana } from './evolucao'
 import { contratoDeReferencia, criarJovem, nivelDaRegiao, porNoElenco, semSoloQ, tirarDoMundo } from './geracoes'
 import { comHistorico, completarSoloQ, podarSoloQ, regioesDaSoloQ } from './soloq'
 import { fimDe, semanasDoAno, type Temporada } from './temporada'
-import { estadoNeutro, type EstadoJogador, type Foco } from './vestiario'
+import { estadoNeutro, semTitular, type EstadoJogador, type Foco } from './vestiario'
 
 export interface NumerosSoloQ {
   pontos: number
@@ -66,11 +66,11 @@ const mudarJovem = (c: Carreira, id: string, extra: Partial<Jovem>) => comJovens
 const semJovem = (c: Carreira, id: string) => comJovens(c, c.base!.jovens.filter((j) => j.id !== id))
 
 /** Por que não cabe mais um no elenco principal. */
-function motivoDoElenco(c: Carreira, timeId: string, j: Jovem): string | null {
+export function motivoDoElenco(c: Carreira, timeId: string, j: Jovem): string | null {
   const liga = ligaDe(c, timeId)
-  const elenco = elencoDe(c, timeId)
+  const elenco = [...elencoDe(c, timeId), ...chegando(c, timeId)]
   if (j.idade < BASE.idadeDoPrincipal) return `Só dá para subir ao time principal a partir dos ${BASE.idadeDoPrincipal} anos.`
-  if (elenco.length >= BASE.elencoMaximo) return `O elenco principal já tem ${BASE.elencoMaximo} jogadores.`
+  if (elenco.length >= BASE.elencoMaximo) return `O elenco principal já tem ${BASE.elencoMaximo} jogadores, contando quem vai chegar.`
   const limite = regrasDaLiga(c.mundo, liga.id).estrangeiros
   if (j.regiaoId !== liga.regiaoId && elenco.filter((x) => x.regiaoId !== liga.regiaoId).length >= limite) return `O elenco já tem ${limite} estrangeiros, o limite da liga.`
   // Quem desceu com contrato já pesa na folha.
@@ -243,9 +243,15 @@ function sair(c: Carreira, j: Jovem): Carreira {
 }
 
 /** O jogador fica sem time e sem contrato. */
-function liberar(c: Carreira, id: string): Carreira {
+export function liberar(c: Carreira, id: string): Carreira {
+  c = semTitular(semPendencias(c, id), id)
   const { [id]: _, ...contratos } = c.mercado.contratos
   return { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => (j.id === id ? { ...j, timeId: '' } : j)) }, mercado: { ...c.mercado, contratos } }
+}
+
+const comContrato = (c: Carreira, id: string, contrato: Contrato): Carreira => {
+  const limpa = semPendencias(c, id)
+  return { ...limpa, mercado: { ...limpa.mercado, contratos: { ...limpa.mercado.contratos, [id]: contrato }, ...(limpa.mercado.semTime && { semTime: limpa.mercado.semTime.filter((x) => x !== id) }) } }
 }
 
 const doMelhor = (a: Jogador, b: Jogador) => calcularOver(b) - calcularOver(a) || (a.id < b.id ? -1 : 1)
@@ -258,13 +264,25 @@ function subirNaIA(c: Carreira, timeId: string): Carreira {
     const over = calcularOver(j)
     const serve = !titular || over > calcularOver(reserva ?? titular) || (!reserva && elenco.length < BASE.elencoDaIA && over >= calcularOver(titular) - BASE.abaixoDoTitular)
     if (!serve || motivoDoElenco(c, timeId, j) !== null) continue
-    c = porNoPrincipal(c, j, timeId)
-    const novo = elencoDe(c, timeId)
-    if (novo.length <= BASE.elencoDaIA) continue
-    const nota = (x: Jogador) => calcularOver(x) + (x.idade <= BASE.idadeDePromessa ? BASE.bonusDePromessa : 0)
-    const reservas = POSICOES.flatMap((p) => novo.filter((x) => x.posicao === p).sort(doMelhor).slice(1))
-    c = liberar(c, reservas.reduce((m, x) => (nota(x) < nota(m) ? x : m)).id)
+    c = subirDaBase(c, timeId, j.id)
   }
+  return c
+}
+
+/** Um jovem de outro time sobe, e o elenco volta ao tamanho de sempre. */
+export const subirDaBase = (c: Carreira, timeId: string, jovemId: string): Carreira => cortarExcesso(porNoPrincipal(c, c.base!.jovens.find((j) => j.id === jovemId)!, timeId), timeId)
+
+/** O pior reserva de um time da IA com gente demais. Com `novo`, como se ele já tivesse chegado. */
+export function quemSobra(c: Carreira, timeId: string, novo?: Jogador): Jogador | null {
+  const elenco = [...elencoDe(c, timeId), ...(novo ? [novo] : [])]
+  if (elenco.length <= BASE.elencoDaIA) return null
+  const nota = (x: Jogador) => calcularOver(x) + (x.idade <= BASE.idadeDePromessa ? BASE.bonusDePromessa : 0)
+  return POSICOES.flatMap((p) => elenco.filter((x) => x.posicao === p).sort(doMelhor).slice(1)).reduce((m, x) => (nota(x) < nota(m) ? x : m))
+}
+
+/** Um time da IA com gente demais libera o pior reserva. */
+export function cortarExcesso(c: Carreira, timeId: string): Carreira {
+  for (let sobra = quemSobra(c, timeId); sobra; sobra = quemSobra(c, timeId)) c = liberar(c, sobra.id)
   return c
 }
 
@@ -278,7 +296,7 @@ export function taparBuracos(c: Carreira, timeId: string): Carreira {
   const nivel = elenco.length === 0 ? nivelDaRegiao(c.mundo, regiaoId) : elenco.reduce((n, j) => n + calcularOver(j), 0) / elenco.length
   const { livreAcima, idadeDoNovo } = GERACOES.buraco
   for (const posicao of vazias) {
-    const daBase = (c.base?.jovens ?? []).filter((j) => j.timeId === timeId && j.posicao === posicao && j.idade >= BASE.idadeDoPrincipal).sort(doMelhor)[0]
+    const daBase = (c.base?.jovens ?? []).filter((j) => j.timeId === timeId && j.posicao === posicao && j.idade >= BASE.idadeDoPrincipal && motivoDoElenco(c, timeId, j) === null).sort(doMelhor)[0]
     if (daBase) {
       c = porNoPrincipal(c, daBase, timeId)
       continue
@@ -289,12 +307,15 @@ export function taparBuracos(c: Carreira, timeId: string): Carreira {
         && podePagar(c, timeId, { agora: 0, porAno: salarioNaLiga(c.mercado, over, ligaId) }) === 'sim')
       .sort((a, b) => b.over - a.over || (a.j.id < b.j.id ? -1 : 1))[0]
     if (livre) {
-      const { [livre.j.id]: estado } = c.vestiario.jogadores
-      c = porNoElenco(tirarDoMundo(c, new Set([livre.j.id])), { ...livre.j, timeId }, contratoDeReferencia(c, livre.over, timeId, 2), estado)
+      // Ele muda de time sem sair do lugar na lista: isto também acontece no meio do ano.
+      c = { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => (j.id === livre.j.id ? { ...j, timeId } : j)) } }
+      c = comContrato(c, livre.j.id, contratoDeReferencia(c, livre.over, timeId, 2))
       continue
     }
     const { jovem, carreira } = criarJovem(c, { regiaoId, posicao, idade: idadeDoNovo, categoria: 'academy', timeId })
-    c = porNoElenco(carreira, jovem, contratoDeReferencia(c, calcularOver(jovem), timeId, 2))
+    // Sem ninguém ele não pode ficar: se a folha está no limite, o novo recebe o que couber.
+    const contrato = contratoDeReferencia(c, calcularOver(jovem), timeId, 2)
+    c = porNoElenco(carreira, jovem, { ...contrato, salario: Math.min(contrato.salario, Math.max(0, Math.floor(folgaNaFolha(c, timeId)))) })
   }
   return c
 }

@@ -208,7 +208,10 @@ it('títulos do time: conta cada competição e diz as temporadas, com os tornei
 })
 
 it('a ficha do time mostra over, jogadores, staff e títulos', () => {
-  const c = virarAno(criar('t16', 98))
+  const antes = criar('t16', 98)
+  // Com contratos longos, ninguém sai na virada.
+  const contratos = Object.fromEntries(Object.entries(antes.mercado.contratos).map(([id, x]) => [id, { ...x, fim: 3 }]))
+  const c = virarAno({ ...antes, mercado: { ...antes.mercado, contratos } })
   const staff = [{ id: 's1', nome: 'Mestre', timeId: 't16', funcao: 'tecnico' as const, qualidade: 71 }]
   render(<FichaTime carreira={{ ...c, mundo: { ...c.mundo, staff } }} timeId="t16" fechar={() => {}} />)
   const ficha = screen.getByRole('dialog', { name: 'Time t16' })
@@ -216,4 +219,15 @@ it('a ficha do time mostra over, jogadores, staff e títulos', () => {
   expect(within(screen.getByRole('list', { name: 'Jogadores' })).getAllByRole('listitem')).toHaveLength(5)
   expect(screen.getByRole('list', { name: 'Staff' }).textContent).toBe('MestreTécnico71')
   expect(screen.getByRole('region', { name: 'Títulos' }).textContent).toMatch(/1MundialTemporada 1/)
+})
+
+it('o histórico mostra os aposentados por ano, mesmo de um time que já não os tem', () => {
+  const c = criar('t16')
+  const a = { jogadorId: 'x', nick: 'Veterano', posicao: 'meio' as const, timeId: 't3', idade: 33, over: 71, temporada: 1 }
+  render(<TelaMundo carreira={{ ...c, aposentados: [a, { ...a, jogadorId: 'y', nick: 'Outro', timeId: '', temporada: 2 }] }} menu={null} />)
+  escolher('Campeões')
+  fireEvent.click(screen.getByRole('radio', { name: 'Aposentados' }))
+  expect(screen.getAllByRole('heading', { level: 2 }).map((x) => x.textContent)).toEqual(['Temporada 2', 'Temporada 1'])
+  expect(screen.getByRole('list', { name: 'Aposentados da temporada 1' }).textContent).toMatch(/VeteranoMeio, 33 anos, Time t371$/)
+  expect(screen.getByRole('list', { name: 'Aposentados da temporada 2' }).textContent).toMatch(/Outro.*sem time/)
 })
