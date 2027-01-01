@@ -120,11 +120,48 @@ try {
     await tocar('Fechar')
     await parte('Staff')
     await foto('time-staff')
-    // A janela só abre semanas depois: a foto dos candidatos usa a mesma carreira com o calendário todo aberto.
+    // Janela, patch e cansaço só vêm semanas depois: as fotos usam a mesma carreira com isso já acontecendo.
     await js(`new Promise((ok) => { const p = indexedDB.open('moba-manager'); p.onsuccess = () => {
       const l = p.result.transaction(p.result.objectStoreNames[0], 'readwrite').objectStore(p.result.objectStoreNames[0])
-      for (const k of ['1:0', '1:1']) { const r = l.get(k); r.onsuccess = () => { if (r.result) { r.result.mundo.calendario.forEach((x) => { x.janela = true }); l.put(r.result, k) } } }
+      for (const k of ['1:0', '1:1']) { const r = l.get(k); r.onsuccess = () => { if (r.result) {
+        const { mundo: m, vestiario: v, timeId } = r.result
+        m.calendario.forEach((x) => { x.janela = true })
+        const meus = m.jogadores.filter((x) => x.timeId === timeId)
+        v.jogadores[meus[0].id].energia = -0.045
+        v.relatorio = [{ jogadorId: meus[1].id, atributo: 'mecanica', de: 70, para: 71 }]
+        const forca = (i) => ((i % 5) + 1) * (i % 2 ? 0.01 : -0.01)
+        v.patch = { numero: 2, semana: 1, efeitos: Object.fromEntries(m.campeoes.filter((_, i) => i % 3 === 0).map((x, i) => [x.id, forca(i)])), proximo: { semana: 2, mudancas: Object.fromEntries(m.campeoes.filter((_, i) => i % 7 === 1).map((x, i) => [x.id, ((i % 3) + 1) * (i % 2 ? 0.01 : -0.01)])) } }
+        l.put(r.result, k)
+      } } }
       l.transaction.oncomplete = () => { p.result.close(); ok() }
+    } })`)
+    await cmd('Page.reload')
+    await dormir(300)
+    await esperar(`document.querySelector('.cartao')`)
+    await clicar(`document.querySelector('.cartao').click()`)
+    await esperar(`document.querySelector('.avisos-da-semana')`)
+    await foto('inicio-avisos')
+    // A data e o período mais longos do calendário, ao lado de três avisos.
+    await js(`(() => { const d = document.querySelector('.inicio > header > div'); window.antes = d.innerHTML; d.innerHTML = '<h1>Semana 33, segunda</h1><p>Temporada 10, Preparação para o Mundial</p>' })()`)
+    await foto('inicio-avisos-longo')
+    await js(`document.querySelector('.inicio > header > div').innerHTML = window.antes`)
+    await clicar(`document.querySelectorAll('.avisos-da-semana button')[1].click()`)
+    await esperar(`document.querySelector('.patches')`)
+    await foto('mundo-patch')
+    await tocar('Início')
+    await tocar('Jogar')
+    await tocar('Começar')
+    await esperar(`document.querySelector('.escolhas button')`)
+    await clicar(`document.querySelector('.escolhas button').click()`)
+    await esperar(achar('Simular o resto'))
+    await foto('draft-patch')
+    await clicar(`document.querySelector('.time.meu h2 button').click()`)
+    await esperar(achar('Continuar série'))
+    await dormir(500)
+    await js(`new Promise((ok) => { const p = indexedDB.open('moba-manager'); p.onsuccess = () => {
+      const t = p.result.transaction(p.result.objectStoreNames[0], 'readwrite')
+      t.objectStore(p.result.objectStoreNames[0]).delete('1:serie')
+      t.oncomplete = () => { p.result.close(); ok() }
     } })`)
     await cmd('Page.reload')
     await dormir(300)
@@ -198,7 +235,7 @@ try {
       const letras = await js(`[...new Set([...document.querySelectorAll('body *')].filter(x => [...x.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && !(x instanceof SVGElement) && parseFloat(getComputedStyle(x).fontSize) < 13).map(x => x.textContent.slice(0, 24)))].join(', ')`)
       const cortado = await js(`(() => { const t = document.querySelector('.opcoes, .grade ~ .painel .detalhe'); return !!t && t.scrollHeight > t.clientHeight + 1 })()`)
       if (cortado) reclamar(`${onde}: opções escondidas abaixo da dobra`)
-      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .porque li, .porque p, .resumo-jogo header p, .resumo-jogo h1, .destaque strong, .jogadores td, .jogadores th, .fim-serie h1, .fim-serie li span, .conteudo > *, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .cartao strong, .cartao span, .contrato > *, .metade strong, .evento b, .quando, .semana li, .painel-resumo, .painel-resumo h2, .inicio header p, .inicio h1, .serie, .fim-do-ano strong, .classificacao th > span:not(.oculto), .classificacao .do-time, .painel-resumo .do-time, .historico td, .elenco strong, .elenco small, .ficha-time header p, .casa i, .jogos span, .lugares b, .lugar h1, .lugar > header p, .detalhe-serie strong, .quem-troca strong, .abrir-trocas, .abas button, .painel > p, .planos, .clube h1, .condicao > span, .placa strong, .banco strong, .plano-individual strong, .plano-individual small, .ficha-jogador dd, .focos button, .de-campeao strong, .em-equipe .grupo, .contra-quem, .cracha-lista > section, .candidatos strong')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
+      const cortadas = await js(`[...new Set([...document.querySelectorAll('.narracao li span, .escolhas-jogo li, .fala blockquote, .decisao h1, .time-jogo ul, .sigla, .decisao button, .controles button, .desfecho strong, .porque li, .porque p, .resumo-jogo header p, .resumo-jogo h1, .destaque strong, .jogadores td, .jogadores th, .fim-serie h1, .fim-serie li span, .conteudo > *, .nomes strong, .detalhe, .detalhe h2, .opinioes button > span, .equipe h2 b, .time h2 > span, .vez h1, .vez p, .cartao strong, .cartao span, .contrato > *, .metade strong, .evento b, .quando, .semana li, .painel-resumo, .painel-resumo h2, .inicio header p, .inicio h1, .serie, .fim-do-ano strong, .classificacao th > span:not(.oculto), .classificacao .do-time, .painel-resumo .do-time, .historico td, .elenco strong, .elenco small, .ficha-time header p, .casa i, .jogos span, .lugares b, .lugar h1, .lugar > header p, .detalhe-serie strong, .quem-troca strong, .abrir-trocas, .abas button, .painel > p, .planos, .clube h1, .condicao > span, .placa strong, .banco strong, .plano-individual strong, .plano-individual small, .ficha-jogador dd, .focos button, .de-campeao strong, .em-equipe .grupo, .contra-quem, .cracha-lista > section, .candidatos strong, .avisos-da-semana, .avisos-da-semana strong, .avisos-da-semana small, .mudancas strong, .ficha-time small')].filter(x => x.scrollWidth > x.clientWidth + 2 || x.scrollHeight > x.clientHeight + parseFloat(getComputedStyle(x).fontSize) * .4 || (x.className === 'detalhe' && x.offsetHeight > x.parentElement.offsetHeight)).map(x => x.textContent.slice(0, 40)))].join(' | ')`)
       if (cortadas) reclamar(`${onde}: texto cortado: ${cortadas}`)
       if (letras) reclamar(`${onde}: letra menor que 13 px: ${letras}`)
     }

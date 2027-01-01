@@ -106,3 +106,6 @@ button:active:not(:disabled, [aria-disabled='true']) { transform: scale(.96); }
   *, ::before, ::after, ::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .aviso { animation-duration: 6s !important; }
 }
+
+/* Campeão mais forte ou mais fraco no patch */
+.seta-patch svg { display: block; width: 100%; } .seta-patch.sobe { color: #7fe39a; } .seta-patch.desce { color: #ff8f99; }

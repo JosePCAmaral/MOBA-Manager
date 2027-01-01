@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ESTADO } from '../../src/motor/constantes'
+import type { Patch } from '../../src/motor/draft'
+import { criarCarreira, criarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { lerPack } from '../../src/pack/lerPack'
+import { criarBanco } from '../../src/save/banco'
+import { criarCarreiras } from '../../src/save/carreiras'
+import type { Atributo, Mundo } from '../../src/tipos'
+import { App } from '../../src/ui/App'
+import { Avisos } from '../../src/ui/carreira/Semana'
+import { Draft } from '../../src/ui/draft/Draft'
+import { TelaMundo } from '../../src/ui/mundo/Mundo'
+import { FichaTime } from '../../src/ui/time/FichaTime'
+import { jogarAte, novo } from '../dia/apoio'
+import { packComTorneio } from '../pack/packTeste'
+import { memoria, tocar } from './apoio'
+
+const mundo = lerPack(packComTorneio()).mundo!
+const livre = { id: 'livre', nome: 'Livre', timeId: '', funcao: 'tecnico', qualidade: 50 } as const
+interface Cena { cansados?: string[]; patch?: Partial<Carreira['vestiario']['patch']>; subiu?: [string, Atributo][]; caiu?: string; dia?: number; mundo?: Mundo }
+function cena({ cansados = [], patch = {}, subiu = [], caiu, dia = 0, mundo: m = mundo }: Cena = {}): Carreira {
+  const c = { ...criarCarreira(m, { id: 'c', manager: 'Zé', timeId: 't8', semente: 'semana' }), dia }
+  const v = c.vestiario
+  return {
+    ...c, vestiario: {
+      ...v, patch: { ...v.patch, ...patch },
+      jogadores: { ...v.jogadores, ...Object.fromEntries(cansados.map((id) => [id, { ...v.jogadores[id]!, energia: ESTADO.energiaMinima * 0.7 }])) },
+      relatorio: [...subiu.map(([jogadorId, atributo]) => ({ jogadorId, atributo, de: 70, para: 71 })), ...(caiu ? [{ jogadorId: caiu, atributo: 'farm' as const, de: 70, para: 69 }] : [])],
+    },
+  }
+}
+const anunciado = { proximo: { semana: 5, mudancas: { c1: 0.02, c2: -0.03 } satisfies Patch } }
+const avisos = () => screen.queryAllByRole('listitem').map((x) => x.textContent!)
+const mostrar = (c: Carreira) => { cleanup(); render(<Avisos carreira={c} ir={() => {}} />) }
+
+describe('avisos do Início', () => {
+  it('sem nada a dizer, nada aparece', () => {
+    mostrar(cena({ caiu: 't8-topo' }))
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('no máximo três avisos, os mais importantes primeiro', () => {
+    const naJanela = { dia: 12 * 7, mundo: { ...mundo, staff: [livre] } }
+    mostrar(cena({ ...naJanela, cansados: ['t8-topo'], patch: { proximo: { semana: 14, mudancas: {} } }, subiu: [['t8-meio', 'mecanica']] }))
+    expect(avisos()).toHaveLength(3)
+    expect(avisos()[0]).toMatch(/Nick t8 topo.*Energia 30%/)
+    expect(avisos()[1]).toMatch(/patch.*semana 14/i)
+    expect(avisos()[2]).toMatch(/Janela.*semana 14/)
+    mostrar(cena({ subiu: [['t8-meio', 'mecanica']] }))
+    expect(avisos()).toEqual([expect.stringMatching(/Nick t8 meio.*Mecânica/)])
+  })
+
+  it('o cansaço dos outros times não aparece', () => {
+    mostrar(cena({ cansados: ['t1-topo'] }))
+    expect(avisos()).toEqual([])
+  })
+
+  it('a janela só é aviso se há quem contratar e função por trocar', () => {
+    mostrar(cena({ dia: 12 * 7 }))
+    expect(avisos()).toEqual([])
+    const c = cena({ dia: 12 * 7, mundo: { ...mundo, staff: [livre] } })
+    mostrar({ ...c, vestiario: { ...c.vestiario, trocasStaff: ['tecnico'] } })
+    expect(avisos()).toEqual([])
+  })
+
+  it('o patch que entrou é aviso só na primeira semana dele', () => {
+    const patch = { numero: 2, semana: 5, efeitos: { c1: 0.01 } }
+    mostrar(cena({ patch, dia: 4 * 7 }))
+    expect(avisos()).toEqual([expect.stringMatching(/Patch 2/)])
+    mostrar(cena({ patch, dia: 5 * 7 }))
+    expect(avisos()).toEqual([])
+  })
+})
+
+describe('tocar em um aviso', () => {
+  let fabrica: IDBFactory
+  beforeEach(() => { fabrica = new IDBFactory() })
+  async function abrir(c: Carreira) {
+    const carreiras = criarCarreiras({ banco: criarBanco(fabrica) })
+    await carreiras.guardar(1, c)
+    const parado = { avancar: () => Promise.resolve(), parar: () => {}, pular: () => {} }
+    render(<App mundo={mundo} carreiras={carreiras} avancador={parado} guarda={memoria()} preferencias={memoria()} criarSemente={() => 'x'} esperaToque={0} />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Carreira de Zé/ }))
+    await screen.findByRole('navigation', { name: 'Menu da carreira' })
+  }
+
+  it('tocar no aviso de cansaço abre o treino individual', async () => {
+    await abrir(cena({ cansados: ['t8-topo'] }))
+    tocar(/Nick t8 topo.*Energia/)
+    expect(screen.getByRole('list', { name: 'Treino de cada jogador' })).toBeTruthy()
+    // Pelo menu, a aba volta a abrir no começo.
+    tocar('Início')
+    tocar('Time')
+    expect(screen.getByRole('list', { name: 'Titulares' })).toBeTruthy()
+  })
+
+  it('tocar no aviso do patch abre o patch no Mundo', async () => {
+    await abrir(cena({ patch: anunciado }))
+    tocar(/patch/i)
+    expect(screen.getByRole('region', { name: 'Patch' })).toBeTruthy()
+  })
+})
+
+describe('patch no Mundo', () => {
+  const abrirPatch = (c: Carreira) => {
+    render(<TelaMundo carreira={c} menu={null} />)
+    tocar(/^Patch/)
+    return screen.getByRole('region', { name: 'Patch' })
+  }
+
+  it('o patch anunciado mostra a semana em que passa a valer', () => {
+    const tela = abrirPatch(cena({ patch: anunciado }))
+    const proximo = within(tela).getByRole('region', { name: /Próximo/ })
+    expect(proximo.textContent).toMatch(/semana 5/i)
+    const nome = (id: string) => mundo.campeoes.find((x) => x.id === id)!.nome
+    expect(within(within(proximo).getByRole('list', { name: 'Mais fortes' })).getByText(nome('c1'))).toBeTruthy()
+    expect(within(within(proximo).getByRole('list', { name: 'Mais fracos' })).getByText(nome('c2'))).toBeTruthy()
+    // O número exato não aparece.
+    expect(tela.textContent).not.toMatch(/%|0[,.]0/)
+  })
+
+  it('a semana anunciada no fim do ano é contada na temporada seguinte', () => {
+    const tela = abrirPatch(cena({ dia: 13 * 7, patch: { numero: 3, semana: 11, efeitos: { c1: 0.05 }, proximo: { semana: 15, mudancas: { c2: 0.01 } } } }))
+    expect(tela.textContent).toMatch(/semana 1 da próxima temporada/i)
+  })
+
+  it('sem patch nenhum, diz isso; com os patches desligados, o lugar some', () => {
+    expect(abrirPatch(cena()).textContent).toMatch(/Nenhum patch/)
+    cleanup()
+    render(<TelaMundo carreira={cena({ mundo: { ...mundo, patchSemanas: 0 } })} menu={null} />)
+    expect(screen.queryByRole('button', { name: /^Patch/ })).toBeNull()
+  })
+})
+
+it('o draft da carreira marca os campeões do patch, e o do amistoso não', () => {
+  const c = cena({ patch: { numero: 1, semana: 1, efeitos: { c1: 0.03, c2: -0.02 } } })
+  const dia = c.temporada.competicoes['l1-1']!.fases[0]!.series.find((s) => s.a === 't8' || s.b === 't8')!.dia
+  const d = criarMinhaSerie({ ...c, dia }, { modoDraft: 'jogado', modoPartida: 'direta', estilo: 'medio', relogio: false })
+  const abrirDraft = (x: typeof d) => {
+    render(<Draft dia={jogarAte(x, (y) => y.fase === 'draft')} enviar={() => {}} pausar={() => {}} />)
+    tocar('Sair da série') // só confere que a tela abriu
+    fireEvent.click(screen.getByRole('tab', { name: 'Todos' }))
+    return screen.getAllByRole('option').map((x) => x.textContent!)
+  }
+  const nome = (id: string) => mundo.campeoes.find((x) => x.id === id)!.nome
+  const naCarreira = abrirDraft(d)
+  expect(naCarreira.filter((t) => /mais (forte|fraco) no patch/i.test(t))).toHaveLength(2)
+  expect(naCarreira.find((t) => t.includes(`${nome('c1')},`))).toMatch(/mais forte/i)
+  expect(naCarreira.find((t) => t.includes(`${nome('c2')},`))).toMatch(/mais fraco/i)
+  cleanup()
+  expect(abrirDraft(novo()).filter((t) => /patch/i.test(t))).toEqual([])
+})
+
+it('a ficha de outro time mostra os reservas', () => {
+  const topo = mundo.jogadores.find((j) => j.id === 't3-topo')!
+  const m = { ...mundo, jogadores: [...mundo.jogadores, { ...topo, id: 't3-b', nick: 'Do Banco', atributos: { ...topo.atributos, mecanica: 20 } }] }
+  const { unmount } = render(<FichaTime carreira={cena({ mundo: m })} timeId="t3" fechar={() => {}} />)
+  expect(within(screen.getByRole('list', { name: 'Reservas' })).getByText('Do Banco')).toBeTruthy()
+  unmount()
+  render(<FichaTime carreira={cena()} timeId="t3" fechar={() => {}} />)
+  expect(screen.queryByRole('list', { name: 'Reservas' })).toBeNull()
+})

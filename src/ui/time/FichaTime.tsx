@@ -20,7 +20,7 @@ export function FichaTime({ carreira: c, timeId, fechar }: { carreira: Carreira;
           <p>Over médio <b>{overMedio(escalacao)}</b></p>
           <p>Títulos <b>{total}</b></p>
         </header>
-        <Elenco mundo={c.mundo} escalacao={escalacao} />
+        <Elenco mundo={c.mundo} escalacao={escalacao} comReservas />
         <section aria-label="Títulos">
           <h3>Títulos na carreira</h3>
           {total === 0 ? <p>Nenhum título desde a temporada 1.</p> : (

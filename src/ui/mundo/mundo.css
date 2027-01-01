@@ -86,3 +86,8 @@
 .historico tbody th { padding-left: 10px; font: italic 800 max(20px, calc(22 * var(--u)))/1 var(--titulo); color: var(--texto); }
 .historico td { height: max(46px, calc(46 * var(--u))); padding: 0 8px; border-radius: 14px; background: #16384d; font: 700 max(15px, calc(16 * var(--u)))/1.05 var(--titulo); } .historico td.eu { background: var(--amarelo); color: var(--tinta); }
 .historico .do-time { width: 100%; min-height: 44px; gap: 8px; } .historico .escudo { flex: none; width: calc(26 * var(--u)); } .historico small { font: 500 max(13px, calc(13 * var(--u)))/1 Barlow, sans-serif; color: var(--suave); }
+
+/* Patch */
+.patches { display: grid; align-content: start; gap: 14px; } .patches h2 { margin: 2px 8px 6px; font-size: max(20px, calc(22 * var(--u))); } .patches h2 small { margin-left: 8px; font: 500 max(13px, calc(14 * var(--u)))/1 Barlow, sans-serif; color: var(--suave); } .patches h3 { margin: 0 8px 4px; font: 700 max(15px, calc(16 * var(--u)))/1.1 var(--titulo); color: var(--suave); } .patches section p { padding: 2px 8px; }
+.mudancas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .mudancas ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(max(150px, 145 * var(--u)), 100%), 1fr)); gap: 4px; padding: 0; list-style: none; }
+.mudancas li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 3px 9px 3px 4px; border-radius: 16px; background: #16384d; } .mudancas .retrato { flex: none; width: 30px; color: #3f7694; } .mudancas strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 max(15px, calc(16 * var(--u)))/1.05 var(--titulo); } .mudancas .seta-patch { flex: none; width: 17px; }

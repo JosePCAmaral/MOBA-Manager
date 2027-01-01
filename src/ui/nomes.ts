@@ -1,6 +1,8 @@
 import { ESTADO } from '../motor/constantes'
 import type { Estilo } from '../motor/decisoesIA'
 import { DIAS_DA_SEMANA } from '../mundo/agenda'
+import type { Carreira } from '../mundo/carreira'
+import { semanasDoAno } from '../mundo/temporada'
 import type { Atributo, Classe, Dano, Fase, Funcao, FuncaoStaff, Posicao, Traco } from '../tipos'
 
 export const NOME_POSICAO: Record<Posicao, string> = {
@@ -35,6 +37,14 @@ export const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'
 export const DIAS_CURTOS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 /** O calendário do jogo não tem datas reais. */
 export const nomeDoDia = (dia: number) => `Semana ${Math.floor(dia / DIAS_DA_SEMANA) + 1}, ${DIAS[dia % DIAS_DA_SEMANA]}`
+/** Uma semana contada desde o começo da carreira, como o jogador a vê. `curta` cabe em um aviso. */
+export function semanaPorExtenso(c: Carreira, absoluta: number, curta = false): string {
+  const ano = semanasDoAno(c.mundo)
+  const semana = ((absoluta - 1) % ano) + 1
+  const temporada = Math.floor((absoluta - 1) / ano) + 1
+  if (curta) return `Na semana ${semana}`
+  return `semana ${semana}${temporada > c.temporada.numero ? ' da próxima temporada' : temporada < c.temporada.numero ? ` da temporada ${temporada}` : ''}`
+}
 export function dinheiro(valor: number): string {
   const n = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   return valor >= 1e6 ? `R$ ${n(valor / 1e6)} mi` : valor >= 1e3 ? `R$ ${n(valor / 1e3)} mil` : `R$ ${n(valor)}`

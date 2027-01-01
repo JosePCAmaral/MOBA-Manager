@@ -9,8 +9,8 @@ export function overMedio(e: Escalacao): number {
   return Math.round(overs.reduce((s, x) => s + x, 0) / overs.length)
 }
 
-/** Os titulares e a staff de um time. */
-export function Elenco({ mundo, escalacao: { timeId, jogadores } }: { mundo: Mundo; escalacao: Escalacao }) {
+/** Os titulares e a staff de um time e, com `comReservas`, o banco. */
+export function Elenco({ mundo, escalacao: { timeId, jogadores, reservas }, comReservas = false }: { mundo: Mundo; escalacao: Escalacao; comReservas?: boolean }) {
   const staff = FUNCOES_STAFF.flatMap((f) => mundo.staff.find((s) => s.timeId === timeId && s.funcao === f) ?? [])
   const { cor1, cor2 } = mundo.times.find((t) => t.id === timeId)!
   const linha = (id: string, nome: string, funcao: string, nota: number, idade?: number) => (
@@ -19,6 +19,7 @@ export function Elenco({ mundo, escalacao: { timeId, jogadores } }: { mundo: Mun
   return (
     <div className="elenco">
       <ul aria-label="Jogadores">{POSICOES.map((p) => linha(jogadores[p].id, jogadores[p].nick, NOME_POSICAO[p], calcularOver(jogadores[p]), jogadores[p].idade))}</ul>
+      {comReservas && reservas.length > 0 && <ul aria-label="Reservas">{reservas.map((j) => linha(j.id, j.nick, `${NOME_POSICAO[j.posicao]}, reserva`, calcularOver(j), j.idade))}</ul>}
       {staff.length > 0 && <ul aria-label="Staff">{staff.map((s) => linha(s.id, s.nome, NOME_STAFF[s.funcao], s.qualidade))}</ul>}
     </div>
   )

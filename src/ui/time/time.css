@@ -13,10 +13,10 @@
 .elenco b { font: italic 800 max(18px, calc(19 * var(--u)))/1 var(--titulo); color: var(--amarelo); }
 .elenco [aria-label='Staff'] li { background: #0a1c28; box-shadow: inset 0 0 0 1px #3f7694; }
 
-.ficha-time { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto 1fr; gap: 8px 16px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3f7694 transparent; }
+.ficha-time { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: repeat(3, auto) 1fr; gap: 8px 16px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3f7694 transparent; }
 .ficha-time > header { grid-column: 1 / -1; justify-content: flex-start; gap: 20px; margin: 0; } .ficha-time > header .escudo { flex: none; width: 46px; }
 .ficha-time > header p { font-size: 15px; } .ficha-time > header b { margin-left: 3px; font: italic 800 22px/1 var(--titulo); color: var(--amarelo); }
-.ficha-time .elenco { display: contents; } .ficha-time .elenco ul { align-content: start; } .ficha-time [aria-label='Jogadores'] { grid-row: 2 / 4; } .ficha-time .elenco li { padding-block: 3px; } .ficha-time .elenco strong { font-size: 17px; }
+.ficha-time .elenco { display: contents; } .ficha-time .elenco ul { align-content: start; } .ficha-time [aria-label='Jogadores'] { grid-row: 2 / 5; } .ficha-time .elenco li { padding-block: 3px; } .ficha-time .elenco strong { font-size: 17px; }
 .ficha-time > section { grid-column: 2; } .ficha-time h3 { margin-bottom: 6px; font-size: 20px; } .ficha-time > section ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 0; list-style: none; }
 .ficha-time > section li { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 14px; background: #16384d; } .ficha-time > section li b { font: italic 800 26px/1 var(--titulo); color: var(--amarelo); } .ficha-time > section small { display: block; font-size: 13px; color: var(--suave); }
 

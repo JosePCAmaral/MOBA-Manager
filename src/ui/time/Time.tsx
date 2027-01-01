@@ -13,10 +13,11 @@ export interface PropsDoTime { carreira: Carreira; serieAberta: boolean; mudar: 
 
 export const AVISO_DA_SERIE = 'Termine a série de hoje para mexer nos titulares e na staff.'
 const ABAS = ['Elenco', 'Treino', 'Staff'] as const
+type Aba = (typeof ABAS)[number]
 
 /** O meu time entre os jogos. Nada aqui é obrigatório: sem escolhas, o técnico cuida de tudo. */
-export function TelaTime({ menu, ...p }: PropsDoTime & { menu: ReactNode }) {
-  const [aba, setAba] = useState<(typeof ABAS)[number]>('Elenco')
+export function TelaTime({ menu, inicial = 'Elenco', ...p }: PropsDoTime & { menu: ReactNode; inicial?: Aba }) {
+  const [aba, setAba] = useState<Aba>(inicial)
   const time = p.carreira.mundo.times.find((t) => t.id === p.carreira.timeId)!
   return (
     <main className="tela clube">

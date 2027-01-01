@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Carreira } from '../../mundo/carreira'
 import { comecou, etapaAtual, etapasDaLiga, faseAtual } from '../../mundo/consultas'
 import { calcularRanking, type Posto } from '../../mundo/ranking'
@@ -10,18 +10,23 @@ import { LinkTime } from '../time/LinkTime'
 import { TelaCompeticao } from './Competicao'
 import { Historico } from './Historico'
 import './mundo.css'
+import { TelaPatch } from './Patch'
 
 /** O que está aberto à direita: uma liga, um torneio ou uma das listas gerais. */
-type Lugar = { liga: string } | { torneio: string } | 'Rankings' | 'Campeões'
+type Lugar = { liga: string } | { torneio: string } | 'Rankings' | 'Campeões' | 'Patch'
 const chaveDe = (l: Lugar) => (typeof l === 'string' ? l : JSON.stringify(l))
 
-export function TelaMundo({ carreira: c, menu }: { carreira: Carreira; menu: ReactNode }) {
+export function TelaMundo({ carreira: c, menu, noPatch = false }: { carreira: Carreira; menu: ReactNode; noPatch?: boolean }) {
   const { mundo, temporada: t } = c
   const minhaLiga = mundo.times.find((x) => x.id === c.timeId)!.ligaId
   const ligas = mundo.ligas.filter((l) => etapasDaLiga(mundo, l.id).length > 0)
   const torneios = mundo.competicoes.filter((x) => x.ligaId === undefined)
   const temLiga = ligas.some((l) => l.id === minhaLiga)
-  const [lugar, setLugar] = useState<Lugar>(temLiga ? { liga: minhaLiga } : 'Rankings')
+  const [lugar, setLugar] = useState<Lugar>(noPatch ? 'Patch' : temLiga ? { liga: minhaLiga } : 'Rankings')
+
+  const lista = useRef<HTMLElement>(null)
+  // Quem chega por um aviso precisa ver onde está: o lugar pode ficar abaixo da dobra.
+  useEffect(() => { lista.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' }) }, [])
 
   const situacao = (x: Competicao) =>
     t.competicoes[x.id]!.classificacao ? 'Encerrada' : comecou(x, c.dia) ? faseAtual(x, t).nome : `Semana ${inicioDe(x)}`
@@ -37,16 +42,18 @@ export function TelaMundo({ carreira: c, menu }: { carreira: Carreira; menu: Rea
     <main className="tela mundo">
       <Palco />
       {menu}
-      <nav className="lugares" aria-label="Competições">
+      <nav ref={lista} className="lugares" aria-label="Competições">
         <ul>
           {temLiga && daLiga(minhaLiga, <Escudo time={mundo.times.find((x) => x.id === c.timeId)!} />)}
           {ligas.filter((l) => l.id !== minhaLiga).map((l) => daLiga(l.id))}
           {torneios.map((x) => item({ torneio: x.id }, x.nome, situacao(x)))}
+          {mundo.patchSemanas > 0 && item('Patch', 'Patch', c.vestiario.patch.proximo ? 'Um novo vem aí' : c.vestiario.patch.numero > 0 ? `Número ${c.vestiario.patch.numero}` : undefined)}
           {item('Rankings', 'Rankings')}
           {item('Campeões', 'Campeões')}
         </ul>
       </nav>
       {lugar === 'Rankings' ? <Rankings carreira={c} />
+        : lugar === 'Patch' ? <TelaPatch carreira={c} />
         : lugar === 'Campeões' ? <Historico carreira={c} />
         : 'liga' in lugar ? <Liga key={lugar.liga} carreira={c} ligaId={lugar.liga} />
         : <TelaCompeticao key={lugar.torneio} carreira={c} competicao={torneios.find((x) => x.id === lugar.torneio)!} titulo={torneios.find((x) => x.id === lugar.torneio)!.nome} />}

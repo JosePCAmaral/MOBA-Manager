@@ -9,6 +9,7 @@ import { BustoCampeao, RetratoCampeao } from '../comum/Campeao'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
 import { BustoJogador } from '../comum/Rosto'
+import { SetaPatch } from '../comum/SetaPatch'
 import { useTelaNova } from '../comum/ToqueSeguro'
 import { SetaVoltar } from '../comum/Voltar'
 import { useVisivel } from '../comum/useVisivel'
@@ -26,7 +27,7 @@ const ABAS: [Aba, string][] = [['todos', 'Todos'], ...POSICOES.map((p): [Aba, st
 /** Mostra o draft até o passo `visto`, para as ações do rival aparecerem uma a uma. */
 export function Draft({ dia, enviar, pausar }: { dia: Dia; enviar: (a: Acao) => void; pausar: () => void }) {
   const draft = dia.draft!
-  const { mundo } = dia.serie.config
+  const { mundo, patch } = dia.serie.config
   const eu = meuLado(dia)
   const rival = outroLado(eu)
   const ctx = useMemo(() => contextoDraft(dia), [dia])
@@ -179,7 +180,7 @@ export function Draft({ dia, enviar, pausar }: { dia: Dia; enviar: (a: Acao) => 
                 className={porque ? 'fora' : ''} style={{ '--nivel': COR_NIVEL[nivel] } as CSSProperties}
                 onClick={() => { if (!porque && minhaVez) setSelecionado(c.id === selecionado ? null : c.id) }}>
                 <RetratoCampeao campeao={c} forma="hexagono" riscado={porque !== null} />
-                <span>{c.nome}</span><small>{porque ?? nivel}</small>
+                <span>{c.nome}</span>{patch[c.id] ? <SetaPatch valor={patch[c.id]!} /> : null}<small>{porque ?? nivel}</small>
               </button>
             )
           })}

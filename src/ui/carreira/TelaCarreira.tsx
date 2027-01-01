@@ -21,6 +21,7 @@ import { FimDoAno } from './FimDoAno'
 import { Inicio } from './Inicio'
 import { Menu, type AbaDaCarreira } from './Menu'
 import { Novidades } from './Novidades'
+import type { Destino } from './Semana'
 import { useCarreira } from './useCarreira'
 
 export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias, sair }: {
@@ -30,6 +31,9 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
   const { carreira: c, serie } = x
   const exportar = () => void entregar(empacotar(c, serie), nomeDoArquivo(c.manager, c.temporada.numero)).catch(() => {})
   const [aba, setAba] = useState<AbaDaCarreira>('Início')
+  /** A parte da aba que um aviso pediu. Pelo menu, cada aba abre no começo. */
+  const [destino, setDestino] = useState<Destino | null>(null)
+  const abrirAba = (a: AbaDaCarreira, d: Destino | null = null) => { setAba(a); setDestino(d) }
   // Ficam aqui para não se perderem ao trocar de aba.
   const [modos, setModos] = useState<ModosDaSerie>(() => {
     const { modoDraft, modoPartida, estilo, relogio } = lerPreferencias(preferencias, c.mundo)
@@ -45,7 +49,7 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
 
   const hoje = preparando && !serie ? minhaSerieDeHoje(c) : null
   const naSerie = serie && x.jogando
-  const menu = <Menu aba={aba} mudar={setAba} sair={sair} />
+  const menu = <Menu aba={aba} mudar={abrirAba} sair={sair} />
   const acabou = c.dia >= diasDoAno(c.mundo)
   return (
     <ContextoTime value={setFicha}>
@@ -53,10 +57,10 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
       {naSerie ? <Serie dia={serie} enviar={x.enviar} concluir={x.concluirSerie} pausar={x.pausarSerie} sair={x.sairDaSerie} textoSair="Voltar à carreira" />
         : x.avancando ? <Avancando carreira={c} avancando={x.avancando} pular={x.pularPlacares} parar={x.parar} />
         : hoje ? <AntesDaPartida carreira={c} hoje={hoje} modos={modos} mudarModos={(m) => setModos((antes) => ({ ...antes, ...m }))} comecar={comecar} voltar={() => setPreparando(false)} />
-        : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} />
-        : aba === 'Time' ? <TelaTime carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} />
+        : aba === 'Mundo' ? <TelaMundo carreira={c} menu={menu} noPatch={destino === 'patch'} />
+        : aba === 'Time' ? <TelaTime carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'treino' ? 'Treino' : destino === 'staff' ? 'Staff' : 'Elenco'} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
-        : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} />}
+        : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} ir={(d) => abrirAba(d === 'patch' ? 'Mundo' : 'Time', d)} />}
       {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}
       {!naSerie && (x.gravacao === 'cheio' || x.gravacao === 'falha') && (
         <div className="atualizacao sem-espaco" role="alert">

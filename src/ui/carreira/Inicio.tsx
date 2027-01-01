@@ -14,12 +14,13 @@ import { useTelaNova } from '../comum/ToqueSeguro'
 import { DIAS, DIAS_CURTOS, nomeDoDia } from '../nomes'
 import { LinkTime } from '../time/LinkTime'
 import { LinhaDeSerie } from './Placares'
+import { Avisos, type Destino } from './Semana'
 
 const timeDe = (mundo: Mundo, id: string) => mundo.times.find((t) => t.id === id)!
 
-export function Inicio({ carreira: c, serie, erro, menu, avancar, jogar, continuar }: {
+export function Inicio({ carreira: c, serie, erro, menu, avancar, jogar, continuar, ir }: {
   carreira: Carreira; serie: Dia | null; erro: 'avanco' | 'resultado' | null; menu: ReactNode
-  avancar: () => void; jogar: () => void; continuar: () => void
+  avancar: () => void; jogar: () => void; continuar: () => void; ir: (d: Destino) => void
 }) {
   const hoje = minhaSerieDeHoje(c)
   const proxima = useMemo(() => proximaSerie(c), [c])
@@ -33,6 +34,7 @@ export function Inicio({ carreira: c, serie, erro, menu, avancar, jogar, continu
       <header>
         <LinkTime time={time}><Escudo time={time} /></LinkTime>
         <div><h1>{nomeDoDia(c.dia)}</h1><p>Temporada {c.temporada.numero}{periodo && `, ${periodo.nome}`}</p></div>
+        <Avisos carreira={c} ir={ir} />
         <p className="quem"><b>{c.manager}</b>{time.nome}</p>
       </header>
       <Cartaz carreira={c} proxima={proxima} />

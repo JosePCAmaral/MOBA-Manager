@@ -131,3 +131,9 @@ abbr { text-decoration: none; }
 .campeoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; } .campeoes > li { padding: 9px 14px 11px; border-radius: 20px; background: #0c2230ed; } .campeoes small { font-size: 14px; color: var(--suave); }
 .campeoes ol { display: grid; gap: 4px; margin-top: 4px; } .campeoes ol li { display: flex; align-items: center; gap: 9px; font: 700 17px/1.1 var(--titulo); } .campeoes .escudo { flex: none; width: 24px; }
 .fim-do-ano .eu, .galeria .eu { color: var(--amarelo); }
+
+/* Até três avisos, ao lado da data. Ficam no lugar do nome do manager. */
+.avisos-da-semana { flex: none; display: flex; margin-left: auto; gap: 6px; padding: 0; list-style: none; }
+.avisos-da-semana button { display: flex; align-items: center; gap: 7px; min-height: max(44px, calc(44 * var(--u))); padding: 0 13px 0 10px; border-radius: 16px; text-align: left; background: #f2f7fa; color: #0c2230; box-shadow: 0 4px 12px #0006; } .avisos-da-semana svg { flex: none; width: 19px; color: #1c62b8; }
+.avisos-da-semana strong { display: block; max-width: 7.500em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 max(16px, calc(17 * var(--u)))/1.1 var(--titulo); } .avisos-da-semana small { display: block; white-space: nowrap; font: 600 max(14px, calc(14 * var(--u)))/1.1 var(--titulo); color: #2f4b5c; }
+.inicio > header:has(.avisos-da-semana) .quem { display: none; } .inicio > header:has(.avisos-da-semana) h1 { font-size: calc(26 * var(--u)); white-space: nowrap; }
