@@ -182,6 +182,17 @@ export const EVOLUCAO = {
   ritmo: { rapido: 3, normal: 1, lento: 0.25 },
 } as const
 
+export const STAFF = {
+  /** A qualidade na função de quem não tem ninguém nela. */
+  padrao: 50,
+  /** O tamanho da faixa de potencial com um olheiro 1 e com um 99. */
+  faixaPotencial: { pior: 20, melhor: 4 },
+  /** A maior qualidade que aceita o time mais fraco do tier 1, e quanto a mais aceita o mais forte. */
+  aceita: { minimo: 55, ganho: 40 },
+  /** Os times da IA só trocam por alguém tantos pontos melhor. */
+  vantagemParaTrocar: 8,
+} as const
+
 /** Mudanças na força dos campeões ao longo do ano, em pontos percentuais inteiros. */
 export const PATCH = {
   campeoes: { minimo: 8, maximo: 14 },

@@ -40,5 +40,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['testes/**/*.test.{ts,tsx}'] },
+  // Com todos os arquivos rodando juntos, um teste de 1,5 s chega a levar 5, que é o limite padrão.
+  test: { include: ['testes/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
 })

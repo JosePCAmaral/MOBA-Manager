@@ -1,9 +1,9 @@
 import { POSICOES, type Escalacao, type EstadoSemanal, type FuncaoStaff, type Jogador, type Mundo, type Posicao } from '../tipos'
-import { ENTROSAMENTO } from './constantes'
+import { ENTROSAMENTO, STAFF } from './constantes'
 import { calcularOver } from './jogador'
 
-/** Para times sem alguém na função. */
-const STAFF_PADRAO = 50
+export const qualidadeDaStaff = (mundo: Mundo, timeId: string, funcao: FuncaoStaff) =>
+  mundo.staff.find((s) => s.timeId === timeId && s.funcao === funcao)?.qualidade ?? STAFF.padrao
 
 export interface PreparoDoTime {
   /** Quem começa em cada posição. As que faltam, ou de quem não está mais no time, ficam com o técnico. */
@@ -31,6 +31,5 @@ export function escalarTitulares(mundo: Mundo, timeId: string, { titulares = {},
     }),
   ) as Record<Posicao, Jogador>
   const reservas = elenco.filter((j) => jogadores[j.posicao] !== j)
-  const qualidade = (funcao: FuncaoStaff) => mundo.staff.find((s) => s.timeId === timeId && s.funcao === funcao)?.qualidade ?? STAFF_PADRAO
-  return { timeId, jogadores, reservas, estados, tecnico: qualidade('tecnico'), analista: qualidade('analista') }
+  return { timeId, jogadores, reservas, estados, tecnico: qualidadeDaStaff(mundo, timeId, 'tecnico'), analista: qualidadeDaStaff(mundo, timeId, 'analista') }
 }
