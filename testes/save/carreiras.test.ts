@@ -4,6 +4,7 @@ import type { Dia } from '../../src/dia/dia'
 import { CARREIRA, DIA } from '../../src/motor/constantes'
 import type { ConfigSerie } from '../../src/motor/serie'
 import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { criarMercado } from '../../src/mundo/contratos'
 import { virarSemana } from '../../src/mundo/semana'
 import { diasDoAno, semanaAbsoluta } from '../../src/mundo/temporada'
 import { criarVestiario } from '../../src/mundo/vestiario'
@@ -19,10 +20,10 @@ const mundo = lerPack(packComTorneio()).mundo!
 const MODOS = { modoDraft: 'jogado', modoPartida: 'jogada', estilo: 'medio', relogio: false } as const
 const rapido = (c: ConfigSerie) => placar((c.melhorDe + 1) / 2, 0)
 const nova = (timeId = 't16') => criarCarreira(mundo, { id: `id-${timeId}`, manager: `Manager ${timeId}`, timeId, semente: `s-${timeId}` })
-/** As versões 1 e 2 não tinham vestiário: todos abrem neutros, com os campeões conhecidos usados por último hoje e sem o over do começo do ano. */
+/** As versões 1 e 2 não tinham vestiário: todos abrem neutros, com os campeões conhecidos usados por último hoje e sem o over do começo do ano. O dinheiro e os contratos nascem ao abrir. */
 const deAntesDoVestiario = (c: Carreira): Carreira => {
   const { overNoComeco: _, ...neutro } = criarVestiario(c.mundo)
-  return { ...c, vestiario: { ...neutro, jogadores: Object.fromEntries(c.mundo.jogadores.map((j) =>
+  return { ...c, mercado: criarMercado(c.mundo, c.semente, c.temporada.numero), vestiario: { ...neutro, jogadores: Object.fromEntries(c.mundo.jogadores.map((j) =>
     [j.id, { ...neutro.jogadores[j.id]!, usos: Object.fromEntries(Object.keys(j.maestrias).map((id) => [id, semanaAbsoluta(c)])) }])) } }
 }
 const avancar = (c: Carreira) => avancarDia(c, rapido).carreira
@@ -120,7 +121,7 @@ describe('carreiras salvas', () => {
     const r = await abrir(1, outra({ migracoes: {
       [-1]: (x: { nome: string }) => { const { nome, ...y } = x; return { ...y, versao: 0, tecnico: nome } },
       0: (x: { tecnico: string }) => { const { tecnico, ...y } = x; return { ...y, versao: 1, manager: tecnico } },
-      1: MIGRACOES[1]!, 2: MIGRACOES[2]!,
+      1: MIGRACOES[1]!, 2: MIGRACOES[2]!, 3: MIGRACOES[3]!,
     } }))
     expect(r).toMatchObject({ carreira: c, aviso: null })
   })
@@ -282,6 +283,51 @@ describe('duas abas', () => {
     const antes = new Map(migrada.mundo.jogadores.map((j) => [j.id, j.maestrias]))
     const depois = virarSemana({ ...migrada, dia: 77 })
     for (const j of depois.mundo.jogadores) for (const [id, m] of Object.entries(antes.get(j.id)!)) expect(j.maestrias[id]!).toBeGreaterThanOrEqual(m)
+  })
+
+  /** Como a versão 3 guardava: sem dinheiro, base, aposentados nem as colunas novas das planilhas. */
+  const comoNaVersao3 = (c: Carreira) => {
+    const { mercado: _, base: _b, aposentados: _a, proximoId: _p, mundo: { nicks: _n, competicoesDaBase: _c, regras: { estrangeiros: _e, ...regras }, jogadores, ...m }, ...resto } = c
+    return { ...resto, versao: 3, mundo: { ...m, regras, jogadores: jogadores.map(({ regiaoId: _r, ...j }) => j) } }
+  }
+
+  it('carreira da versão 3 no meio de uma série abre e a série continua igual', async () => {
+    const c = ateMinha(nova())
+    const d = noMeio(c)
+    await carreiras.guardar(1, c)
+    await carreiras.guardarSerie(1, d)
+    await mudar('1:0', comoNaVersao3(c))
+    const r = await abrir(1)
+    expect(r.aviso).toBeNull()
+    expect(r.serie!.serie).toEqual(d.serie)
+    expect(r.carreira).toEqual({ ...c, mercado: criarMercado(c.mundo, c.semente, 1) })
+    // O resultado da série e os dias seguintes não mudam.
+    const fim = jogarAte(r.serie!, (x) => x.fase === 'fim')
+    expect(avancar(registrarMinhaSerie(r.carreira, fim)).temporada).toEqual(avancar(registrarMinhaSerie(c, jogarAte(d, (x) => x.fase === 'fim'))).temporada)
+  })
+
+  it('abrir a mesma carreira antiga duas vezes cria os mesmos contratos', async () => {
+    const c = avancar(nova())
+    await carreiras.guardar(1, c)
+    await mudar('1:0', comoNaVersao3(c))
+    const [x, y] = [await abrir(1), await abrir(1)]
+    expect(Object.keys(x.carreira.mercado.contratos)).toHaveLength(mundo.jogadores.length)
+    expect(x.carreira.mercado).toEqual(y.carreira.mercado)
+  })
+
+  it('a passagem guarda os nomes e as competições da base de quem já os tinha', () => {
+    const c = nova()
+    const passar = MIGRACOES[3] as unknown as (x: unknown) => Carreira
+    const comNicks = { ...c, versao: 3, mundo: { ...c.mundo, nicks: ['Pipoca'], regras: { ...c.mundo.regras, estrangeiros: 4 } } }
+    expect(passar(comNicks).mundo).toEqual(comNicks.mundo)
+  })
+
+  it('uma carreira sem o contrato de um jogador não abre', async () => {
+    const c = nova()
+    await carreiras.guardar(1, c)
+    const { 't1-topo': _, ...contratos } = c.mercado.contratos
+    await mudar('1:0', { ...c, mercado: { ...c.mercado, contratos } })
+    expect(await outra().abrir(1)).toMatchObject({ ok: false })
   })
 
   it('uma carreira sem o estado de um jogador não abre', async () => {

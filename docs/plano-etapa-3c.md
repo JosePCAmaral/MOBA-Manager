@@ -148,7 +148,7 @@ valor    = 2 x salário x idade x (1 + 0,05 x (potencial estimado - over)) x con
 ```
 
 - **Idade:** até 20, 1,5; 21 a 24, 1,25; 25 e 26, 1; 27 e 28, 0,7; 29 ou mais, 0,4.
-- **Contrato restante:** último ano, 0,8, e 0,5 nas últimas 24 semanas; dois anos, 1; três, 1,15.
+- **Contrato restante:** último ano, 0,8, e 0,5 na segunda metade do ano (24 semanas no pack base); dois anos, 1; três, 1,15.
 - **Toda semana:** entra 1/48 do orçamento (pela duração do ano no calendário) e saem salários e base. O caixa começa com 40% do orçamento.
 - **Limites:** uma contratação não pode deixar o caixa negativo, nem salários e base acima de 90% do orçamento. Na virada, o caixa que passar de um orçamento fica com a organização.
 - Com as planilhas atuais, a folha inicial dos times tier 1 vai de 49% a 70% do orçamento; no tier 2, chega a 80%. Nenhum começa fora do limite.

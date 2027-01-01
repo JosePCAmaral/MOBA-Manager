@@ -294,9 +294,40 @@ export const TRACOS_JOGADA = {
   guardiao: 0.75,
 } as const
 
+export const MERCADO = {
+  /** Por ano, em uma liga de riqueza 1: `base` com este over, e o dobro a cada `dobraA` pontos. */
+  salario: { base: 120_000, over: 60, dobraA: 6 },
+  /** A riqueza de cada liga faz os salários somarem esta parte dos orçamentos dela. */
+  parteDosSalarios: 0.6,
+  /** Do orçamento de um ano. */
+  caixaInicial: 0.4,
+  /** Salários e base, sobre o orçamento. */
+  folhaMaxima: 0.9,
+  anosDeContrato: 3,
+  valor: {
+    anosDeSalario: 2,
+    porIdade: [
+      { ate: 20, fator: 1.5 },
+      { ate: 24, fator: 1.25 },
+      { ate: 26, fator: 1 },
+      { ate: 28, fator: 0.7 },
+      { ate: Infinity, fator: 0.4 },
+    ],
+    porPontoDePotencial: 0.05,
+    contrato: { acabando: 0.5, ultimoAno: 0.8, normal: 1, longo: 1.15 },
+  },
+  /** A parte final do ano, em que o contrato que termina vale menos: 24 semanas em um ano de 48. */
+  parteFinalDoAno: 0.5,
+  /** Vezes o valor de mercado. */
+  multa: { baixa: 1.5, normal: 2, alta: 3 },
+  olheiroDaMulta: 50,
+  /** Do orçamento. */
+  base: { academy: { criar: 0.02, manter: 0.03 }, trainee: { criar: 0.01, manter: 0.015 } },
+} as const
+
 export const CARREIRA = {
   /** Aumentar quando o formato da carreira guardada mudar, com a migração da versão anterior. */
-  versaoSave: 3,
+  versaoSave: 4,
 } as const
 
 export const DIA = {

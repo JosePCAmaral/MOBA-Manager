@@ -1,5 +1,6 @@
 import type { ConfigSerie } from '../../motor/serie'
 import { avancarDia, type Carreira, type Parada } from '../../mundo/carreira'
+import type { Mercado } from '../../mundo/contratos'
 import type { ResumoSerie } from '../../mundo/simularSerie'
 import type { Temporada } from '../../mundo/temporada'
 import type { TreinoEquipe, Vestiario } from '../../mundo/vestiario'
@@ -11,7 +12,8 @@ export interface Passo {
   competicoes: Temporada['competicoes']
   parada: Parada | null
   vestiario?: Vestiario
-  /** Só os que mudaram. */
+  mercado?: Mercado
+  /** Os que mudaram e, no fim, os que chegaram. Durante os dias, ninguém sai da lista. */
   jogadores?: Jogador[]
   staff?: MembroStaff[]
   /** O treino do meu time contra outro neste dia. */
@@ -25,6 +27,7 @@ export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | 
   return {
     dia: depois.dia, competicoes: Object.fromEntries(mudou), parada,
     ...(depois.vestiario !== antes.vestiario && { vestiario: depois.vestiario }),
+    ...(depois.mercado !== antes.mercado && { mercado: depois.mercado }),
     ...(jogadores.length > 0 && { jogadores }),
     ...(depois.mundo.staff !== antes.mundo.staff && { staff: depois.mundo.staff }),
     ...(treino && depois.dia > antes.dia && { treino }),
@@ -33,12 +36,16 @@ export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | 
 
 export function aplicarPasso(c: Carreira, p: Passo): Carreira {
   const novos = new Map(p.jogadores?.map((j) => [j.id, j]))
+  const atualizar = (lista: Jogador[]) => {
+    const conhecidos = new Set(lista.map((j) => j.id))
+    return [...lista.map((j) => novos.get(j.id) ?? j), ...[...novos.values()].filter((j) => !conhecidos.has(j.id))]
+  }
   // Sem mudança, o mundo continua o mesmo objeto, e as telas não refazem as contas dele.
   const mundo = !p.jogadores && !p.staff ? c.mundo : {
-    ...c.mundo, staff: p.staff ?? c.mundo.staff, jogadores: p.jogadores ? c.mundo.jogadores.map((j) => novos.get(j.id) ?? j) : c.mundo.jogadores,
+    ...c.mundo, staff: p.staff ?? c.mundo.staff, jogadores: p.jogadores ? atualizar(c.mundo.jogadores) : c.mundo.jogadores,
   }
   return {
-    ...c, dia: p.dia, mundo, vestiario: p.vestiario ?? c.vestiario,
+    ...c, dia: p.dia, mundo, vestiario: p.vestiario ?? c.vestiario, mercado: p.mercado ?? c.mercado,
     temporada: { ...c.temporada, competicoes: { ...c.temporada.competicoes, ...p.competicoes } },
   }
 }

@@ -24,7 +24,7 @@ export function avancarSemParar(c: Carreira, jogar: Parameters<typeof avancarDia
   const elenco = c.mundo.jogadores.filter((j) => j.timeId === c.mundo.times[0]!.id).map((j) => ({ ...j, id: `ninguem-${j.id}`, timeId: time.id }))
   const mundo = { ...c.mundo, times: [...c.mundo.times, time], jogadores: [...c.mundo.jogadores, ...elenco] }
   const { carreira } = avancarDia({ ...c, timeId: time.id, mundo, vestiario: criarVestiario(mundo) }, jogar)
-  return { ...carreira, timeId: c.timeId, mundo: c.mundo, vestiario: c.vestiario }
+  return { ...carreira, timeId: c.timeId, mundo: c.mundo, vestiario: c.vestiario, mercado: c.mercado }
 }
 
 /** Uma série já jogada, para montar tabelas à mão. */

@@ -3,6 +3,8 @@ import { CARREIRA } from '../motor/constantes'
 import type { ConfigSerie } from '../motor/serie'
 import type { Mundo } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
+import type { Aposentado, Base } from './base'
+import { criarMercado, recolherSobra, type Mercado } from './contratos'
 import { aplicarSerie } from './desempenho'
 import { semEstatisticas } from './estatisticas'
 import type { Serie } from './formatos/formato'
@@ -27,6 +29,12 @@ export interface Carreira {
   anteriores: Temporada[]
   /** `campeoes`: competicaoId -> timeId */
   historico: { temporada: number; campeoes: Record<string, string> }[]
+  mercado: Mercado
+  /** Nula enquanto as categorias de base não existem. */
+  base: Base | null
+  aposentados: Aposentado[]
+  /** O número do próximo jogador criado. Nunca volta. */
+  proximoId: number
 }
 
 export type EnderecoFase = Pick<EnderecoSerie, 'competicaoId' | 'faseId'>
@@ -44,6 +52,7 @@ export function criarCarreira(mundo: Mundo, p: Pick<Carreira, 'id' | 'manager' |
   return {
     versao: CARREIRA.versaoSave, id: p.id, manager: p.manager, timeId: p.timeId, semente: p.semente, mundo, dia: 0,
     temporada: criarTemporada(mundo, 1, sementeDoAno(p.semente, 1), []), vestiario: criarVestiario(mundo), anteriores: [], historico: [],
+    mercado: criarMercado(mundo, p.semente, 1), base: null, aposentados: [], proximoId: 1,
   }
 }
 
@@ -144,6 +153,7 @@ export function virarAno(c: Carreira): Carreira {
     // Os dias recomeçam, e um treino antigo pareceria desta semana.
     vestiario: { ...c.vestiario, treinos: [], overNoComeco: oversDe(mundo) },
     temporada: criarTemporada(mundo, numero, sementeDoAno(c.semente, numero), anteriores),
+    mercado: { ...c.mercado, caixa: recolherSobra(mundo, c.mercado.caixa) },
     historico: [...c.historico, { temporada: temporada.numero, campeoes }],
   }
 }

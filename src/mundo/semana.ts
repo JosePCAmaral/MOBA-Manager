@@ -2,6 +2,7 @@ import { ENTROSAMENTO, ESTADO, MAESTRIA } from '../motor/constantes'
 import { calcularOver } from '../motor/jogador'
 import { ATRIBUTOS, POSICOES, type Jogador } from '../tipos'
 import type { Carreira } from './carreira'
+import { pagarSemana } from './contratos'
 import { somarMaestria } from './desempenho'
 import { treinarSemana } from './evolucao'
 import { seguirPatch } from './patches'
@@ -9,7 +10,7 @@ import { seguirJanela } from './staff'
 import { semanaAbsoluta, semanasDoAno } from './temporada'
 import { escalarNaCarreira, limitarMoral, treinarEntrosamento, type EstadoJogador, type Vestiario } from './vestiario'
 
-/** Fecha a semana, depois dos jogos de domingo: treino, recuperação, o humor de quem ficou no banco, a janela da staff e o patch. */
+/** Fecha a semana, depois dos jogos de domingo: treino, recuperação, o humor de quem ficou no banco, os pagamentos, a janela da staff e o patch. */
 export function virarSemana(c: Carreira): Carreira {
   const jogadores = { ...c.vestiario.jogadores }
   const times = { ...c.vestiario.times }
@@ -47,7 +48,7 @@ export function virarSemana(c: Carreira): Carreira {
   }
   const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => treinados.get(j.id) ?? j) }
   const relatorio = c.mundo.jogadores.flatMap((j, i) => (j.timeId === c.timeId ? mudancas(j, mundo.jogadores[i]!) : []))
-  return seguirPatch(seguirJanela({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } }))
+  return seguirPatch(seguirJanela(pagarSemana({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } })))
 }
 
 /** O treino em equipe dos times da IA, que não é jogado: um pouco de maestria nos melhores campeões. */

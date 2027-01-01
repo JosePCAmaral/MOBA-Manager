@@ -1,18 +1,27 @@
 import { agir, type Acao, type Dia, type Preparo } from '../dia/dia'
 import { CARREIRA, DIA } from '../motor/constantes'
 import { criarMinhaSerie, minhaSerieDeHoje, proximaSerie, type Carreira } from '../mundo/carreira'
+import { completarCarreira, type CarreiraLida } from '../mundo/contratos'
 import { calcularRanking, pontosDoAno } from '../mundo/ranking'
 import { configDaSerie, diasDoAno, semanaAbsoluta, seriesDoDia } from '../mundo/temporada'
 import { escalarNaCarreira, salaDe } from '../mundo/vestiario'
-import type { Mundo } from '../tipos'
+import type { Jogador, Mundo, Regras } from '../tipos'
 
 /** A minha série em andamento. O mundo e as regras vêm da carreira. */
 export interface SaveSerie { versao: number; preparo: Preparo; acoes: Acao[] }
 
 type Antiga2 = Pick<Carreira, 'temporada' | 'dia'> & { mundo: Omit<Mundo, 'patchSemanas'> & Partial<Pick<Mundo, 'patchSemanas'>> }
 
+type Antiga3 = Omit<Carreira, 'mercado' | 'base' | 'aposentados' | 'proximoId' | 'mundo'> & {
+  mundo: Omit<Mundo, 'jogadores' | 'regras' | 'nicks' | 'competicoesDaBase'> & Partial<Pick<Mundo, 'nicks' | 'competicoesDaBase'>> & {
+    jogadores: (Omit<Jogador, 'regiaoId'> & { regiaoId?: string })[]
+    regras: Omit<Regras, 'estrangeiros'> & { estrangeiros?: number }
+  }
+}
+
 export type Migracoes = Record<number, (antiga: never) => unknown>
-/** Versão -> como passar dela para a seguinte. Ao mudar o formato da carreira, some 1 em CARREIRA.versaoSave e escreva a passagem aqui. */
+/** Versão -> como passar dela para a seguinte. Ao mudar o formato da carreira, some 1 em CARREIRA.versaoSave e escreva a passagem aqui.
+ * `mercado` e `base` podem chegar nulos: `completarCarreira` só os cria depois da última passagem. */
 export const MIGRACOES: Migracoes = {
   // A staff entrou nas planilhas. A carreira antiga segue sem ela, com a qualidade mediana de antes.
   1: (c: { mundo: object }) => ({ ...c, versao: 2, mundo: { ...c.mundo, staff: [] } }),
@@ -29,6 +38,19 @@ export const MIGRACOES: Migracoes = {
       patch: { numero: 0, semana: 0, efeitos: {}, proximo: null }, trocasStaff: [], relatorio: [],
     },
   }),
+  // Dinheiro, contratos, base e aposentados. As carreiras começadas logo antes já têm as colunas novas das planilhas.
+  3: (c: Antiga3) => {
+    const regiaoDaLiga = new Map(c.mundo.ligas.map((l) => [l.id, l.regiaoId]))
+    const regiaoDoTime = new Map(c.mundo.times.map((t) => [t.id, regiaoDaLiga.get(t.ligaId)]))
+    return {
+      ...c, versao: 4, mercado: null, base: null, aposentados: [], proximoId: 1,
+      mundo: {
+        ...c.mundo, nicks: c.mundo.nicks ?? [], competicoesDaBase: c.mundo.competicoesDaBase ?? [],
+        regras: { ...c.mundo.regras, estrangeiros: c.mundo.regras.estrangeiros ?? 2 },
+        jogadores: c.mundo.jogadores.map((j) => ({ ...j, regiaoId: j.regiaoId ?? regiaoDoTime.get(j.timeId) ?? '' })),
+      },
+    }
+  },
 }
 
 export class VersaoNova extends Error {}
@@ -45,7 +67,7 @@ export function lerCarreira(dados: unknown, migracoes: Migracoes): Carreira {
     c = passar(c as never) as { versao: number }
     if (c.versao !== versao + 1) throw new Error(`A passagem da versão ${versao} não chegou à seguinte.`)
   }
-  return conferir(c as Carreira)
+  return conferir(completarCarreira(c as CarreiraLida))
 }
 
 /** Usa os dados como o jogo usaria: o que estiver faltando aparece aqui, e não no meio da carreira. */
@@ -56,6 +78,9 @@ function conferir(c: Carreira): Carreira {
   const time = c.mundo.times.find((t) => t.id === c.timeId)
   if (!time || !Array.isArray(c.historico) || !Array.isArray(c.anteriores)) throw new Error('Faltam dados da carreira.')
   if (c.mundo.competicoes.some((x) => !c.temporada.competicoes[x.id]?.estatisticas)) throw new Error('Falta uma competição.')
+  if (c.mundo.times.some((t) => !Number.isFinite(c.mercado.caixa[t.id]))) throw new Error('Falta o dinheiro de um time.')
+  if (c.mundo.jogadores.some((j) => j.timeId !== '' && !Number.isFinite(c.mercado.contratos[j.id]?.salario))) throw new Error('Falta o contrato de um jogador.')
+  if (!Array.isArray(c.aposentados) || !Number.isInteger(c.proximoId)) throw new Error('Faltam dados da carreira.')
   for (const t of c.mundo.times) escalarNaCarreira(c, t.id)
   calcularRanking(c.mundo, c.temporada)
   pontosDoAno(c.mundo, c.temporada, time.ligaId)
