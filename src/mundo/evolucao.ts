@@ -17,6 +17,8 @@ export interface SemanaDeTreino {
   semana: number
   semanasDoAno: number
   campeoes: ReadonlyMap<string, Campeao>
+  /** Quanto rende a semana, pelas horas que o time deixou para o treino individual. */
+  rendimento?: number
   /** Uma por jogador e por semana. */
   semente: string
 }
@@ -64,7 +66,7 @@ export function treinarSemana(j: Jogador, e: EstadoJogador, ctx: SemanaDeTreino)
     : { foco: e.foco, intensidade: e.intensidade }
   const { atributos, progresso } = evoluir(j, e, treino, ctx)
   const { maestrias, usos } = treinarCampeoes(j, e, treino, ctx)
-  const custo = treino.foco.tipo === 'descanso' ? 0 : ESTADO.energiaDoTreino[treino.intensidade]
+  const custo = treino.foco.tipo === 'descanso' ? 0 : ESTADO.energiaDoTreino[treino.intensidade] * (ctx.rendimento ?? 1)
   return {
     jogador: { ...j, atributos, maestrias },
     estado: { ...e, progresso, usos, energia: limitarEnergia(e.energia + ESTADO.energiaDoDomingo - custo) },
@@ -75,7 +77,8 @@ function evoluir(j: Jogador, e: EstadoJogador, { foco, intensidade }: Treino, ct
   const atributos = { ...j.atributos }
   const progresso = { ...e.progresso }
   const { parado, jogosCheios, foco: noFoco, fora, variacao } = EVOLUCAO
-  const anual = pontosPorAno(j, ctx.tecnico, { foco, intensidade })
+  const pontos = pontosPorAno(j, ctx.tecnico, { foco, intensidade })
+  const anual = pontos > 0 ? pontos * (ctx.rendimento ?? 1) : pontos
   // Quem não joga evolui menos. Semana sem jogos do time não castiga ninguém.
   const jogos = anual > 0 && ctx.timeJogou ? parado + (1 - parado) * Math.min(1, e.jogosNaSemana / jogosCheios) : 1
   const rng = criarRng(ctx.semente)
@@ -106,7 +109,7 @@ function treinarCampeoes(j: Jogador, e: EstadoJogador, { foco, intensidade }: Tr
   let usos = e.usos
   if (foco.tipo === 'campeao') {
     const atual = maestrias[foco.campeaoId] ?? 0
-    const ganho = MAESTRIA.porTreino[ctx.campeoes.get(foco.campeaoId)!.dificuldade] * EVOLUCAO.intensidade[intensidade]
+    const ganho = MAESTRIA.porTreino[ctx.campeoes.get(foco.campeaoId)!.dificuldade] * EVOLUCAO.intensidade[intensidade] * (ctx.rendimento ?? 1)
     maestrias[foco.campeaoId] = somarMaestria(atual, atual > MAESTRIA.dificilAcimaDe ? ganho / 2 : ganho)
     usos = { ...usos, [foco.campeaoId]: ctx.semana }
   }

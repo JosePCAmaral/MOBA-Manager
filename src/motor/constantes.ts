@@ -141,14 +141,22 @@ export const MAESTRIA = {
 
 /** Treinos contra outros times. */
 export const TREINO = {
-  /** Os dias da semana pela quantidade de treinos, na ordem de preferência. 0 é segunda-feira. */
-  dias: { 1: [2, 1, 3], 2: [1, 3, 2] },
-  energia: 0.004,
+  /** Um dia de treino tem dois períodos, e cada um é da equipe, individual ou de folga. */
+  horasDoPeriodo: 4,
+  /** O que o técnico faz em um dia de treino, e o que faz com o time cansado. */
+  doTecnico: { normal: ['individual', 'equipe'], cansado: ['individual', 'folga'] },
+  /** Por período contra outro time. Com a divisão do técnico, uma semana custa e rende como o treino semanal dos times da IA. */
+  energia: 0.001,
+  rende: 0.25,
+  /** O treino individual rende conforme a parte dos períodos da semana que fica para ele. Com metade, rende 1. */
+  individual: { minimo: 0.6, ganho: 0.8 },
+  energiaDoEvento: 0.004,
   /** Contra times fortes rende mais. `escala` é a diferença de over que dobraria o ganho. */
   fator: { minimo: 0.6, maximo: 1.3, escala: 20 },
-  guardados: 6,
+  /** Cobre esta semana e a anterior, no máximo de períodos. */
+  guardados: 28,
   /** O técnico prefere quem não treinou com o time nestas últimas semanas. */
-  semanasSemRepetir: 2,
+  semanasSemRepetir: 1,
 } as const
 
 export const EVOLUCAO = {
@@ -304,6 +312,8 @@ export const MERCADO = {
   /** Salários e base, sobre o orçamento. */
   folhaMaxima: 0.9,
   anosDeContrato: 3,
+  /** Os jogadores sem time de cada região, no começo de cada ano. `abaixo`: pontos de over sob o nível da liga principal dela. */
+  livres: { porRegiao: 10, idade: { de: 19, ate: 29 }, abaixo: { de: 2, ate: 12 }, sobra: [{ ate: 21, de: 3, a: 10 }, { ate: 24, de: 1, a: 5 }, { ate: 99, de: 0, a: 2 }] },
   valor: {
     anosDeSalario: 2,
     porIdade: [
@@ -423,6 +433,8 @@ export const SOLOQ = {
   pontosPorJogo: 18,
   campeoes: 5,
   semanasDeHistorico: 4,
+  /** Os jogadores da liga principal começam mais alto e jogam menos, porque também treinam com o time. */
+  profissionais: { pontosIniciais: 1350, jogos: { minimo: 12, maximo: 28 }, chanceMaxima: 0.63 },
   /** Por jogo, com o atributo médio. */
   abates: {
     atributoMedio: 65,
@@ -545,7 +557,7 @@ export const FINANCAS = {
 
 export const CARREIRA = {
   /** Aumentar quando o formato da carreira guardada mudar, com a migração da versão anterior. */
-  versaoSave: 5,
+  versaoSave: 6,
 } as const
 
 export const DIA = {

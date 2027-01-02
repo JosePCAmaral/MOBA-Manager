@@ -12,6 +12,7 @@ import { seguirPatch } from './patches'
 import { seguirJanela } from './staff'
 import { seguirSoloQ } from './soloq'
 import { semanaAbsoluta, semanasDoAno } from './temporada'
+import { rendimentoDaSemana } from './treinos'
 import { escalarNaCarreira, limitarMoral, treinarEntrosamento, type EstadoJogador, type Vestiario } from './vestiario'
 
 /** Fecha a semana, depois dos jogos de domingo: treino, recuperação, o humor de quem ficou no banco, os pagamentos, o mercado dos outros times, a janela da staff e o patch. */
@@ -22,6 +23,7 @@ export function virarSemana(c: Carreira): Carreira {
   const campeoes = new Map(c.mundo.campeoes.map((x) => [x.id, x]))
   // O dia já passou: a semana que fecha é a de ontem.
   const semana = semanaAbsoluta({ ...c, dia: c.dia - 1 })
+  const rendimento = rendimentoDaSemana(c)
   for (const time of c.mundo.times) {
     const meu = time.id === c.timeId
     const { entrosamento, ultimaEscalacao } = times[time.id]!
@@ -41,7 +43,7 @@ export function virarSemana(c: Carreira): Carreira {
         && calcularOver(titular) - calcularOver(j) <= ESTADO.banco.diferencaDeOver
       // Nos outros times, quem decide é sempre o técnico.
       const { jogador, estado } = treinarSemana(j, meu ? e : { ...e, foco: { tipo: 'tecnico' } }, {
-        tecnico, timeJogou, semana, semanasDoAno: semanasDoAno(c.mundo), campeoes, semente: `${c.temporada.semente}:semana:${semana}:${j.id}`,
+        tecnico, timeJogou, semana, semanasDoAno: semanasDoAno(c.mundo), campeoes, semente: `${c.temporada.semente}:semana:${semana}:${j.id}`, ...(meu && { rendimento }),
       })
       const contrato = c.mercado.contratos[j.id]
       const presencas = meu && contrato?.titularidade ? (timeJogou ? [...(e.presencas ?? []), [e.jogosNaSemana, jogosDoTime] as [number, number]].slice(-MERCADO.humor.semanas) : e.presencas) : undefined
@@ -58,7 +60,7 @@ export function virarSemana(c: Carreira): Carreira {
   }
   const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => treinados.get(j.id) ?? j) }
   const relatorio = c.mundo.jogadores.flatMap((j, i) => (j.timeId === c.timeId ? mudancas(j, mundo.jogadores[i]!) : []))
-  return seguirPatch(seguirJanela(negociarDaIA(fecharSemanaDaOrg(seguirSoloQ(treinarBase({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } }, semana))))))
+  return seguirPatch(seguirJanela(negociarDaIA(fecharSemanaDaOrg(seguirSoloQ(treinarBase({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio, sessoesFeitas: {} } }, semana))))))
 }
 
 /** Com semanas suficientes para julgar, ele jogou menos do que o prometido. */

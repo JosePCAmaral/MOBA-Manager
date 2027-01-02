@@ -26,8 +26,8 @@ export interface Passo {
   /** Os que mudaram e, no fim, os que chegaram. Durante os dias, ninguém sai da lista. */
   jogadores?: Jogador[]
   staff?: MembroStaff[]
-  /** O treino do meu time contra outro neste dia. */
-  treino?: TreinoEquipe
+  /** Os treinos do meu time contra outros neste dia. */
+  treinos?: TreinoEquipe[]
 }
 
 function montarPassoDaBase(antes: Base, depois: Base): PassoDaBase {
@@ -49,7 +49,7 @@ function aplicarPassoDaBase(antes: Base, { jovens = [], ordem, ...resto }: Passo
 export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | null, alerta?: AlertaDoCaixa): Passo {
   const mudou = Object.entries(depois.temporada.competicoes).filter(([id, x]) => x !== antes.temporada.competicoes[id])
   const jogadores = depois.mundo.jogadores === antes.mundo.jogadores ? [] : depois.mundo.jogadores.filter((j, i) => j !== antes.mundo.jogadores[i])
-  const treino = depois.vestiario.treinos.find((t) => t.dia === antes.dia)
+  const treinos = depois.vestiario.treinos.filter((t) => t.dia === antes.dia)
   return {
     dia: depois.dia, competicoes: Object.fromEntries(mudou), parada, ...(alerta && { alerta }),
     ...(depois.vestiario !== antes.vestiario && { vestiario: depois.vestiario }),
@@ -59,7 +59,7 @@ export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | 
     ...(depois.financas && depois.financas !== antes.financas && { financas: depois.financas }),
     ...(jogadores.length > 0 && { jogadores }),
     ...(depois.mundo.staff !== antes.mundo.staff && { staff: depois.mundo.staff }),
-    ...(treino && depois.dia > antes.dia && { treino }),
+    ...(treinos.length > 0 && depois.dia > antes.dia && { treinos }),
   }
 }
 
@@ -88,7 +88,7 @@ interface Opcoes {
 }
 
 /** Se o dia tem o que ler: séries ou um treino do meu time. */
-export const temPlacares = (p: Passo) => Object.keys(p.competicoes).length > 0 || p.treino !== undefined
+export const temPlacares = (p: Passo) => Object.keys(p.competicoes).length > 0 || p.treinos !== undefined
 
 /** Tempo na tela de um dia sem jogos e, ao pular os placares, de um dia com jogos, em ms. */
 const PAUSA = { semJogos: 60, pulando: 130 }

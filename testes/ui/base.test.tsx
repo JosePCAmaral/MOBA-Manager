@@ -26,7 +26,7 @@ import { botao, memoria, tocar } from './apoio'
 const mundo = lerPack(carregarPack('packs/base')).mundo!
 const inicial = criarCarreira(mundo, { id: 'c', manager: 'Zé', timeId: 'gra', semente: 'base' })
 const daRegiao = (c: Carreira) => rankingDaSoloQ(c, { regiaoId: 'brasil' })
-const talentos = (c: Carreira) => daRegiao(c).map((x) => x.jovem).filter((j) => j.categoria === 'soloq')
+const talentos = (c: Carreira) => daRegiao(c).flatMap((x) => (x.jovem?.categoria === 'soloq' ? [x.jovem] : []))
 const mudarJovem = (c: Carreira, id: string, extra: Partial<Jovem>): Carreira => ({ ...c, base: { ...c.base!, jovens: c.base!.jovens.map((j) => (j.id === id ? { ...j, ...extra } : j)) } })
 
 /** A carreira como a tela a deixou. */
@@ -51,11 +51,28 @@ const ficha = (nick: string) => {
 describe('soloQ', () => {
   it('o filtro de posição mostra só aquela posição e mantém o lugar no ranking', () => {
     abrir()
-    expect(linhas()).toHaveLength(40)
+    expect(linhas()).toHaveLength(daRegiao(inicial).length)
     fireEvent.click(screen.getByRole('radio', { name: 'Meio' }))
     const esperadas = rankingDaSoloQ(inicial, { regiaoId: 'brasil', posicao: 'meio' })
     expect(linhas().map((l) => within(l).getAllByRole('cell')[0]!.textContent)).toEqual(esperadas.map((x) => String(x.lugar)))
     expect(linhas().every((l) => /Meio/.test(l.textContent!))).toBe(true)
+  })
+
+  it('os profissionais aparecem com o time e o over, e dá para ver só eles ou só os talentos', () => {
+    abrir()
+    const quem = (valor: string) => fireEvent.change(screen.getByRole('combobox', { name: 'Quem aparece' }), { target: { value: valor } })
+    quem('jovens')
+    expect(linhas()).toHaveLength(40)
+    quem('profissionais')
+    const profissionais = rankingDaSoloQ(inicial, { regiaoId: 'brasil', quem: 'profissionais' })
+    expect(linhas()).toHaveLength(profissionais.length)
+    const deFora = profissionais.find((x) => x.jogador.timeId !== 'gra')!
+    const linha = linhas().find((l) => l.textContent!.includes(deFora.jogador.nick))!
+    expect(linha.textContent).toContain(mundo.times.find((t) => t.id === deFora.jogador.timeId)!.sigla)
+    expect(within(linha).getByText(String(calcularOver(deFora.jogador)))).toBeTruthy()
+    expect(linhas().filter((l) => l.className === 'eu')).toHaveLength(inicial.mundo.jogadores.filter((j) => j.timeId === 'gra').length)
+    const meu = profissionais.find((x) => x.jogador.timeId === 'gra')!
+    expect(ficha(meu.jogador.nick).getByText('Atributos')).toBeTruthy()
   })
 
   it('sem observar, a ficha mostra faixas e nenhum atributo', () => {

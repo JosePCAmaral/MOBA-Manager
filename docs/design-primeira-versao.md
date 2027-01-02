@@ -334,7 +334,8 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 - **Direção:** quem não abre o Mercado joga normalmente. Ela renova, responde a pré-contratos, sobe jovens e traz quem está sem time. Nunca dispensa ninguém. Só compra de outro clube para uma posição que ficou bem fraca. Ela para de contratar na primeira negociação do jogador, e uma chave liga de novo.
 
 **Base**
-- *SoloQ:* cerca de 30 talentos por região, renovados a cada etapa, com dados incertos até serem observados. Dá para observar três por vez. Cada um leva de 3 a 6 semanas, conforme o olheiro, e as faixas de over e potencial se estreitam a cada semana.
+- *SoloQ:* cerca de 30 talentos por região, renovados a cada etapa, com dados incertos até serem observados. Dá para observar três por vez. Cada um leva de 3 a 6 semanas, conforme o olheiro, e as faixas de over e potencial se estreitam a cada semana. Os profissionais do tier 1 da região também aparecem no ranking, e um filtro separa talentos e profissionais.
+- *Jogadores sem time:* dez por região, dois por posição, repostos na virada do ano. Ficam no Mercado.
 - *Academy:* 5 a 7 jogadores de até 22 anos.
 - *Trainee:* até 5 jogadores de 16 a 18 anos.
 - Tabela e resultados das competições dos dois times, promoção e rebaixamento entre categorias.
@@ -350,12 +351,14 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 
 Pedido do usuário. Além do treino individual, o time treina contra outros times.
 
-- Geralmente acontecem no meio da semana, nos dias sem série.
+- Todo dia sem série tem dois períodos de treino, manhã e tarde, de 4 horas cada. A exceção é a folga, no dia seguinte à última série da semana.
+- Cada período pode ser **em equipe**, **individual** ou **folga**. O plano se repete toda semana. Sem plano, o técnico põe individual de manhã e equipe à tarde.
+- As horas individuais aceleram a evolução: só individual rende cerca de 40% a mais, e só em equipe, cerca de 40% a menos.
 - Durante as etapas, os adversários são times de tier 1 e tier 2 da **mesma região**.
 - Em torneios internacionais, podem ser de **outras regiões**, conforme o local do torneio: treina-se com quem está lá e com os times da região que recebe o torneio.
 - Exige dois dados novos no pack: o local de cada torneio e os times de tier 2.
 - Não contam para tabela, pontos nem estatísticas oficiais.
-- Até dois por semana, sempre simulados. Dão entrosamento e maestria nos campeões usados, e cansam um pouco. Não mexem em forma nem moral. O técnico pode decidir a quantidade e o adversário.
+- Sempre simulados. Dão entrosamento e maestria nos campeões usados, e cansam um pouco. Não mexem em forma nem moral. O técnico pode decidir os períodos e o adversário.
 - A **sede** de cada torneio vem de `competicoes.csv`, uma região por ano, em rodízio.
 
 ### Finanças **[C]**

@@ -13,7 +13,7 @@ import { virarSemana } from './semana'
 import { abriuAJanelaPrincipal } from './staff'
 import { inverterSerie, simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, criarTemporada, diasDoAno, jogarDia, registrarSerie, semanaAbsoluta, sementeDoAno, seriesDoDia, type EnderecoSerie, type Temporada } from './temporada'
-import { treinarEmEquipe } from './treinos'
+import { treinarHoje } from './treinos'
 import { criarVestiario, salaDe, type Vestiario } from './vestiario'
 
 export interface Carreira {
@@ -117,7 +117,7 @@ function avisoDoMercado(antes: Carreira, depois: Carreira, alerta: AlertaDoCaixa
 }
 
 /**
- * Faz o treino marcado para hoje, joga as séries dos outros times e passa ao dia seguinte. Se a minha está sem resultado, só avisa.
+ * Faz os treinos de hoje, joga as séries dos outros times e passa ao dia seguinte. Se a minha está sem resultado, só avisa.
  * `jogar` existe para os testes trocarem o motor.
  */
 export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSerie = simularSerie): { carreira: Carreira; parada: Parada | null; alerta?: AlertaDoCaixa } {
@@ -130,7 +130,7 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const hoje = paradaDaMinha(c)
   if (hoje) return { carreira: c, parada: hoje }
 
-  c = jogarDiaDaBase(treinarEmEquipe(c, jogar))
+  c = jogarDiaDaBase(treinarHoje(c, jogar))
   const feitas: [ConfigSerie, ResumoSerie][] = []
   const temporada = jogarDia(c.mundo, c.temporada, c.dia, (config) => {
     const resumo = jogar(config)

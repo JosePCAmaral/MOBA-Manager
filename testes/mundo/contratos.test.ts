@@ -65,7 +65,7 @@ describe('salários', () => {
   it('a multa não entrega o potencial verdadeiro', () => {
     // No mesmo over, a multa cresce com a estimativa, e não é a conta exata de quem conhece o potencial.
     const c = nova()
-    const exatas = c.mundo.jogadores.filter((j) => c.mercado.contratos[j.id]!.multa === 2 * valorDeMercado(c, j, j.potencial))
+    const exatas = c.mundo.jogadores.filter((j) => j.timeId !== '').filter((j) => c.mercado.contratos[j.id]!.multa === 2 * valorDeMercado(c, j, j.potencial))
     expect(exatas.length).toBeLessThan(c.mundo.jogadores.length / 2)
   })
 })

@@ -27,35 +27,37 @@ export function Avancando({ carreira: c, avancando, pular, parar }: {
   const grupos = useMemo(() => placaresPorLiga(c, dia), [c, dia])
   const minha = grupos.find((g) => g.minha)
   const outras = grupos.filter((g) => g !== minha)
-  const treino = c.vestiario.treinos.find((t) => t.dia === dia)
+  const treinos = c.vestiario.treinos.filter((t) => t.dia === dia)
   const lista = (g: Grupo) => (
     <section key={g.id} aria-label={g.minha ? `Sua liga: ${g.nome}` : g.nome}>
       <h2>{g.nome}</h2>
       <ol>{g.series.map((x) => <LinhaDeSerie key={`${x.faseId} ${x.serieId}`} mundo={c.mundo} serie={x.serie} eu={c.timeId} />)}</ol>
     </section>
   )
-  const colunas = <div style={{ '--colunas': Math.min(minha || treino ? 2 : 3, outras.length) } as CSSProperties}>{outras.map(lista)}</div>
+  const colunas = <div style={{ '--colunas': Math.min(minha || treinos.length > 0 ? 2 : 3, outras.length) } as CSSProperties}>{outras.map(lista)}</div>
   return (
     <main className="tela avancando">
       <Palco />
       <h1>{nomeDoDia(dia)}</h1>
       {/* A chave devolve a rolagem ao topo a cada dia. */}
       <div key={dia} className="placares-do-dia" tabIndex={0} aria-label="Placares do dia" role="group">
-        {(minha || treino) && (
+        {(minha || treinos.length > 0) && (
           <div className="placares-minha">
-            {treino && (
+            {treinos.length > 0 && (
               <section aria-label="Treino">
-                <h2>Treino</h2>
-                <ol><LinhaDeSerie mundo={c.mundo} eu={c.timeId} serie={{
-                  a: c.timeId, b: treino.rivalId, resultado: { placar: { a: treino.placar[0], b: treino.placar[1] }, vencedor: treino.placar[0] > treino.placar[1] ? 'a' : 'b' },
-                }} /></ol>
+                <h2>{treinos.length > 1 ? 'Treinos' : 'Treino'}</h2>
+                <ol>{treinos.map((t) => (
+                  <LinhaDeSerie key={t.periodo} mundo={c.mundo} eu={c.timeId} serie={{
+                    a: c.timeId, b: t.rivalId, resultado: { placar: { a: t.placar[0], b: t.placar[1] }, vencedor: t.placar[0] > t.placar[1] ? 'a' : 'b' },
+                  }} />
+                ))}</ol>
               </section>
             )}
             {minha && lista(minha)}
           </div>
         )}
-        {outras.length > 0 && (minha || treino ? <section className="placares-outras" aria-label="Outras ligas">{colunas}</section> : <div className="placares-outras">{colunas}</div>)}
-        {grupos.length === 0 && !treino && <p>{avancando.dia === null ? 'Jogando as partidas do dia…' : 'Sem jogos neste dia.'}</p>}
+        {outras.length > 0 && (minha || treinos.length > 0 ? <section className="placares-outras" aria-label="Outras ligas">{colunas}</section> : <div className="placares-outras">{colunas}</div>)}
+        {grupos.length === 0 && treinos.length === 0 && <p>{avancando.dia === null ? 'Jogando as partidas do dia…' : 'Sem jogos neste dia.'}</p>}
       </div>
       <footer>
         <button onClick={pular} disabled={avancando.pulando || avancando.parando}>Pular placares</button>

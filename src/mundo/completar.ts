@@ -1,6 +1,7 @@
 import { criarBase, type Base } from './base'
 import type { Carreira } from './carreira'
-import { completarSoloQ, regioesDaSoloQ } from './soloq'
+import { completarLivres } from './geracoes'
+import { completarSoloQ, comProfissionais, regioesDaSoloQ } from './soloq'
 import { criarMercado, type Mercado } from './contratos'
 import { criarFinancas } from './financas'
 
@@ -20,5 +21,7 @@ function completarBase(c: CarreiraLida): Carreira {
   if (!pronta.base) return criarBase(pronta)
   // Quem começou antes de a soloQ existir ganha os talentos ao abrir.
   const completa: Carreira = { ...pronta, base: { ...pronta.base, completos: pronta.base.completos ?? [] } }
-  return completa.base!.jovens.some((j) => j.categoria === 'soloq') ? completa : regioesDaSoloQ(completa).reduce(completarSoloQ, completa)
+  const comTalentos = completa.base!.jovens.some((j) => j.categoria === 'soloq') ? completa : regioesDaSoloQ(completa).reduce(completarSoloQ, completa)
+  // Os profissionais na soloQ e os jogadores sem time entraram juntos.
+  return comTalentos.base!.profissionais ? comTalentos : comProfissionais(completarLivres(comTalentos))
 }

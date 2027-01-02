@@ -323,9 +323,11 @@ const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, 
 /** Todos os que não são meus, do maior over ao menor. `fim`: a última temporada do contrato. */
 export function buscar(c: Carreira, f: Filtros): { jogador: Jogador; valor: number; fim: number | null }[] {
   const ligaDo = new Map(c.mundo.times.map((t) => [t.id, t.ligaId]))
+  // Quem está sem time aparece com as ligas da região dele.
+  const regiaoDaLiga = c.mundo.ligas.find((l) => l.id === f.ligaId)?.regiaoId
   const texto = semAcento(f.texto.trim())
   return c.mundo.jogadores.filter((j) => j.timeId !== c.timeId && semAcento(j.nick).includes(texto)
-    && (f.posicao === undefined || j.posicao === f.posicao) && (f.ligaId === undefined || ligaDo.get(j.timeId) === f.ligaId)
+    && (f.posicao === undefined || j.posicao === f.posicao) && (f.ligaId === undefined || (j.timeId === '' ? j.regiaoId === regiaoDaLiga : ligaDo.get(j.timeId) === f.ligaId))
     && (f.idadeMaxima === undefined || j.idade <= f.idadeMaxima)
     && (f.situacao === undefined || (f.situacao === 'livre' ? j.timeId === '' : j.timeId !== '' && ultimoAno(c, j.id))))
     .map((jogador) => ({ jogador, over: calcularOver(jogador) })).filter((x) => f.overMinimo === undefined || x.over >= f.overMinimo)

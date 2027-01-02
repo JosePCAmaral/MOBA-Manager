@@ -128,7 +128,7 @@ it('dois toques em Avançar valem um', async () => {
 describe('placares dos outros jogos', () => {
   // O t8 joga no dia 5. Antes dele, só os dias 3 e 4 têm jogos, de outra liga.
   const avancar = async () => {
-    await carreiras.guardar(1, definirTreinos(nova('tela', 't8'), { quantidade: 0, rivalId: null }))
+    await carreiras.guardar(1, definirTreinos(nova('tela', 't8'), { dias: Array.from({ length: 7 }, () => ['individual', 'individual']), rivalId: null }))
     ler = true
     abrirJogo()
     await abrirCarreira()
@@ -143,7 +143,7 @@ describe('placares dos outros jogos', () => {
     await abrirCarreira()
     tocar('Avançar')
     await esperarBotao('Continuar')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(2))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nomeDoDia(0))
     const treino = within(screen.getByRole('region', { name: 'Treino' })).getByRole('listitem')
     expect(treino.textContent).toMatch(/T8.*(2 a 0|0 a 2).*T\d/)
     expect(screen.queryByText('Sem jogos neste dia.')).toBeNull()
@@ -504,12 +504,13 @@ it('o fim do ano mostra quem se aposentou no meu time', () => {
   const c = nova()
   const idade = (id: string) => (id === 't16-topo' || id === 't3-meio' ? 36 : 21)
   const m = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: idade(j.id) })) }
+  const ninguemPara = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: 21 })) }
   const fim = (m2: typeof m) => ({ ...c, mundo: m2, dia: diasDoAno(mundo), temporada: { ...c.temporada, competicoes: Object.fromEntries(Object.entries(c.temporada.competicoes).map(([id, x]) => [id, { ...x, classificacao: ['t1'] }])) } })
   const mostrar = (x: Carreira) => { cleanup(); render(<FimDoAno carreira={x} menu={null} exportar={() => {}} virar={() => {}} />) }
   mostrar(fim(m))
   expect(screen.getByRole('list', { name: 'Aposentadorias no seu time' }).textContent).toMatch(/Nick t16 topo.*Topo.*37 anos/)
   expect(screen.getByRole('list', { name: 'Aposentadorias nos outros times' }).textContent).toMatch(/Nick t3 meio/)
-  mostrar(fim(c.mundo))
+  mostrar(fim(ninguemPara))
   expect(screen.queryByRole('heading', { name: 'Aposentadorias' })).toBeNull()
 })
 

@@ -8,10 +8,12 @@ import { overDaEscalacao, somarMaestria } from './desempenho'
 import { limite } from './formatos/suico'
 import { simularSerie, type ResumoSerie } from './simularSerie'
 import { configDaSerie, semanaAbsoluta, seriesDoDia } from './temporada'
-import { escalarNaCarreira, limitarEnergia, treinarEntrosamento, type Intensidade, type TreinoEquipe, type Vestiario } from './vestiario'
+import { escalarNaCarreira, limitarEnergia, treinarEntrosamento, type Intensidade, type Sessao, type TreinoEquipe, type Vestiario } from './vestiario'
 
+export type TreinoMarcado = Pick<TreinoEquipe, 'dia' | 'periodo' | 'rivalId'>
 export interface AgendaDeTreinos {
-  treinos: Pick<TreinoEquipe, 'dia' | 'rivalId'>[]
+  /** Do mais próximo ao último. */
+  treinos: TreinoMarcado[]
   /** Por que não há nada marcado. Nulo se há, ou se os treinos da semana já foram feitos. */
   motivo: 'semDia' | 'semRival' | 'descanso' | null
 }
@@ -57,9 +59,10 @@ export function adversariosPossiveis(c: Carreira, dia: number): string[] {
 
 /** Com quem dá para treinar nos dias de treino que restam nesta semana ou, sem nenhum, nos da próxima. Do mais forte ao mais fraco. */
 export function rivaisDaSemana(c: Carreira): string[] {
-  const dias = TREINO.dias[2].map((d) => segundaDe(c.dia) + d)
-  const restam = dias.filter((d) => d >= c.dia)
-  const rivais = new Set((restam.length > 0 ? restam : dias.map((d) => d + DIAS_DA_SEMANA)).flatMap((d) => adversariosPossiveis(c, d)))
+  const semana = Array.from({ length: DIAS_DA_SEMANA }, (_, i) => segundaDe(c.dia) + i)
+  const deTreino = (dias: number[]) => dias.filter((d) => tipoDoDia(c, d) === 'treino')
+  const restam = deTreino(semana.filter((d) => d >= c.dia))
+  const rivais = new Set((restam.length > 0 ? restam : deTreino(semana.map((d) => d + DIAS_DA_SEMANA))).flatMap((d) => adversariosPossiveis(c, d)))
   return [...rivais].map((id) => ({ id, over: over(c, id) })).sort((x, y) => y.over - x.over || (x.id < y.id ? -1 : 1)).map((x) => x.id)
 }
 
@@ -67,7 +70,7 @@ export function rivaisDaSemana(c: Carreira): string[] {
 export function previsaoDeEnergia(c: Carreira, jogadorId: string, treino: Intensidade | 'descanso'): 'cheia' | 'sobe' | 'igual' | 'cai' {
   const titular = Object.values(escalarNaCarreira(c, c.timeId).jogadores).some((j) => j.id === jogadorId)
   const agora = c.vestiario.jogadores[jogadorId]!.energia
-  let gasto = treino === 'descanso' ? 0 : ESTADO.energiaDoTreino[treino]
+  let gasto = treino === 'descanso' ? 0 : ESTADO.energiaDoTreino[treino] * rendimentoIndividual(periodosDaSemana(c))
   if (titular) {
     gasto += agendaDeTreinos(c).treinos.length * TREINO.energia
     for (let d = c.dia; d < segundaDe(c.dia) + DIAS_DA_SEMANA; d++) {
@@ -99,35 +102,95 @@ export function podeSurgirSerie(c: Carreira): boolean {
   }))
 }
 
+const minha = (c: Carreira) => ({ serie: s }: { serie: { a: string; b: string } }) => s.a === c.timeId || s.b === c.timeId
+const jogoNoDia = (c: Carreira, dia: number) => seriesDoDia(c.temporada, dia).some(minha(c))
+
+/** O dia seguinte à minha última série da semana é de descanso. Os outros dias sem série são de treino. */
+export function tipoDoDia(c: Carreira, dia: number): 'serie' | 'descanso' | 'treino' {
+  if (jogoNoDia(c, dia)) return 'serie'
+  if (dia === 0 || !jogoNoDia(c, dia - 1)) return 'treino'
+  for (let d = dia; d < segundaDe(dia - 1) + DIAS_DA_SEMANA; d++) if (jogoNoDia(c, d)) return 'treino'
+  return 'descanso'
+}
+
+/** O que o time faz em cada período do dia. Vazio se não é dia de treino. */
+export function sessoesDoDia(c: Carreira, dia: number): readonly Sessao[] {
+  if (tipoDoDia(c, dia) !== 'treino') return []
+  const { dias } = c.vestiario.planoTreinos
+  return dias ? dias[dia % DIAS_DA_SEMANA]! : TREINO.doTecnico[timeCansado(c) ? 'cansado' : 'normal']
+}
+
+function timeCansado(c: Carreira): boolean {
+  const { jogadores } = escalarNaCarreira(c, c.timeId)
+  return POSICOES.reduce((n, p) => n + c.vestiario.jogadores[jogadores[p].id]!.energia, 0) / POSICOES.length < EVOLUCAO.tecnico.energiaDeDescanso
+}
+
+/** Os treinos em equipe do dia. Sem nenhum time livre, o período fica para o treino individual. */
+function marcarDia(c: Carreira, dia: number, recentes: string[]): TreinoMarcado[] {
+  const sessoes = sessoesDoDia(c, dia)
+  if (!sessoes.includes('equipe')) return []
+  const rivais = adversariosPossiveis(c, dia)
+  if (rivais.length === 0) return []
+  return sessoes.flatMap((s, periodo) => {
+    if (s !== 'equipe') return []
+    const rivalId = escolherRival(c, rivais, recentes)
+    recentes.push(rivalId)
+    return [{ dia, periodo, rivalId }]
+  })
+}
+
+const rivaisRecentes = (c: Carreira) =>
+  c.vestiario.treinos.filter((t) => t.dia >= segundaDe(c.dia) - TREINO.semanasSemRepetir * DIAS_DA_SEMANA).map((t) => t.rivalId)
+
+export interface DiaDaAgenda {
+  dia: number
+  tipo: 'serie' | 'descanso' | 'treino'
+  /** Um por período. Vazio fora dos dias de treino e nos dias que passaram sem registro. */
+  sessoes: { sessao: Sessao; rivalId: string | null; placar: TreinoEquipe['placar'] | null }[]
+}
+
+/** Os sete dias desta semana: o que foi feito e o que está marcado. */
+export function semanaDeTreinos(c: Carreira): DiaDaAgenda[] {
+  const { sessoesFeitas, treinos } = c.vestiario
+  const marcados = agendaDeTreinos(c).treinos
+  return Array.from({ length: DIAS_DA_SEMANA }, (_, i): DiaDaAgenda => {
+    const dia = segundaDe(c.dia) + i
+    const passou = dia < c.dia
+    const sessoes = passou ? sessoesFeitas[i] ?? [] : sessoesDoDia(c, dia)
+    return {
+      dia, tipo: tipoDoDia(c, dia), sessoes: sessoes.map((s, periodo) => {
+        const feito = passou ? treinos.find((t) => t.dia === dia && t.periodo === periodo) : undefined
+        const rivalId = feito?.rivalId ?? marcados.find((t) => t.dia === dia && t.periodo === periodo)?.rivalId ?? null
+        return { sessao: s === 'equipe' && rivalId === null ? 'individual' : s, rivalId, placar: feito?.placar ?? null }
+      }),
+    }
+  })
+}
+
 /** O que está marcado de hoje até domingo. A tela e o jogo usam a mesma conta. */
 export function agendaDeTreinos(c: Carreira): AgendaDeTreinos {
   const segunda = segundaDe(c.dia)
-  const { planoTreinos, treinos } = c.vestiario
-  const feitos = treinos.filter((t) => t.dia >= segunda && t.dia < c.dia)
-  const diasDeSerie = new Set(Array.from({ length: DIAS_DA_SEMANA }, (_, i) => segunda + i)
-    .filter((d) => seriesDoDia(c.temporada, d).some(({ serie: s }) => s.a === c.timeId || s.b === c.timeId)))
-  const quantidade = planoTreinos.quantidade === 'tecnico' ? quantosDoTecnico(c, diasDeSerie.size) : planoTreinos.quantidade
-  if (quantidade === 0) return { treinos: [], motivo: 'descanso' }
-  const faltam = quantidade - feitos.length
-  if (faltam <= 0) return { treinos: [], motivo: null }
-
-  const livres = TREINO.dias[quantidade].map((d) => segunda + d).filter((d) => d >= c.dia && !diasDeSerie.has(d))
-  // Os dias em que o adversário escolhido pode vêm antes.
-  const semEscolhido = (x: { rivais: string[] }) => (planoTreinos.rivalId !== null && x.rivais.includes(planoTreinos.rivalId) ? 0 : 1)
-  const marcados = livres.map((dia) => ({ dia, rivais: adversariosPossiveis(c, dia) })).filter((x) => x.rivais.length > 0)
-    .sort((x, y) => semEscolhido(x) - semEscolhido(y)).slice(0, faltam).sort((x, y) => x.dia - y.dia)
-  if (marcados.length === 0) return { treinos: [], motivo: feitos.length > 0 ? null : livres.length === 0 ? 'semDia' : 'semRival' }
-
-  const recentes = treinos.filter((t) => t.dia >= segunda - TREINO.semanasSemRepetir * DIAS_DA_SEMANA).map((t) => t.rivalId)
-  return {
-    motivo: null,
-    treinos: marcados.map(({ dia, rivais }) => {
-      const rivalId = escolherRival(c, rivais, recentes)
-      recentes.push(rivalId)
-      return { dia, rivalId }
-    }),
-  }
+  const restam = Array.from({ length: segunda + DIAS_DA_SEMANA - c.dia }, (_, i) => c.dia + i).filter((d) => tipoDoDia(c, d) === 'treino')
+  const recentes = rivaisRecentes(c)
+  const treinos = restam.flatMap((d) => marcarDia(c, d, recentes))
+  if (treinos.length > 0 || c.vestiario.treinos.some((t) => t.dia >= segunda && t.dia < c.dia)) return { treinos, motivo: null }
+  return { treinos, motivo: restam.length === 0 ? 'semDia' : restam.some((d) => sessoesDoDia(c, d).includes('equipe')) ? 'semRival' : 'descanso' }
 }
+
+/** Quantos períodos da semana ficam para cada coisa, com os que já passaram. */
+export function periodosDaSemana(c: Carreira): Record<Sessao, number> {
+  return contar(semanaDeTreinos(c).flatMap((d) => d.sessoes.map((s) => s.sessao)))
+}
+const contar = (sessoes: readonly Sessao[]): Record<Sessao, number> =>
+  sessoes.reduce((n, s) => ({ ...n, [s]: n[s] + 1 }), { equipe: 0, individual: 0, folga: 0 })
+
+/** Quanto rende o treino individual da semana. Sem nenhum dia de treino, não muda. */
+export function rendimentoIndividual({ equipe, individual, folga }: Record<Sessao, number>): number {
+  const total = equipe + individual + folga
+  return total === 0 ? 1 : TREINO.individual.minimo + (TREINO.individual.ganho * individual) / total
+}
+/** O da semana que acabou de fechar. */
+export const rendimentoDaSemana = (c: Carreira) => rendimentoIndividual(contar(Object.values(c.vestiario.sessoesFeitas).flatMap((x) => x ?? [])))
 
 /** O que escolhi, se ele puder. Senão, o de força mais próxima que não treinou comigo há pouco ou, sem nenhum, o que treinou há mais tempo. */
 function escolherRival(c: Carreira, rivais: string[], recentes: string[]): string {
@@ -141,35 +204,36 @@ function escolherRival(c: Carreira, rivais: string[], recentes: string[]): strin
   return novos.map((id) => ({ id, d: distancia(id) })).reduce((m, x) => (x.d < m.d ? x : m)).id
 }
 
-function quantosDoTecnico(c: Carreira, seriesNaSemana: number): 0 | 1 | 2 {
-  const { jogadores } = escalarNaCarreira(c, c.timeId)
-  const energia = POSICOES.reduce((n, p) => n + c.vestiario.jogadores[jogadores[p].id]!.energia, 0) / POSICOES.length
-  return energia < EVOLUCAO.tecnico.energiaDeDescanso ? 0 : seriesNaSemana === 0 ? 2 : 1
-}
-
 export function definirTreinos(c: Carreira, plano: Vestiario['planoTreinos']): Carreira {
+  if (plano.dias && plano.dias.length !== DIAS_DA_SEMANA) throw new Error('O plano precisa dos sete dias da semana.')
   if (plano.rivalId !== null && (plano.rivalId === c.timeId || !c.mundo.times.some((t) => t.id === plano.rivalId))) {
     throw new Error(`Não dá para treinar com "${plano.rivalId}".`)
   }
   return { ...c, vestiario: { ...c.vestiario, planoTreinos: plano } }
 }
 
-/** Faz o treino marcado para hoje, se houver. Só o meu time muda: nada conta para tabela, estatísticas, forma ou moral. */
-export function treinarEmEquipe(c: Carreira, jogar: (x: ConfigSerie) => ResumoSerie = simularSerie): Carreira {
-  // A terça, a quarta e a quinta são conferidas antes, para não montar a agenda nos outros dias.
-  if (!TREINO.dias[2].some((d) => d === c.dia % DIAS_DA_SEMANA)) return c
-  const hoje = agendaDeTreinos(c).treinos.find((t) => t.dia === c.dia)
-  if (!hoje) return c
+/** Os dois períodos de hoje, se for dia de treino. Só o meu time muda: nada conta para tabela, estatísticas, forma ou moral. */
+export function treinarHoje(c: Carreira, jogar: (x: ConfigSerie) => ResumoSerie = simularSerie): Carreira {
+  const sessoes = sessoesDoDia(c, c.dia)
+  if (sessoes.length === 0) return c
+  const marcados = marcarDia(c, c.dia, rivaisRecentes(c))
+  // Sem rival livre, o período foi de treino individual.
+  const feitas = sessoes.map((s, periodo) => (s === 'equipe' && !marcados.some((t) => t.periodo === periodo) ? 'individual' : s))
+  const feito = marcados.reduce((x, t) => treinarEmEquipe(x, t, jogar), c)
+  return { ...feito, vestiario: { ...feito.vestiario, sessoesFeitas: { ...c.vestiario.sessoesFeitas, [c.dia % DIAS_DA_SEMANA]: feitas } } }
+}
+
+function treinarEmEquipe(c: Carreira, hoje: TreinoMarcado, jogar: (x: ConfigSerie) => ResumoSerie): Carreira {
   const escalacoes = { a: escalarNaCarreira(c, c.timeId), b: escalarNaCarreira(c, hoje.rivalId) }
   const regras = regrasDaLiga(c.mundo, c.mundo.times.find((t) => t.id === c.timeId)!.ligaId)
   const r = jogar({
-    semente: `${c.temporada.semente}:treino:${c.dia}`, mundo: { ...c.mundo, regras }, escalacoes, melhorDe: regras.melhorDe,
+    semente: `${c.temporada.semente}:treino:${c.dia}:${hoje.periodo}`, mundo: { ...c.mundo, regras }, escalacoes, melhorDe: regras.melhorDe,
     patch: c.vestiario.patch.efeitos, decisivo: false, escolheNoPrimeiro: 'a',
   })
 
   const jogadores = { ...c.vestiario.jogadores }
   const maestrias = new Map<string, Record<string, number>>()
-  const porJogo = MAESTRIA.porJogoDeTreino * (MAESTRIA.analista.minimo + (MAESTRIA.analista.ganho * escalacoes.a.analista) / 99)
+  const porJogo = TREINO.rende * MAESTRIA.porJogoDeTreino * (MAESTRIA.analista.minimo + (MAESTRIA.analista.ganho * escalacoes.a.analista) / 99)
   for (const p of POSICOES) {
     const j = escalacoes.a.jogadores[p]
     const e = jogadores[j.id]!
@@ -193,7 +257,7 @@ export function treinarEmEquipe(c: Carreira, jogar: (x: ConfigSerie) => ResumoSe
     mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => (maestrias.has(j.id) ? { ...j, maestrias: maestrias.get(j.id)! } : j)) },
     vestiario: {
       ...c.vestiario, jogadores,
-      times: { ...c.vestiario.times, [c.timeId]: { ...meu, entrosamento: treinarEntrosamento(meu.entrosamento, fator) } },
+      times: { ...c.vestiario.times, [c.timeId]: { ...meu, entrosamento: treinarEntrosamento(meu.entrosamento, TREINO.rende * fator) } },
       treinos: [...c.vestiario.treinos, treino].slice(-TREINO.guardados),
     },
   }

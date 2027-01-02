@@ -134,8 +134,7 @@ try {
       await tocar('Time')
       await clicar(`[...document.querySelectorAll('.clube [role=tab]')][1].click()`)
       await clicar(`document.querySelectorAll('.treino-clube > .grupo input')[1].click()`)
-      await clicar(`document.querySelector('.em-equipe .grupo input').click()`)
-      await clicar(`document.querySelectorAll('.em-equipe .grupo input')[2].click()`)
+      await clicar(`document.querySelectorAll('.quem-planeja input')[1].click()`)
     }
     await abrirCarreira(2)
     await js(`IDBObjectStore.prototype.put = () => { throw new DOMException('foto', 'QuotaExceededError') }`)
@@ -177,7 +176,7 @@ try {
     await tocar('Avançar')
     await esperar(`document.querySelectorAll('.avancando .serie').length > 3`)
     await foto('avancando')
-    // O primeiro treino contra outro time é na quarta.
+    // O dia seguinte a uma série é de descanso, sem treino contra outro time.
     for (let i = 0; i < 3 && !(await js(`!!document.querySelector('[aria-label="Treino"]')`)); i++) {
       await tocar('Continuar')
       await tocar('Avançar')

@@ -7,6 +7,7 @@ import { aplicarSerie, chanceEsperada } from '../../src/mundo/desempenho'
 import { inverterSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, semanaAbsoluta, seriesDoDia } from '../../src/mundo/temporada'
 import { salaDe, type EstadoJogador, type Sala } from '../../src/mundo/vestiario'
+import { definirTreinos } from '../../src/mundo/treinos'
 import { lerPack } from '../../src/pack/lerPack'
 import { POSICOES } from '../../src/tipos'
 import { jogarAte } from '../dia/apoio'
@@ -19,6 +20,8 @@ const mundo = lerPack({
   ...pack,
   'jogadores.csv': `${pack['jogadores.csv']!.trimEnd()}\nquase,Quase,t16,meio,20,83,90\nfraco,Fraco,t16,topo,18,60,90\n`,
 }).mundo!
+/** Sem treinos contra outros times, que gastariam energia. Metade dos períodos é individual, e o treino rende o normal. */
+const semEquipe = (c: Carreira) => definirTreinos(c, { dias: Array.from({ length: 7 }, () => ['individual', 'folga']), rivalId: null })
 const nova = (timeId = 't16', semente = 'desempenho') => criarCarreira(mundo, { id: 'c', manager: 'Zé', timeId, semente })
 const MODOS = { modoDraft: 'simulado', modoPartida: 'direta', estilo: 'medio', relogio: false } as const
 const rapido = (x: ConfigSerie) => placar((x.melhorDe + 1) / 2, 0)
@@ -176,7 +179,7 @@ describe('na carreira', () => {
   })
 
   it('avançar o dia muda quem jogou, e as séries do dia começam todas do mesmo estado', () => {
-    let c = nova('t1')
+    let c = semEquipe(nova('t1'))
     while (seriesDoDia(c.temporada, c.dia).length === 0) c = avancarDia(c, rapido).carreira
     const vistos: ConfigSerie[] = []
     const depois = avancarDia(c, (x) => { vistos.push(x); return simularSerie(x) }).carreira
@@ -206,7 +209,7 @@ describe('no fim do domingo', () => {
 
   it('recupera a energia, menos o treino da semana, sem passar de zero', () => {
     const cansados = { 't16-topo': { energia: -0.05, foco: { tipo: 'descanso' } }, 't16-cacador': { energia: -0.05, foco: { tipo: 'atributo', atributo: 'macro' }, intensidade: 'forte' }, 't16-meio': { energia: -0.05, foco: { tipo: 'atributo', atributo: 'macro' } }, 't16-atirador': { energia: -0.05 }, 't16-suporte': { energia: -0.001 } } as const
-    const c = domingo(com(nova(), cansados))
+    const c = domingo(com(semEquipe(nova()), cansados))
     expect(estado(c, 't16-topo').energia).toBeCloseTo(-0.01, 10)
     expect(estado(c, 't16-cacador').energia).toBeCloseTo(-0.021, 10)
     expect(estado(c, 't16-meio').energia).toBeCloseTo(-0.016, 10)

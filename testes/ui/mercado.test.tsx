@@ -69,8 +69,18 @@ describe('busca', () => {
     const c = nova()
     abrir(c)
     const daLiga = new Set(mundo.times.filter((t) => t.ligaId === mundo.times.find((x) => x.id === 'gra')!.ligaId).map((t) => t.id))
-    const esperados = buscar(c, { texto: '', precoMaximo: c.mercado.caixa.gra! }).filter((x) => daLiga.has(x.jogador.timeId))
+    const esperados = buscar(c, { texto: '', precoMaximo: c.mercado.caixa.gra! }).filter((x) => x.jogador.timeId === '' || daLiga.has(x.jogador.timeId))
     expect(linhas()).toHaveLength(Math.min(60, esperados.length))
+  })
+
+  it('os jogadores sem time aparecem com a região, e a liga filtra por ela', () => {
+    const c = nova()
+    abrir(c)
+    escolher('Situação', 'livre')
+    expect(linhas()).toHaveLength(60)
+    escolher('Liga', 'coreia')
+    expect(linhas()).toHaveLength(10)
+    for (const l of linhas()) expect(l.textContent).toMatch(/Sem time.*Coreia.*Livre/)
   })
 
   it('nome e posição combinam os filtros', () => {

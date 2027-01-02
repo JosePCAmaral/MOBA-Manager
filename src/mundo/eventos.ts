@@ -76,6 +76,6 @@ export function fazerEvento(c: Carreira): Carreira {
   })
   if (!efeito.cansa) return c
   const titulares = new Set(Object.values(escalarNaCarreira(c, c.timeId).jogadores).map((j) => j.id))
-  const jogadores = Object.fromEntries(Object.entries(c.vestiario.jogadores).map(([id, e]) => [id, titulares.has(id) ? { ...e, energia: limitarEnergia(e.energia - TREINO.energia) } : e]))
+  const jogadores = Object.fromEntries(Object.entries(c.vestiario.jogadores).map(([id, e]) => [id, titulares.has(id) ? { ...e, energia: limitarEnergia(e.energia - TREINO.energiaDoEvento) } : e]))
   return { ...c, vestiario: { ...c.vestiario, jogadores } }
 }

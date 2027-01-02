@@ -20,6 +20,7 @@ export function Busca({ carreira: c, abrir }: PropsDoTime & { abrir: (jogadorId:
   // Ao escolher qualquer filtro, a busca passa a olhar o mundo inteiro.
   const mudar = (parte: Partial<Campos>) => setX((antes) => ({ ...antes, ...(antes.situacao === 'alcance' && { situacao: 'todos' }), ...parte }))
   const times = useMemo(() => new Map(c.mundo.times.map((t) => [t.id, t])), [c.mundo.times])
+  const regioes = useMemo(() => new Map(c.mundo.regioes.map((r) => [r.id, r.nome])), [c.mundo.regioes])
   const lista = useMemo(() => {
     const { situacao } = x
     const filtros: Filtros = {
@@ -54,7 +55,7 @@ export function Busca({ carreira: c, abrir }: PropsDoTime & { abrir: (jogadorId:
               {lista.slice(0, NA_TELA).map(({ jogador: j, valor, fim }) => (
                 <tr key={j.id}>
                   <th scope="row"><button onClick={() => abrir(j.id)}><span className="oculto">{j.nick}, </span><span aria-hidden="true">{j.nick}</span><small>{NOME_POSICAO[j.posicao]}</small></button></th>
-                  <td><b>{calcularOver(j)}</b></td><td>{j.idade}</td><td>{times.get(j.timeId)?.nome ?? 'Sem time'}</td><td>{fim === null ? '–' : `Até a ${fim}ª`}</td><td>{valor > 0 ? dinheiro(valor) : 'Livre'}</td>
+                  <td><b>{calcularOver(j)}</b></td><td>{j.idade}</td><td>{times.get(j.timeId)?.nome ?? <>Sem time<small>{regioes.get(j.regiaoId)}</small></>}</td><td>{fim === null ? '–' : `Até a ${fim}ª`}</td><td>{valor > 0 ? dinheiro(valor) : 'Livre'}</td>
                 </tr>
               ))}
             </tbody>

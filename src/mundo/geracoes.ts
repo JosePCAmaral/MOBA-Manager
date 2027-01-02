@@ -1,7 +1,7 @@
 import { GERACOES, MERCADO, SOLOQ } from '../motor/constantes'
 import { calcularOver, gerarAtributos, gerarMaestrias } from '../motor/jogador'
 import { criarRng, escolherPeso, sortear, sortearEntre, sortearNormal, type Rng } from '../motor/rng'
-import { FUNCOES_STAFF, type Jogador, type MembroStaff, type Mundo, type Posicao } from '../tipos'
+import { FUNCOES_STAFF, POSICOES, type Jogador, type MembroStaff, type Mundo, type Posicao } from '../tipos'
 import type { Aposentado, Jovem, NumerosSoloQ } from './base'
 import type { Carreira } from './carreira'
 import { salarioNaLiga, type Contrato } from './contratos'
@@ -124,6 +124,30 @@ export function criarJovem(
     jovem: { ...jogador, categoria: p.categoria, progresso: {}, foco: { tipo: 'tecnico' }, jogosNaSemana: 0, observado: 0, soloq: semSoloQ() },
     carreira: { ...c, proximoId: c.proximoId + 1 },
   }
+}
+
+/** Põe jogadores sem time em cada região até ela ter `porRegiao`. As posições com menos gente vêm primeiro. */
+export function completarLivres(c: Carreira): Carreira {
+  const { porRegiao, idade: idades, abaixo, sobra } = MERCADO.livres
+  for (const regiaoId of new Set(c.mundo.ligas.map((l) => l.regiaoId))) {
+    const nivel = nivelDaRegiao(c.mundo, regiaoId)
+    for (let livres = c.mundo.jogadores.filter((j) => j.timeId === '' && j.regiaoId === regiaoId); livres.length < porRegiao;) {
+      const quantos = (p: Posicao) => livres.filter((j) => j.posicao === p).length
+      const posicao = POSICOES.reduce((m, p) => (quantos(p) < quantos(m) ? p : m))
+      const id = `g${c.proximoId}`
+      const rng = criarRng(`${c.semente}:livre:${id}`)
+      const idade = idades.de + Math.floor(sortear(rng) * (idades.ate - idades.de + 1))
+      const over = Math.round(limitar(nivel - sortearEntre(rng, abaixo.de, abaixo.ate), 30, 99))
+      const { de, a } = sobra.find((x) => idade <= x.ate)!
+      const jogador: Jogador = {
+        id, nick: criarNick(c, rng), timeId: '', regiaoId, posicao, idade, potencial: Math.min(99, over + Math.round(sortearEntre(rng, de, a))),
+        atributos: gerarAtributos({ id, posicao }, over), maestrias: gerarMaestrias({ id, posicao }, {}, c.mundo.campeoes),
+      }
+      c = porNoElenco({ ...c, proximoId: c.proximoId + 1 }, jogador, null)
+      livres = [...livres, jogador]
+    }
+  }
+  return c
 }
 
 /** O estado de quem chega ao elenco: neutro, e com todos os campeões em dia. */

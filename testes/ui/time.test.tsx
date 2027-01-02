@@ -14,7 +14,6 @@ import type { Jogador, MembroStaff, Mundo } from '../../src/tipos'
 import { App } from '../../src/ui/App'
 import { avancarDias } from '../../src/ui/carreira/avancarDias'
 import { TelaTime } from '../../src/ui/time/Time'
-import { nomeDoDia } from '../../src/ui/nomes'
 import { placar } from '../mundo/apoio'
 import { packComTorneio } from '../pack/packTeste'
 import { botao, memoria, tocar } from './apoio'
@@ -174,30 +173,45 @@ describe('treino', () => {
     await waitFor(async () => expect((await guardada()).vestiario.jogadores['t8-meio']!.foco.tipo).toBe('campeao'))
   })
 
-  it('a agenda de treinos mostra o dia e o adversário que acontecem de verdade', async () => {
+  const dias = () => lista('Treinos da semana').getAllByRole('listitem')
+
+  it('tocar em um período troca o que o time faz, e os adversários mostrados são os que acontecem', async () => {
     let c = nova()
     await abrir(c, 'Treino')
-    marcar('Em equipe')
-    marcar('2')
-    await waitFor(async () => expect((await guardada()).vestiario.planoTreinos.quantidade).toBe(2))
-    const mostrados = lista('Treinos marcados').getAllByRole('listitem').map((x) => x.textContent!)
+    marcar('Semana do time')
+    tocar(/^segunda de manhã: individual/)
+    tocar(/^segunda de manhã: folga/)
+    tocar(/^terça de tarde: em equipe/)
+    await waitFor(async () => expect((await guardada()).vestiario.planoTreinos.dias?.slice(0, 3)).toEqual([['equipe', 'equipe'], ['individual', 'individual'], ['individual', 'equipe']]))
+    expect((screen.getByRole('radio', { name: 'Eu decido' }) as HTMLInputElement).checked).toBe(true)
+    const mostrados = dias().map((x) => x.textContent!)
     c = await guardada()
-    expect(agendaDeTreinos(c).treinos).toHaveLength(mostrados.length)
+    const { treinos } = agendaDeTreinos(c)
+    expect(treinos.filter((t) => t.dia === 0)).toHaveLength(2)
     while (c.dia < 5) c = avancarDia(c, jogar).carreira
-    expect(c.vestiario.treinos.length).toBe(mostrados.length)
-    c.vestiario.treinos.forEach((t, i) => {
-      expect(mostrados[i]).toContain(nomeDoDia(t.dia))
-      expect(mostrados[i]).toContain(mundo.times.find((x) => x.id === t.rivalId)!.nome)
-    })
+    expect(c.vestiario.treinos.map(({ dia, periodo, rivalId }) => ({ dia, periodo, rivalId }))).toEqual(treinos)
+    for (const t of treinos) expect(mostrados[t.dia]).toContain(mundo.times.find((x) => x.id === t.rivalId)!.sigla)
+    marcar('O técnico decide')
+    await waitFor(async () => expect((await guardada()).vestiario.planoTreinos.dias).toBeNull())
+  })
+
+  it('as horas somam os períodos da semana, e o texto diz quanto rende o treino individual', async () => {
+    await abrir(nova(), 'Treino')
+    marcar('Semana do time')
+    const painel = () => screen.getByRole('region', { name: 'Horas da semana' }).textContent!
+    // De segunda a sexta, metade para cada coisa.
+    expect(painel()).toMatch(/Em equipe20 h.*Individual20 h.*Folga0 h.*rende o normal/)
+    tocar(/^segunda de tarde: em equipe/)
+    expect(painel()).toMatch(/Em equipe16 h.*Individual24 h.*rende 8% a mais/)
   })
 
   it('escolhe contra quem treinar, e o plano aparece na agenda', async () => {
     await abrir(nova(), 'Treino')
-    marcar('Em equipe')
+    marcar('Semana do time')
     tocar(/^Contra quem/)
     const rival = rivaisDaSemana(nova()).at(-1)!
     tocar(new RegExp(`Time ${rival}\\s*Liga`))
-    expect(lista('Treinos marcados').getAllByText(`Time ${rival}`).length).toBeGreaterThan(0)
+    expect(lista('Treinos da semana').getAllByRole('button', { name: new RegExp(`contra Time ${rival}$`) }).length).toBeGreaterThan(0)
     await waitFor(async () => expect((await guardada()).vestiario.planoTreinos.rivalId).toBe(rival))
   })
 
@@ -219,26 +233,30 @@ describe('treino', () => {
     expect(texto(com(23, 77))).toBe(texto(com(23, 78)))
   })
 
-  it('o painel em equipe dá o motivo certo de não haver treino', () => {
+  it('a semana do time mostra o jogo, o descanso e por que não há treino em equipe', () => {
     const c = nova()
     const ver = (x: Carreira) => {
       cleanup()
       render(<TelaTime carreira={x} menu={null} serieAberta={false} mudar={() => {}} />)
       irPara('Treino')
-      marcar('Em equipe')
-      return screen.getByRole('region', { name: 'Plano' }).textContent!
+      marcar('Semana do time')
+      return screen.getByRole('tabpanel').textContent!
     }
-    const com = (dia: number, quantidade: 0 | 1, treinos: Carreira['vestiario']['treinos'] = []) => ({ ...c, dia, vestiario: { ...c.vestiario, planoTreinos: { quantidade, rivalId: null }, treinos } })
-    expect(ver(com(4, 1))).toMatch(/entre terça e quinta/)
-    expect(ver(com(2, 0, [{ dia: 1, rivalId: 't1', placar: [1, 0], campeoes: [] }]))).toMatch(/Nenhum outro treino/)
-    expect(ver(com(2, 0))).toMatch(/Nenhum treino em equipe/)
+    ver(c)
+    expect(dias()[5]!.textContent).toMatch(/Jogo/)
+    expect(dias()[6]!.textContent).toMatch(/Jogo/)
+    ver({ ...c, dia: 7 })
+    expect(dias()[0]!.textContent).toMatch(/Descanso/)
+    const individual = Array.from({ length: 7 }, () => ['individual', 'individual'] as const)
+    expect(ver({ ...c, dia: 6 })).toMatch(/Não há mais dias de treino/)
+    expect(ver({ ...c, dia: 2, vestiario: { ...c.vestiario, planoTreinos: { dias: individual, rivalId: null } } })).toMatch(/Nenhum treino em equipe marcado/)
   })
 
   it('depois do último dia do ano, não marca treino em uma semana que não existe', () => {
     render(<TelaTime carreira={nova(mundo, { dia: diasDoAno(mundo) })} menu={null} serieAberta={false} mudar={() => {}} />)
     irPara('Treino')
-    marcar('Em equipe')
-    expect(screen.queryByRole('list', { name: 'Treinos marcados' })).toBeNull()
+    marcar('Semana do time')
+    expect(screen.queryByRole('list', { name: 'Treinos da semana' })).toBeNull()
     expect(screen.queryByText(/Semana 15/)).toBeNull()
   })
 })

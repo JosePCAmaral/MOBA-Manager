@@ -75,7 +75,7 @@ describe('escalação', () => {
 
   it('a minha série começa com os titulares escolhidos e o estado de cada um, sendo eu o time a ou o b', () => {
     let c = definirTitular(nova(), 'meio', 'outro')
-    c = definirTreinos(c, { quantidade: 0, rivalId: null }) // Um treino antes da série gastaria energia.
+    c = definirTreinos(c, { dias: Array.from({ length: 7 }, () => ['individual', 'folga']), rivalId: null }) // Um treino antes da série gastaria energia.
     c = ateMinha({ ...c, vestiario: com(com(c.vestiario, 'outro', { forma: 0.02 }), 't16-topo', { energia: -0.01 }) })
     const minha = minhaSerieDeHoje(c)!.serie
     const rival = minha.a === 't16' ? minha.b : minha.a
@@ -112,10 +112,11 @@ describe('entrosamento', () => {
 describe('passo entre o worker e a tela', () => {
   it('leva só os jogadores que mudaram, e aplicá-lo dá a mesma carreira', () => {
     const antes = nova()
-    const mudado = { ...mundo.jogadores[3]!, idade: 30 }
+    const { jogadores } = antes.mundo
+    const mudado = { ...jogadores[3]!, idade: 30 }
     const depois: Carreira = {
       ...antes, dia: 1, vestiario: com(antes.vestiario, 't1-topo', { forma: 0.01 }),
-      mundo: { ...mundo, jogadores: mundo.jogadores.map((j, i) => (i === 3 ? mudado : j)), staff: [{ id: 'x', nome: 'X', timeId: '', funcao: 'olheiro', qualidade: 50 }] },
+      mundo: { ...mundo, jogadores: jogadores.map((j, i) => (i === 3 ? mudado : j)), staff: [{ id: 'x', nome: 'X', timeId: '', funcao: 'olheiro', qualidade: 50 }] },
     }
     const passo = montarPasso(antes, depois, null)
     expect(passo.jogadores).toEqual([mudado])

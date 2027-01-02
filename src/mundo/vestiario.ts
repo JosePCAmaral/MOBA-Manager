@@ -36,8 +36,12 @@ export interface EstadoTime {
   ultimaEscalacao: string[]
 }
 
-/** Um treino contra outro time. O placar e os campeões começam pelo meu. */
-export interface TreinoEquipe { dia: number; rivalId: string; placar: [number, number]; campeoes: string[] }
+/** O que o time faz em um período de um dia de treino. */
+export type Sessao = 'equipe' | 'individual' | 'folga'
+export type DiaDeSessoes = readonly [Sessao, Sessao]
+
+/** Um treino contra outro time. O placar e os campeões começam pelo meu. `periodo`: 0 de manhã, 1 à tarde. */
+export interface TreinoEquipe { dia: number; periodo: number; rivalId: string; placar: [number, number]; campeoes: string[] }
 
 /** Tudo o que muda de uma semana para outra. */
 export interface Vestiario {
@@ -46,7 +50,10 @@ export interface Vestiario {
   times: Record<string, EstadoTime>
   /** Só as posições que escolhi. Nas outras, decide o técnico. */
   titulares: Partial<Record<Posicao, string>>
-  planoTreinos: { quantidade: 'tecnico' | 0 | 1 | 2; rivalId: string | null }
+  /** `dias`: o que fazer de segunda a domingo, nos dias de treino. Nulo: o técnico decide. */
+  planoTreinos: { dias: DiaDeSessoes[] | null; rivalId: string | null }
+  /** O que o time já fez nesta semana. A chave é o dia dela, e 0 é segunda-feira. */
+  sessoesFeitas: Partial<Record<number, readonly Sessao[]>>
   /** Os últimos do meu time nesta temporada. */
   treinos: TreinoEquipe[]
   patch: { numero: number; semana: number; efeitos: Patch; proximo: { semana: number; mudancas: Patch } | null }
@@ -74,7 +81,8 @@ export function criarVestiario(mundo: Mundo): Vestiario {
     jogadores: Object.fromEntries(mundo.jogadores.map((j) => [j.id, estadoNeutro()])),
     times: Object.fromEntries(mundo.times.map((t): [string, EstadoTime] => [t.id, { entrosamento: ENTROSAMENTO.inicial, ultimaEscalacao: [] }])),
     titulares: {},
-    planoTreinos: { quantidade: 'tecnico', rivalId: null },
+    planoTreinos: { dias: null, rivalId: null },
+    sessoesFeitas: {},
     treinos: [],
     patch: { numero: 0, semana: 0, efeitos: {}, proximo: null },
     trocasStaff: [],

@@ -249,7 +249,7 @@ describe('contratos que acabam', () => {
     const d = dispensarDoTime(c, par.id)
     expect(balancoDoAno(d).sairam).toContainEqual({ jogadorId: par.id, nick: par.nick, timeId: '', naVirada: false })
     const unico = elenco(c).find((j) => elenco(c).filter((y) => y.posicao === j.posicao).length === 1)!
-    const semBase = { ...c, base: { ...c.base!, jovens: [] } }
+    const semBase = { ...c, base: { ...c.base!, jovens: [] }, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.filter((j) => j.timeId !== '') } }
     const livre = { ...unico, id: 'livre', nick: 'Livre', timeId: '' }
     const e = transferir(comMais(rico(semBase), [livre]), { jogadorId: unico.id, para: 'pan', valor: 1, contrato: c.mercado.contratos[unico.id]! })
     expect(achar(e, 'livre').timeId).toBe('gra')

@@ -61,16 +61,36 @@ describe('os números da soloQ', () => {
     expect(pontos('macro', 20)).toBe(pontos('macro', 0))
   })
 
-  it('o ranking vai do maior ao menor, inclui só os meus jovens, e o filtro mantém o lugar', () => {
+  it('o ranking vai do maior ao menor, junta os talentos, a minha base e os profissionais da região, e os filtros mantêm o lugar', () => {
     const c = nova()
     const lista = rankingDaSoloQ(c, { regiaoId: 'brasil' })
-    expect(lista).toHaveLength(40)
-    expect(lista.map((x) => x.lugar)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1))
-    for (let i = 1; i < 40; i++) expect(lista[i - 1]!.jovem.soloq.pontos).toBeGreaterThanOrEqual(lista[i]!.jovem.soloq.pontos)
-    expect(new Set(lista.map((x) => x.jovem.timeId))).toEqual(new Set(['', 'gra']))
+    const daLiga = new Set(c.mundo.times.filter((t) => t.ligaId === 'brasil').map((t) => t.id))
+    const profissionais = c.mundo.jogadores.filter((j) => daLiga.has(j.timeId)).map((j) => j.id)
+    expect(lista).toHaveLength(40 + profissionais.length)
+    expect(lista.map((x) => x.lugar)).toEqual(lista.map((_, i) => i + 1))
+    for (let i = 1; i < lista.length; i++) expect(lista[i - 1]!.soloq.pontos).toBeGreaterThanOrEqual(lista[i]!.soloq.pontos)
+    const jovens = rankingDaSoloQ(c, { regiaoId: 'brasil', quem: 'jovens' })
+    expect(jovens).toEqual(lista.filter((x) => x.jovem))
+    expect(new Set(jovens.map((x) => x.jogador.timeId))).toEqual(new Set(['', 'gra']))
+    expect(new Set(rankingDaSoloQ(c, { regiaoId: 'brasil', quem: 'profissionais' }).map((x) => x.jogador.id))).toEqual(new Set(profissionais))
     const meio = rankingDaSoloQ(c, { regiaoId: 'brasil', posicao: 'meio' })
-    expect(meio).toEqual(lista.filter((x) => x.jovem.posicao === 'meio'))
+    expect(meio).toEqual(lista.filter((x) => x.jogador.posicao === 'meio'))
     expect(rankingDaSoloQ(c, { regiaoId: 'coreia' })).toHaveLength(30)
+  })
+
+  it('os profissionais somam jogos toda semana, ficam quase sempre no alto, e quem troca de liga sai', () => {
+    const c = semanas(nova(), 8)
+    const lista = rankingDaSoloQ(c, { regiaoId: 'brasil' })
+    const topo = lista.slice(0, 30).filter((x) => !x.jovem).length
+    expect(topo).toBeGreaterThanOrEqual(18)
+    expect(topo).toBeLessThan(30)
+    const { id } = lista.find((x) => !x.jovem)!.jogador
+    const antes = c.base!.profissionais![id]!
+    expect(Object.values(antes.campeoes).reduce((n, x) => n + x.jogos, 0)).toBe(antes.jogos)
+    expect(semanas(c, 1).base!.profissionais![id]!.jogos).toBeGreaterThan(antes.jogos)
+    const foi = { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => (j.id === id ? { ...j, timeId: '' } : j)) } }
+    expect(rankingDaSoloQ(foi, { regiaoId: 'brasil' }).some((x) => x.jogador.id === id)).toBe(false)
+    expect(semanas(foi, 1).base!.profissionais![id]).toBeUndefined()
   })
 })
 

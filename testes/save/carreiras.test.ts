@@ -27,6 +27,8 @@ const deAntesDoVestiario = (c: Carreira): Carreira => {
   return { ...c, mercado: criarMercado(c.mundo, c.semente, c.temporada.numero), vestiario: { ...neutro, jogadores: Object.fromEntries(c.mundo.jogadores.map((j) =>
     [j.id, { ...neutro.jogadores[j.id]!, usos: Object.fromEntries(Object.keys(j.maestrias).map((id) => [id, semanaAbsoluta(c)])) }])) } }
 }
+/** Antes da versão 6 não havia jogadores livres criados pelo jogo. */
+const semLivres = <T extends Pick<Carreira, 'mundo'>>(c: T): T => ({ ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.filter((j) => j.timeId !== '') } })
 const avancar = (c: Carreira) => avancarDia(c, rapido).carreira
 const ateMinha = (c: Carreira): Carreira => {
   const { carreira, parada } = avancarDia(c, rapido)
@@ -163,7 +165,7 @@ describe('carreiras salvas', () => {
   it('versão antiga passa pelas migrações, uma a uma', async () => {
     const c = deAntesDoVestiario(nova())
     await carreiras.guardar(1, c)
-    const { manager, ...resto } = c
+    const { manager, ...resto } = semLivres(c)
     await mudar('1:0', { ...resto, versao: -1, nome: manager })
     const r = await abrir(1, outra({ migracoes: {
       [-1]: (x: { nome: string }) => { const { nome, ...y } = x; return { ...y, versao: 0, tecnico: nome } },
@@ -296,7 +298,7 @@ describe('duas abas', () => {
   it('uma carreira de antes da staff abre, com a staff vazia', async () => {
     const c = deAntesDoVestiario(nova())
     await carreiras.guardar(1, c)
-    const { staff: _, ...antigo } = c.mundo
+    const { staff: _, ...antigo } = semLivres(c).mundo
     await mudar('1:0', { ...c, versao: 1, mundo: antigo })
     expect((await abrir(1)).carreira).toEqual(c)
   })
@@ -314,7 +316,7 @@ describe('duas abas', () => {
     await carreiras.guardar(1, meio)
     await carreiras.guardarSerie(1, noMeio(meio))
     const { vestiario: _, ...resto } = meio
-    const { patchSemanas: __, ...antigo } = meio.mundo
+    const { patchSemanas: __, ...antigo } = semLivres(meio).mundo
     await mudar('1:0', { ...resto, versao: 2, mundo: antigo })
     const r = await abrir(1)
     expect(r.carreira).toEqual(meio)
@@ -326,7 +328,7 @@ describe('duas abas', () => {
   it('uma carreira da versão 2 com mais de 8 semanas não perde maestria ao abrir', async () => {
     const c: Carreira = { ...nova(), dia: 70, temporada: { ...nova().temporada, numero: 3 } }
     const passar = MIGRACOES[2] as unknown as (x: Carreira) => Carreira
-    const migrada = passar({ ...c, versao: 2 })
+    const migrada = { ...passar({ ...c, versao: 2 }), vestiario: { ...passar({ ...c, versao: 2 }).vestiario, sessoesFeitas: {} } }
     const antes = new Map(migrada.mundo.jogadores.map((j) => [j.id, j.maestrias]))
     const depois = virarSemana({ ...migrada, dia: 77 })
     for (const j of depois.mundo.jogadores) for (const [id, m] of Object.entries(antes.get(j.id)!)) expect(j.maestrias[id]!).toBeGreaterThanOrEqual(m)
@@ -334,9 +336,31 @@ describe('duas abas', () => {
 
   /** Como a versão 3 guardava: sem dinheiro, base, aposentados nem as colunas novas das planilhas. */
   const comoNaVersao3 = (c: Carreira) => {
-    const { mercado: _, base: _b, aposentados: _a, proximoId: _p, mundo: { nicks: _n, competicoesDaBase: _c, regras: { estrangeiros: _e, ...regras }, jogadores, ...m }, ...resto } = c
-    return { ...resto, versao: 3, mundo: { ...m, regras, jogadores: jogadores.map(({ regiaoId: _r, ...j }) => j) } }
+    const { mercado: _, base: _b, aposentados: _a, proximoId: _p, vestiario: { sessoesFeitas: _s, ...vestiario }, mundo: { nicks: _n, competicoesDaBase: _c, regras: { estrangeiros: _e, ...regras }, jogadores, ...m }, ...resto } = c
+    return { ...resto, versao: 3, vestiario: { ...vestiario, planoTreinos: { quantidade: 'tecnico', rivalId: null } }, mundo: { ...m, regras, jogadores: jogadores.filter((j) => j.timeId !== '').map(({ regiaoId: _r, ...j }) => j) } }
   }
+
+  it('carreira da versão 5 no meio do ano abre com o plano de treinos parecido, os profissionais na soloQ e jogadores livres', async () => {
+    const c = Array.from({ length: 9 }).reduce<Carreira>((x) => (minhaSerieDeHoje(x) ? avancar(registrarMinhaSerie(x, terminada(x))) : avancar(x)), nova())
+    const antiga = (quantidade: 'tecnico' | 0 | 2) => {
+      const { sessoesFeitas: _, ...vestiario } = c.vestiario
+      const { profissionais: __, ...base } = c.base!
+      return { ...semLivres(c), versao: 5, base, vestiario: { ...vestiario, planoTreinos: { quantidade, rivalId: 't1' }, treinos: [{ dia: 8, rivalId: 't1', placar: [2, 0], campeoes: [] }] } }
+    }
+    await carreiras.guardar(1, c)
+    const ler = async (quantidade: 'tecnico' | 0 | 2) => {
+      await mudar('1:0', antiga(quantidade))
+      return (await abrir(1)).carreira
+    }
+    const lida = await ler(2)
+    expect(lida.vestiario).toMatchObject({ planoTreinos: { dias: null, rivalId: 't1' }, sessoesFeitas: {}, treinos: [{ dia: 8, periodo: 1, rivalId: 't1' }] })
+    expect(Object.keys(lida.base!.profissionais!).length).toBeGreaterThan(20)
+    for (const regiao of new Set(lida.mundo.ligas.map((l) => l.regiaoId))) expect(lida.mundo.jogadores.filter((j) => j.timeId === '' && j.regiaoId === regiao)).toHaveLength(10)
+    expect(new Set(lida.mundo.jogadores.map((j) => j.id)).size).toBe(lida.mundo.jogadores.length)
+    expect(avancar(lida).dia).toBe(c.dia + 1)
+    // Quem não queria treinar contra ninguém continua sem treinar.
+    expect((await ler(0)).vestiario.planoTreinos.dias).toEqual(Array.from({ length: 7 }, () => ['individual', 'individual']))
+  })
 
   it('carreira da versão 3 no meio de uma série abre e a série continua igual', async () => {
     const c = ateMinha(nova())
@@ -347,7 +371,7 @@ describe('duas abas', () => {
     const r = await abrir(1)
     expect(r.aviso).toBeNull()
     expect(r.serie!.serie).toEqual(d.serie)
-    expect(r.carreira).toEqual({ ...c, mercado: criarMercado(c.mundo, c.semente, 1) })
+    expect(r.carreira).toEqual({ ...c, mercado: criarMercado(c.mundo, c.semente, 1), vestiario: { ...c.vestiario, sessoesFeitas: {} } })
     // O resultado da série e os dias seguintes não mudam.
     const fim = jogarAte(r.serie!, (x) => x.fase === 'fim')
     expect(avancar(registrarMinhaSerie(r.carreira, fim)).temporada).toEqual(avancar(registrarMinhaSerie(c, jogarAte(d, (x) => x.fase === 'fim'))).temporada)

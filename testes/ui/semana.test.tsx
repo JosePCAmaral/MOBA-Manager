@@ -10,7 +10,10 @@ import { criarBanco } from '../../src/save/banco'
 import { criarCarreiras } from '../../src/save/carreiras'
 import type { Atributo, Mundo } from '../../src/tipos'
 import { App } from '../../src/ui/App'
+import { Inicio } from '../../src/ui/carreira/Inicio'
 import { Avisos } from '../../src/ui/carreira/Semana'
+import { minhaFase, tabelaDaFase } from '../../src/mundo/consultas'
+import { agendaDeTreinos } from '../../src/mundo/treinos'
 import { Draft } from '../../src/ui/draft/Draft'
 import { TelaMundo } from '../../src/ui/mundo/Mundo'
 import { FichaTime } from '../../src/ui/time/FichaTime'
@@ -228,4 +231,28 @@ it('a ficha de outro time mostra os reservas', () => {
   unmount()
   render(<FichaTime carreira={cena()} timeId="t3" fechar={() => {}} />)
   expect(screen.queryByRole('list', { name: 'Reservas' })).toBeNull()
+})
+
+describe('o Início', () => {
+  const abrir = (c: Carreira) => { cleanup(); render(<Inicio carreira={c} serie={null} erro={null} menu={null} avancar={() => {}} jogar={() => {}} continuar={() => {}} ir={() => {}} />) }
+
+  it('a tabela mostra todos os times do meu grupo, e a linha do meu time fica marcada', () => {
+    const c = cena({})
+    abrir(c)
+    const linhas = within(screen.getByRole('region', { name: 'Sua competição' })).getAllByRole('row').slice(1)
+    expect(linhas).toHaveLength(tabelaDaFase(c.mundo, c.temporada, minhaFase(c)!)!.find((g) => g.some((l) => l.timeId === 't8'))!.length)
+    expect(linhas.filter((l) => l.className === 'eu').map((l) => l.textContent)).toEqual([expect.stringContaining('Time t8')])
+  })
+
+  it('cada dia da semana diz contra quem é o treino ou o jogo', () => {
+    const c = cena({})
+    abrir(c)
+    const dias = within(screen.getByRole('list', { name: 'Sua semana' })).getAllByRole('listitem').map((x) => x.getAttribute('aria-label')!)
+    const { treinos } = agendaDeTreinos(c)
+    expect(treinos.length).toBeGreaterThan(3)
+    for (const t of treinos) expect(dias[t.dia]).toContain(`treino contra Time ${t.rivalId}`)
+    expect(dias[5]).toMatch(/^sábado, jogo contra/)
+    abrir(cena({ dia: 7 }))
+    expect(within(screen.getByRole('list', { name: 'Sua semana' })).getAllByRole('listitem')[0]!.getAttribute('aria-label')).toBe('segunda, descanso')
+  })
 })

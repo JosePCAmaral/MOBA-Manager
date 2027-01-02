@@ -19,6 +19,8 @@ type Antiga3 = Omit<Carreira, 'mercado' | 'base' | 'financas' | 'aposentados' | 
   }
 }
 
+interface Antiga5 { vestiario: { planoTreinos: { quantidade: 'tecnico' | 0 | 1 | 2; rivalId: string | null }; treinos: object[] } }
+
 export type Migracoes = Record<number, (antiga: never) => unknown>
 /** Versão -> como passar dela para a seguinte. Ao mudar o formato da carreira, some 1 em CARREIRA.versaoSave e escreva a passagem aqui.
  * `mercado`, `base` e `financas` podem chegar nulos: `completarCarreira` só os cria depois da última passagem. */
@@ -53,6 +55,14 @@ export const MIGRACOES: Migracoes = {
   },
   // O extrato, a torcida e o que a org vende. Carreiras antigas usam marcas genéricas.
   4: (c: { mundo: object }) => ({ ...c, versao: 5, financas: null, mundo: { ...c.mundo, patrocinadores: [] } }),
+  // Dois períodos de treino por dia. Quem não queria treinar contra outros times continua só com o individual.
+  5: (c: Antiga5) => ({
+    ...c, versao: 6, vestiario: {
+      ...c.vestiario, sessoesFeitas: {},
+      planoTreinos: { dias: c.vestiario.planoTreinos.quantidade === 0 ? Array.from({ length: 7 }, () => ['individual', 'individual']) : null, rivalId: c.vestiario.planoTreinos.rivalId },
+      treinos: c.vestiario.treinos.map((t) => ({ ...t, periodo: 1 })),
+    },
+  }),
 }
 
 export class VersaoNova extends Error {}

@@ -9,8 +9,8 @@ import { competicaoEmAndamento, criarTemporadaDaBase, refazerVagas } from './com
 import { chegando, comMovimento, folgaNaFolha, podePagar, salarioNaLiga, semPendencias, type Contrato } from './contratos'
 import { lancar, motivoDoSaldo } from './financas'
 import { focoDoTecnico, treinarSemana } from './evolucao'
-import { contratoDeReferencia, criarJovem, nivelDaRegiao, porNoElenco, semSoloQ, tirarDoMundo } from './geracoes'
-import { comHistorico, completarSoloQ, podarSoloQ, regioesDaSoloQ } from './soloq'
+import { completarLivres, contratoDeReferencia, criarJovem, nivelDaRegiao, porNoElenco, semSoloQ, tirarDoMundo } from './geracoes'
+import { comHistorico, comProfissionais, completarSoloQ, podarSoloQ, regioesDaSoloQ } from './soloq'
 import { fimDe, semanaAbsoluta, semanasDoAno, type Temporada } from './temporada'
 import { estadoNeutro, semTitular, type EstadoJogador, type Foco } from './vestiario'
 
@@ -44,6 +44,8 @@ export interface Base {
   temporadas: Record<CategoriaBase, Temporada>
   /** Ids dos jovens que o olheiro acompanha. */
   observando: string[]
+  /** jogadorId -> os números na soloQ de quem joga a liga principal da minha região. Falta nas carreiras de antes dele, até a próxima abertura. */
+  profissionais?: Record<string, NumerosSoloQ>
   /** O que mudou na minha base na última virada do ano. */
   relatorio: { jovemId: string; nick: string; texto: 'subiu' | 'saiu' | 'assinou' }[]
   /** Observações que terminaram no último domingo. */
@@ -219,7 +221,7 @@ export function criarBase(c: Carreira): Carreira {
     for (const cat of CATEGORIAS_BASE) c = completarCategoria(c, id, cat, BASE.idadeInicial[cat])
     if (id === times[0]) c = regioesDaSoloQ(c).reduce(completarSoloQ, c)
   }
-  return abrirTemporadas(comHistorico(c, (j) => j.timeId === c.timeId))
+  return abrirTemporadas(comProfissionais(completarLivres(comHistorico(c, (j) => j.timeId === c.timeId))))
 }
 
 const abrirTemporadas = (c: Carreira): Carreira =>
@@ -364,5 +366,5 @@ export function virarBase(c: Carreira): Carreira {
   return { ...c, base: { ...c.base!, relatorio, mexi: false } }
 }
 
-/** As competições da base do ano novo, com os times já definidos. */
-export const abrirBase = (c: Carreira): Carreira => (c.base ? abrirTemporadas(c) : c)
+/** As competições da base e a soloQ dos profissionais no ano novo, com os times já definidos. */
+export const abrirBase = (c: Carreira): Carreira => (c.base ? abrirTemporadas(comProfissionais({ ...c, base: { ...c.base, profissionais: {} } })) : c)

@@ -7,8 +7,8 @@ import { virarAno } from '../../src/mundo/viradaDoAno'
 import { aplicarSerie, overDaEscalacao } from '../../src/mundo/desempenho'
 import { simularSerie } from '../../src/mundo/simularSerie'
 import { configDaSerie, seriesDoDia } from '../../src/mundo/temporada'
-import { adversariosPossiveis, agendaDeTreinos, campDe, definirTreinos, podeSurgirSerie, previsaoDeEnergia, rivaisDaSemana, treinarEmEquipe } from '../../src/mundo/treinos'
-import { escalarNaCarreira, salaDe, type EstadoJogador } from '../../src/mundo/vestiario'
+import { adversariosPossiveis, agendaDeTreinos, campDe, definirTreinos, podeSurgirSerie, previsaoDeEnergia, rendimentoIndividual, rivaisDaSemana, semanaDeTreinos, sessoesDoDia, tipoDoDia, treinarHoje } from '../../src/mundo/treinos'
+import { escalarNaCarreira, salaDe, type DiaDeSessoes, type EstadoJogador } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { montarPasso, temPlacares } from '../../src/ui/carreira/avancarDias'
 import { jogarAte } from '../dia/apoio'
@@ -35,6 +35,9 @@ function passar(c: Carreira, ate: (c: Carreira) => boolean): Carreira {
 const ateDia = (c: Carreira, dia: number) => passar(c, (x) => x.dia >= dia)
 const regiaoDe = (c: Carreira, id: string) => c.mundo.ligas.find((l) => l.id === c.mundo.times.find((t) => t.id === id)!.ligaId)!.regiaoId
 const naCopa = (c: Carreira) => Object.values(c.temporada.competicoes['copa']!.entradas!).flat()
+/** O mesmo plano em todos os dias de treino. */
+const plano = (c: Carreira, dia: DiaDeSessoes, rivalId: string | null = null) => definirTreinos(c, { dias: Array.from({ length: 7 }, () => dia), rivalId })
+const joga = (c: Carreira, dia: number) => seriesDoDia(c.temporada, dia).some((x) => [x.serie.a, x.serie.b].includes(c.timeId))
 /** Segunda-feira da semana da Copa, vista por um time que está nela e por um que não está. */
 const copa = (sedes = '') => ateDia(nova('t1', mundoCom(sedes)), 49)
 const como = (c: Carreira, timeId: string): Carreira => ({ ...c, timeId })
@@ -101,13 +104,14 @@ describe('com quem dá para treinar', () => {
 })
 
 describe('o que a tela de treino mostra', () => {
-  it('os rivais da semana podem treinar em algum dia dela; depois do último dia de treino, os da próxima', () => {
+  it('os rivais da semana podem treinar em algum dia dela; sem mais dias de treino, os da próxima', () => {
     const c = nova()
-    const em = (dias: number[], x = c) => new Set(dias.flatMap((d) => adversariosPossiveis(x, d)))
+    const em = (de: number, x = c) => new Set([0, 1, 2, 3, 4, 5, 6].map((i) => de + i).filter((d) => tipoDoDia(x, d) === 'treino').flatMap((d) => adversariosPossiveis(x, d)))
     expect(rivaisDaSemana(c).length).toBeGreaterThan(0)
-    expect(new Set(rivaisDaSemana(c))).toEqual(em([1, 2, 3]))
-    const sexta = { ...c, dia: 4 }
-    expect(new Set(rivaisDaSemana(sexta))).toEqual(em([8, 9, 10], sexta))
+    expect(new Set(rivaisDaSemana(c))).toEqual(em(0))
+    const domingo = { ...c, dia: 6 }
+    expect(tipoDoDia(c, 6)).not.toBe('treino')
+    expect(new Set(rivaisDaSemana(domingo))).toEqual(em(7, domingo))
   })
 
   it('a previsão de energia nunca melhora ao aumentar a intensidade', () => {
@@ -133,83 +137,122 @@ describe('o que a tela de treino mostra', () => {
 })
 
 describe('a agenda da semana', () => {
-  it('o adversário escolhido define o dia: se ele só pode em outro dia de treino, o treino vai para lá', () => {
-    const c = nova()
-    const rivalId = rivaisDaSemana(c).find((id) => c.mundo.times.find((t) => t.id === id)!.ligaId === 'l1')!
-    const ocupado = { ...c, temporada: { ...c.temporada, competicoes: Object.fromEntries(Object.entries(c.temporada.competicoes).map(([id, x]) => [id, {
-      ...x, fases: x.fases.map((f) => ({ ...f, series: f.series.map((s, i, todas) => (i === todas.findIndex((y) => (y.a === rivalId || y.b === rivalId) && y.a !== 't1' && y.b !== 't1') ? { ...s, dia: 2 } : s)) })),
-    }])) } }
-    expect(adversariosPossiveis(ocupado, 2)).not.toContain(rivalId)
-    const livre = TREINO.dias[1].find((d) => adversariosPossiveis(ocupado, d).includes(rivalId))!
-    expect(livre).toBeDefined()
-    expect(agendaDeTreinos(definirTreinos(ocupado, { quantidade: 1, rivalId })).treinos).toEqual([{ dia: livre, rivalId }])
-    expect(agendaDeTreinos(definirTreinos(ocupado, { quantidade: 1, rivalId: null })).treinos[0]!.dia).toBe(2)
+  it('o dia seguinte à última série da semana é de descanso, e os outros sem série são de treino', () => {
+    for (const time of ['t1', 't4', 't9', 't12']) {
+      const c = nova(time)
+      let semanas = 0
+      for (let segunda = 0; segunda < 35; segunda += 7) {
+        const dias = Array.from({ length: 7 }, (_, i) => segunda + i)
+        const ultima = Math.max(...dias.filter((d) => joga(c, d)))
+        if (ultima < 0) continue // A fase seguinte ainda não tem séries.
+        semanas++
+        expect(tipoDoDia(c, ultima)).toBe('serie')
+        expect(tipoDoDia(c, ultima + 1)).toBe(joga(c, ultima + 1) ? 'serie' : 'descanso')
+        for (const d of dias.filter((x) => !joga(c, x) && x !== ultima + 1 && !(x === segunda && segunda > 0 && joga(c, x - 1)))) {
+          expect(tipoDoDia(c, d), `${time} ${d}`).toBe('treino')
+          expect(sessoesDoDia(c, d)).toHaveLength(2)
+        }
+      }
+      expect(semanas).toBeGreaterThan(1)
+    }
   })
 
-  it('uma semana com série tem um treino na quarta; sem série, dois, na terça e na quinta, com times diferentes', () => {
-    expect(agendaDeTreinos(nova()).treinos.map((t) => t.dia)).toEqual([2])
-    const ferias = agendaDeTreinos(ateDia(nova(), 84))
-    expect(ferias.treinos.map((t) => t.dia)).toEqual([85, 87])
-    expect(new Set(ferias.treinos.map((t) => t.rivalId)).size).toBe(2)
+  it('entre duas séries da mesma semana, o time treina em vez de descansar', () => {
+    const c = nova('t9')
+    const fases = c.temporada.competicoes
+    const dias = [1, 3]
+    let i = 0
+    const duas = { ...c, temporada: { ...c.temporada, competicoes: Object.fromEntries(Object.entries(fases).map(([id, x]) => [id, {
+      ...x, fases: x.fases.map((f) => ({ ...f, series: f.series.map((s) => ([s.a, s.b].includes('t9') ? { ...s, dia: dias[i++] ?? 80 + i } : s)) })),
+    }])) } }
+    expect([0, 1, 2, 3, 4, 5].map((d) => tipoDoDia(duas, d))).toEqual(['treino', 'serie', 'treino', 'serie', 'descanso', 'treino'])
+  })
+
+  it('o técnico divide o dia entre treino individual e em equipe; cansado, tira o da equipe', () => {
+    const c = nova()
+    expect(sessoesDoDia(c, 1)).toEqual(['individual', 'equipe'])
+    expect(agendaDeTreinos(c).treinos.map((t) => t.periodo)).toEqual(agendaDeTreinos(c).treinos.map(() => 1))
+    const cansado = com(c, { energia: -0.04 })
+    expect(sessoesDoDia(cansado, 1)).toEqual(['individual', 'folga'])
+    expect(agendaDeTreinos(cansado)).toEqual({ treinos: [], motivo: 'descanso' })
+    expect(agendaDeTreinos(plano(c, ['individual', 'individual']))).toEqual({ treinos: [], motivo: 'descanso' })
+  })
+
+  it('com o meu plano, vale o que pus em cada dia da semana, mesmo com o time cansado', () => {
+    const dias: DiaDeSessoes[] = [['equipe', 'equipe'], ['folga', 'individual'], ...Array.from({ length: 5 }, (): DiaDeSessoes => ['individual', 'individual'])]
+    const c = com(definirTreinos(nova(), { dias, rivalId: null }), { energia: -0.05 })
+    expect([0, 1, 2].map((d) => sessoesDoDia(c, d))).toEqual(dias.slice(0, 3))
+    const { treinos } = agendaDeTreinos(c)
+    expect(treinos.map((t) => [t.dia, t.periodo])).toEqual([[0, 0], [0, 1]])
+    expect(treinos[0]!.rivalId).not.toBe(treinos[1]!.rivalId)
+    expect(() => definirTreinos(nova(), { dias: dias.slice(1), rivalId: null })).toThrow()
   })
 
   it('não treina em dia de série nem com quem vai enfrentar até domingo', () => {
-    // A liga do t9 joga quinta e sexta.
     for (let n = 9; n <= 16; n++) {
-      const c = definirTreinos(nova(`t${n}`), { quantidade: 2, rivalId: null })
-      const minhas = [3, 4].flatMap((d) => seriesDoDia(c.temporada, d)).map((x) => x.serie).filter((s) => s.a === c.timeId || s.b === c.timeId)
+      const c = plano(nova(`t${n}`), ['equipe', 'equipe'])
       const { treinos } = agendaDeTreinos(c)
-      expect(treinos.length).toBe(2)
+      expect(treinos.length).toBeGreaterThanOrEqual(4)
       for (const t of treinos) {
-        expect(minhas.map((s) => s.dia)).not.toContain(t.dia)
+        expect(joga(c, t.dia)).toBe(false)
+        const minhas = [0, 1, 2, 3, 4, 5, 6].filter((d) => d >= t.dia).flatMap((d) => seriesDoDia(c.temporada, d)).map((x) => x.serie).filter((s) => s.a === c.timeId || s.b === c.timeId)
         expect(minhas.flatMap((s) => [s.a, s.b])).not.toContain(t.rivalId)
         expect(seriesDoDia(c.temporada, t.dia).flatMap((x) => [x.serie.a, x.serie.b])).not.toContain(t.rivalId)
       }
     }
   })
 
-  it('vale o rival que escolhi, se ele puder; senão, o de força mais próxima', () => {
+  it('vale o rival que escolhi, nos dias em que ele pode; senão, o de força mais próxima', () => {
     const c = nova('t4')
     const rival = adversariosPossiveis(c, 2).at(-1)!
-    expect(agendaDeTreinos(definirTreinos(c, { quantidade: 1, rivalId: rival })).treinos).toEqual([{ dia: 2, rivalId: rival }])
+    const { treinos } = agendaDeTreinos(plano(c, ['individual', 'equipe'], rival))
+    for (const t of treinos) expect(t.rivalId === rival).toBe(adversariosPossiveis(c, t.dia).includes(rival))
+    expect(treinos.some((t) => t.rivalId === rival)).toBe(true)
     const over = (t: string) => overDaEscalacao(escalarNaCarreira(c, t))
-    const perto = agendaDeTreinos(definirTreinos(c, { quantidade: 1, rivalId: 't12' })).treinos[0]!.rivalId
-    const menor = Math.min(...adversariosPossiveis(c, 2).map((t) => Math.abs(over(t) - over('t4'))))
-    expect(Math.abs(over(perto) - over('t4'))).toBe(menor)
+    const perto = agendaDeTreinos(plano(c, ['individual', 'equipe'], 't12')).treinos[0]!
+    const menor = Math.min(...adversariosPossiveis(c, perto.dia).map((t) => Math.abs(over(t) - over('t4'))))
+    expect(Math.abs(over(perto.rivalId) - over('t4'))).toBe(menor)
   })
 
-  it('o técnico varia: quem treinou comigo nas duas semanas anteriores fica para depois', () => {
-    const c = ateDia(nova(), 84)
-    const rivais = ateDia(c, 98).vestiario.treinos.slice(-4).map((t) => t.rivalId)
-    expect(new Set(rivais).size).toBe(4)
+  it('o técnico varia: só repete um time quando já treinou com todos os livres', () => {
+    const { treinos } = agendaDeTreinos(ateDia(nova(), 84))
+    const livres = new Set(treinos.flatMap((t) => adversariosPossiveis(ateDia(nova(), 84), t.dia))).size
+    expect(new Set(treinos.map((t) => t.rivalId)).size).toBe(Math.min(livres, treinos.length))
     // Só com dois rivais na região, eles se revezam.
-    const poucos = { ...c, mundo: { ...c.mundo, times: c.mundo.times.map((t) => (['t1', 't91', 't92'].includes(t.id) ? { ...t, ligaId: 'acesso' } : { ...t, ligaId: 'l2' })) } }
+    const c = ateDia(nova(), 84)
+    const poucos = { ...c, vestiario: { ...c.vestiario, treinos: [] }, mundo: { ...c.mundo, times: c.mundo.times.map((t) => (['t1', 't91', 't92'].includes(t.id) ? { ...t, ligaId: 'acesso' } : { ...t, ligaId: 'l2' })) } }
     const [a, b, x, y] = ateDia(poucos, 98).vestiario.treinos.slice(-4).map((t) => t.rivalId)
     expect([x, y]).toEqual([a, b])
     expect(a).not.toBe(b)
-  })
-
-  it('cansado, o técnico cancela; com zero treinos pedidos, também é descanso', () => {
-    expect(agendaDeTreinos(com(nova(), { energia: -0.04 }))).toEqual({ treinos: [], motivo: 'descanso' })
-    expect(agendaDeTreinos(definirTreinos(nova(), { quantidade: 0, rivalId: null }))).toEqual({ treinos: [], motivo: 'descanso' })
-    expect(agendaDeTreinos(com(definirTreinos(nova(), { quantidade: 1, rivalId: null }), { energia: -0.04 })).treinos).toHaveLength(1)
   })
 
   it('sem adversário livre, a semana segue e o motivo é semRival', () => {
     const c = nova()
     const sozinho = { ...c, mundo: { ...c.mundo, ligas: c.mundo.ligas.map((l) => (l.id === 'l1' ? { ...l, regiaoId: 'longe' } : l)), times: c.mundo.times.map((t) => (['t1', 't91', 't92'].includes(t.id) ? t : { ...t, ligaId: 'l2' })) } }
     expect(agendaDeTreinos(sozinho)).toEqual({ treinos: [], motivo: 'semRival' })
-    expect(ateDia(sozinho, 5).vestiario.treinos).toEqual([])
+    const depois = treinarHoje({ ...sozinho, dia: 2 }, rapido)
+    expect(depois.vestiario.treinos).toEqual([])
+    // O período não se perde: vira treino individual.
+    expect(depois.vestiario.sessoesFeitas).toEqual({ 2: ['individual', 'individual'] })
   })
 
-  it('depois de quinta não há mais dia, e quem já treinou não tem motivo para mostrar', () => {
-    expect(agendaDeTreinos({ ...nova(), dia: 4 })).toEqual({ treinos: [], motivo: 'semDia' })
-    expect(agendaDeTreinos(ateDia(nova(), 4))).toEqual({ treinos: [], motivo: null })
+  it('sem mais dias de treino, o motivo é semDia, e quem já treinou não tem motivo para mostrar', () => {
+    expect(agendaDeTreinos({ ...nova(), dia: 6 })).toEqual({ treinos: [], motivo: 'semDia' })
+    expect(agendaDeTreinos(ateDia(nova(), 6))).toEqual({ treinos: [], motivo: null })
+  })
+
+  it('a semana mostra os rivais e os placares do que passou e o que está marcado', () => {
+    const c = ateDia(nova(), 3)
+    const semana = semanaDeTreinos(c)
+    expect(semana.map((d) => d.dia)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(semana.slice(0, 3).flatMap((d) => d.sessoes).filter((x) => x.sessao === 'equipe').map((x) => [x.rivalId, x.placar])).toEqual(c.vestiario.treinos.map((t) => [t.rivalId, t.placar]))
+    expect(semana.slice(3).flatMap((d) => d.sessoes).filter((x) => x.rivalId).map((x) => x.rivalId)).toEqual(agendaDeTreinos(c).treinos.map((t) => t.rivalId))
+    for (const d of semana) expect(d.sessoes).toHaveLength(d.tipo === 'treino' ? 2 : 0)
   })
 
   it('não aceita um rival que não existe nem o próprio time', () => {
-    expect(() => definirTreinos(nova(), { quantidade: 1, rivalId: 'sumiu' })).toThrow()
-    expect(() => definirTreinos(nova(), { quantidade: 1, rivalId: 't1' })).toThrow()
+    expect(() => definirTreinos(nova(), { dias: null, rivalId: 'sumiu' })).toThrow()
+    expect(() => definirTreinos(nova(), { dias: null, rivalId: 't1' })).toThrow()
   })
 })
 
@@ -217,17 +260,17 @@ describe('o treino', () => {
   it('acontece com os rivais que a agenda mostrava na segunda', () => {
     const c = ateDia(nova(), 84)
     const { treinos } = agendaDeTreinos(c)
-    expect(treinos).toHaveLength(2)
-    expect(ateDia(c, 89).vestiario.treinos.slice(-2).map(({ dia, rivalId }) => ({ dia, rivalId }))).toEqual(treinos)
+    expect(treinos.length).toBeGreaterThanOrEqual(4)
+    expect(ateDia(c, 91).vestiario.treinos.slice(-treinos.length).map(({ dia, periodo, rivalId }) => ({ dia, periodo, rivalId }))).toEqual(treinos)
   })
 
   it('usa as regras da minha liga e não muda tabela, estatísticas, forma, moral nem o rival', () => {
     const c = { ...nova('t9'), dia: 2 }
     let usada: ConfigSerie | null = null
-    const d = treinarEmEquipe(c, (x) => { usada = x; return simularSerie(x) })
+    const d = treinarHoje(c, (x) => { usada = x; return simularSerie(x) })
     const [treino] = d.vestiario.treinos
     expect(treino).toMatchObject({ dia: 2, rivalId: agendaDeTreinos(c).treinos[0]!.rivalId })
-    expect(usada!).toMatchObject({ melhorDe: 3, decisivo: false, semente: `${c.temporada.semente}:treino:2` })
+    expect(usada!).toMatchObject({ melhorDe: 3, decisivo: false, semente: `${c.temporada.semente}:treino:2:1` })
     expect(d.temporada).toBe(c.temporada)
     const titulares = Object.values(escalarNaCarreira(c, 't9').jogadores).map((j) => j.id)
     for (const j of c.mundo.jogadores) {
@@ -247,8 +290,8 @@ describe('o treino', () => {
   })
 
   it('rende mais contra times fortes, entre 0,6 e 1,3', () => {
-    const ganho = (timeId: string, rivalId: string) => treinarEmEquipe({ ...definirTreinos(nova(timeId), { quantidade: 1, rivalId }), dia: 2 }, rapido).vestiario.times[timeId]!.entrosamento - ENTROSAMENTO.inicial
-    const base = ENTROSAMENTO.porTreino * (100 - ENTROSAMENTO.inicial)
+    const ganho = (timeId: string, rivalId: string) => treinarHoje({ ...plano(nova(timeId), ['individual', 'equipe'], rivalId), dia: 2 }, rapido).vestiario.times[timeId]!.entrosamento - ENTROSAMENTO.inicial
+    const base = TREINO.rende * ENTROSAMENTO.porTreino * (100 - ENTROSAMENTO.inicial)
     expect(ganho('t1', 't91')).toBeCloseTo(base * 1.3, 8)
     const c = nova('t8')
     const fraco = adversariosPossiveis(c, 2).at(-1)!
@@ -259,6 +302,7 @@ describe('o treino', () => {
   it('mesma carreira, mesmos treinos, e guarda só os últimos', () => {
     const c = ateDia(nova(), 60)
     expect(c.vestiario.treinos).toHaveLength(TREINO.guardados)
+    expect(TREINO.guardados).toBe(28)
     expect(passar(nova(), (x) => x.dia >= 60)).toEqual(c)
   })
 
@@ -270,10 +314,28 @@ describe('o treino', () => {
     const antes = { ...nova(), dia: 2 }
     const { carreira: depois, parada } = avancarDia(antes, rapido)
     const passo = montarPasso(antes, depois, parada)
-    expect(passo.treino).toEqual(depois.vestiario.treinos[0])
+    expect(passo.treinos).toEqual(depois.vestiario.treinos)
     expect(temPlacares(passo)).toBe(true)
-    const seguinte = avancarDia(depois, rapido)
-    expect(montarPasso(depois, seguinte.carreira, null).treino).toBeUndefined()
+    const semEquipe = plano(depois, ['individual', 'folga'])
+    expect(montarPasso(semEquipe, avancarDia(semEquipe, rapido).carreira, null).treinos).toBeUndefined()
+  })
+})
+
+describe('as horas da semana', () => {
+  it('meio a meio, o treino individual rende o normal; quanto mais períodos ele tem, mais rende', () => {
+    expect(rendimentoIndividual({ equipe: 4, individual: 4, folga: 0 })).toBe(1)
+    expect(rendimentoIndividual({ equipe: 0, individual: 8, folga: 0 })).toBeCloseTo(1.4)
+    expect(rendimentoIndividual({ equipe: 8, individual: 0, folga: 0 })).toBeCloseTo(0.6)
+    expect(rendimentoIndividual({ equipe: 0, individual: 0, folga: 0 })).toBe(1)
+  })
+
+  it('uma etapa só com treino individual evolui mais os atributos, e só em equipe dá mais entrosamento e cansa', () => {
+    const fim = (dia: DiaDeSessoes) => ateDia(com(plano(nova(), dia), { intensidade: 'leve' }), 35)
+    const [individual, equipe] = [fim(['individual', 'individual']), fim(['equipe', 'equipe'])]
+    const pontos = (c: Carreira) => c.mundo.jogadores.filter((j) => j.timeId === 't1').reduce((n, j) => n + Object.values(j.atributos).reduce((x, y) => x + y, 0) + Object.values(c.vestiario.jogadores[j.id]!.progresso).reduce((x, y) => x + y, 0), 0)
+    expect(pontos(individual)).toBeGreaterThan(pontos(equipe))
+    expect(equipe.vestiario.times['t1']!.entrosamento).toBeGreaterThan(individual.vestiario.times['t1']!.entrosamento)
+    expect(equipe.vestiario.sessoesFeitas).toEqual({})
   })
 })
 
@@ -281,7 +343,7 @@ describe('entrosamento', () => {
   const nota = (c: Carreira, id: string) => c.vestiario.times[id]!.entrosamento
 
   it('cai 5% no domingo; os outros times recebem o ganho de um treino e maestria nos três melhores campeões dos titulares', () => {
-    const c = { ...nova(), dia: 6, temporada: { ...nova().temporada, competicoes: {} } }
+    const c = { ...plano(nova(), ['individual', 'folga']), dia: 6, temporada: { ...nova().temporada, competicoes: {} } }
     const d = avancarDia({ ...c, mundo: { ...c.mundo, competicoes: [] } }, rapido).carreira
     expect(nota(d, 't1')).toBeCloseTo(57, 10)
     expect(nota(d, 't2')).toBeCloseTo(57 + 0.08 * 43, 10)

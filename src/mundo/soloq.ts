@@ -2,7 +2,7 @@ import { BASE, SOLOQ, STAFF } from '../motor/constantes'
 import { qualidadeDaStaff } from '../motor/escalar'
 import { calcularOver } from '../motor/jogador'
 import { criarRng, escolherPeso, sortear, sortearEntre, sortearNormal } from '../motor/rng'
-import { POSICOES, type Posicao } from '../tipos'
+import { POSICOES, type Jogador, type Posicao } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Jovem, NumerosSoloQ } from './base'
 import type { Carreira } from './carreira'
@@ -22,7 +22,7 @@ const ehTalento = (j: Jovem, regiaoId: string) => j.categoria === 'soloq' && j.r
 const comJovens = (c: Carreira, jovens: Jovem[]): Carreira => ({ ...c, base: { ...c.base!, jovens } })
 
 /** O que a soloQ mede. Macro, comunicação, teamfight e pressão ficam de fora. */
-const nota = ({ atributos: a }: Jovem) => SOLOQ.pesos.mecanica * a.mecanica + SOLOQ.pesos.rota * a.rota + SOLOQ.pesos.farm * a.farm + SOLOQ.pesos.consistencia * a.consistencia
+const nota = ({ atributos: a }: Jogador) => SOLOQ.pesos.mecanica * a.mecanica + SOLOQ.pesos.rota * a.rota + SOLOQ.pesos.farm * a.farm + SOLOQ.pesos.consistencia * a.consistencia
 
 /** A nota média dos talentos de cada região. */
 function mediasPorRegiao(c: Carreira): Map<string, number> {
@@ -33,11 +33,11 @@ function mediasPorRegiao(c: Carreira): Map<string, number> {
 }
 
 /** Soma uma semana de jogos. */
-function somarSemana(j: Jovem, media: number, semente: string): NumerosSoloQ {
+function somarSemana(j: Jogador & { soloq: NumerosSoloQ }, media: number, semente: string, { jogos, chanceMaxima }: { jogos: { minimo: number; maximo: number }; chanceMaxima: number } = { jogos: SOLOQ.jogos, chanceMaxima: SOLOQ.chance.maxima }): NumerosSoloQ {
   const rng = criarRng(semente)
-  const { chance, jogos, pontosPorJogo, abates, campeoes: quantos } = SOLOQ
+  const { chance, pontosPorJogo, abates, campeoes: quantos } = SOLOQ
   const quantosJogos = Math.round(sortearEntre(rng, jogos.minimo, jogos.maximo))
-  const vence = Math.min(chance.maxima, Math.max(chance.minima, chance.media + chance.porPonto * (nota(j) - media) + sortearNormal(rng, 0, chance.sorte)))
+  const vence = Math.min(chanceMaxima, Math.max(chance.minima, chance.media + chance.porPonto * (nota(j) - media) + sortearNormal(rng, 0, chance.sorte)))
   const melhores = Object.entries(j.maestrias).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, quantos).map(([id]) => id)
   // Quem já jogou com cinco continua neles, mesmo que a maestria mude.
   const campeoes = { ...j.soloq.campeoes }
@@ -74,6 +74,31 @@ export function comHistorico(c: Carreira, entra: (j: Jovem) => boolean): Carreir
   }))
 }
 
+/** Os jogadores do elenco principal dos times da minha região, na liga mais alta dela. */
+function profissionaisDaRegiao(c: Carreira): Jogador[] {
+  const regiaoId = minhaRegiao(c)
+  const ligas = new Set(ligasPrincipais(c).filter((l) => l.regiaoId === regiaoId).map((l) => l.id))
+  const times = new Set(c.mundo.times.filter((t) => ligas.has(t.ligaId)).map((t) => t.id))
+  return c.mundo.jogadores.filter((j) => times.has(j.timeId))
+}
+
+const semanaDoProfissional = (c: Carreira, j: Jogador, soloq: NumerosSoloQ, media: number, semana: string) =>
+  somarSemana({ ...j, soloq }, media, `${c.temporada.semente}:${semana}:${j.id}`, SOLOQ.profissionais)
+
+/** Os números dos profissionais, com histórico para quem ainda não tem. Quem deixou a liga sai. Com `semana`, todos os outros jogam mais uma. */
+export function comProfissionais(c: Carreira, semana?: number): Carreira {
+  const media = mediasPorRegiao(c).get(minhaRegiao(c)) ?? SOLOQ.notaPadrao
+  const { profissionais: antes = {} } = c.base!
+  const profissionais = Object.fromEntries(profissionaisDaRegiao(c).map((j): [string, NumerosSoloQ] => {
+    const tinha = antes[j.id]
+    if (tinha) return [j.id, semana === undefined ? tinha : semanaDoProfissional(c, j, tinha, media, `soloq:${semana}`)]
+    let soloq: NumerosSoloQ = { ...semSoloQ(), pontos: SOLOQ.profissionais.pontosIniciais }
+    for (let s = 1; s <= SOLOQ.semanasDeHistorico; s++) soloq = semanaDoProfissional(c, j, soloq, media, `historico:${s}`)
+    return [j.id, soloq]
+  }))
+  return { ...c, base: { ...c.base!, profissionais } }
+}
+
 /** Completa a soloQ da região. As posições com menos gente saem mais. */
 export function completarSoloQ(c: Carreira, regiaoId: string): Carreira {
   const novos = new Set<string>()
@@ -108,7 +133,7 @@ export function jogarSoloQ(c: Carreira): Carreira {
     }
   })
   const completos = jovens.filter((j) => c.base!.observando.includes(j.id) && j.observado >= 1).map((j) => j.id)
-  return { ...c, base: { ...c.base, jovens, completos, observando: c.base.observando.filter((id) => !completos.includes(id)) } }
+  return comProfissionais({ ...c, base: { ...c.base, jovens, completos, observando: c.base.observando.filter((id) => !completos.includes(id)) } }, semana)
 }
 
 /** Tira os talentos da soloQ e da observação. */
@@ -163,13 +188,22 @@ export function seguirSoloQ(c: Carreira): Carreira {
   }).reduce(renovarSoloQ, jogarSoloQ(c))
 }
 
-const porPontos = (a: Jovem, b: Jovem) => b.soloq.pontos - a.soloq.pontos || b.soloq.vitorias - a.soloq.vitorias || (a.id < b.id ? -1 : 1)
+const porPontos = (a: Pick<Jovem, 'id' | 'soloq'>, b: Pick<Jovem, 'id' | 'soloq'>) => b.soloq.pontos - a.soloq.pontos || b.soloq.vitorias - a.soloq.vitorias || (a.id < b.id ? -1 : 1)
 
-/** Os talentos da região e, na minha, os jovens da minha base. O lugar é sempre o do ranking inteiro. */
-export function rankingDaSoloQ(c: Carreira, { regiaoId, posicao }: { regiaoId: string; posicao?: Posicao }): { jovem: Jovem; lugar: number }[] {
+/** `jovem` é nulo para quem está no elenco principal de um time. */
+export interface LinhaDaSoloQ { lugar: number; jogador: Jogador; jovem: Jovem | null; soloq: NumerosSoloQ }
+
+/** Os talentos da região e, na minha, os jovens da minha base e os profissionais. O lugar é sempre o do ranking inteiro. */
+export function rankingDaSoloQ(c: Carreira, { regiaoId, posicao, quem = 'todos' }: { regiaoId: string; posicao?: Posicao; quem?: 'todos' | 'jovens' | 'profissionais' }): LinhaDaSoloQ[] {
   const minha = regiaoId === minhaRegiao(c)
-  return c.base!.jovens.filter((j) => ehTalento(j, regiaoId) || (minha && j.timeId === c.timeId)).sort(porPontos)
-    .map((jovem, i) => ({ jovem, lugar: i + 1 })).filter((x) => posicao === undefined || x.jovem.posicao === posicao)
+  const jovens = c.base!.jovens.filter((j) => ehTalento(j, regiaoId) || (minha && j.timeId === c.timeId)).map((j) => ({ jogador: j as Jogador, jovem: j as Jovem | null, soloq: j.soloq }))
+  // Quem chegou à liga no meio da semana entra no domingo.
+  const profissionais = (minha ? profissionaisDaRegiao(c) : []).flatMap((jogador) => {
+    const soloq = c.base!.profissionais?.[jogador.id]
+    return soloq ? [{ jogador, jovem: null, soloq }] : []
+  })
+  return [...jovens, ...profissionais].sort((a, b) => porPontos({ id: a.jogador.id, soloq: a.soloq }, { id: b.jogador.id, soloq: b.soloq })).map((x, i) => ({ ...x, lugar: i + 1 }))
+    .filter((x) => (posicao === undefined || x.jogador.posicao === posicao) && (quem === 'todos' || (quem === 'jovens') === (x.jovem !== null)))
 }
 
 /** O que dá para saber de um jovem: as faixas estreitam com a observação e contêm sempre o valor verdadeiro. Dos meus, sei o que o olheiro sabe. */

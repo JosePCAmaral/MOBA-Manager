@@ -4,7 +4,7 @@ import { GERACOES } from '../../src/motor/constantes'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarRng } from '../../src/motor/rng'
 import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
-import { aposentar, criarJovem, criarNick, nivelDaRegiao, quemSeAposenta, renovarStaff } from '../../src/mundo/geracoes'
+import { aposentar, completarLivres, criarJovem, criarNick, nivelDaRegiao, quemSeAposenta, renovarStaff } from '../../src/mundo/geracoes'
 import { taparBuracos } from '../../src/mundo/base'
 import { lerPack } from '../../src/pack/lerPack'
 import { FUNCOES_STAFF, POSICOES, type Mundo } from '../../src/tipos'
@@ -13,7 +13,8 @@ import { packComTorneio } from '../pack/packTeste'
 
 const mundo = lerPack(packComTorneio()).mundo!
 const real = lerPack(carregarPack('packs/base')).mundo!
-const nova = (m: Mundo = mundo, semente = 'geracoes'): Carreira => ({ ...criarCarreira(m, { id: 'c', manager: 'Zé', timeId: m.times[0]!.id, semente }), base: null, proximoId: 1 })
+/** Só com quem está nas planilhas: sem base e sem os jogadores livres que o jogo cria. */
+const nova = (m: Mundo = mundo, semente = 'geracoes'): Carreira => ({ ...criarCarreira(m, { id: 'c', manager: 'Zé', timeId: m.times[0]!.id, semente }), mundo: m, base: null, proximoId: 1 })
 const comIdades = (idade: (i: number) => number) => ({ ...mundo, jogadores: mundo.jogadores.map((j, i) => ({ ...j, idade: idade(i) })) })
 const semJogador = (c: Carreira, id: string): Carreira => ({ ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.filter((j) => j.id !== id) } })
 
@@ -140,5 +141,35 @@ describe('staff e vagas', () => {
     expect(calcularOver(meio(e)[0]!)).toBeLessThan(72)
     expect(taparBuracos(e, 't3')).toBe(e)
     for (const p of POSICOES) expect(e.mundo.jogadores.some((j) => j.timeId === 't3' && j.posicao === p)).toBe(true)
+  })
+})
+
+describe('jogadores sem time', () => {
+  it('cada região começa com dez, dois por posição, abaixo do nível da liga principal dela e sem contrato', () => {
+    const c = criarCarreira(real, { id: 'c', manager: 'Zé', timeId: 'gra', semente: 'livres' })
+    for (const { id, nome } of real.regioes) {
+      const livres = c.mundo.jogadores.filter((j) => j.timeId === '' && j.regiaoId === id)
+      expect(livres, nome).toHaveLength(10)
+      for (const p of POSICOES) expect(livres.filter((j) => j.posicao === p)).toHaveLength(2)
+      for (const j of livres) {
+        expect(calcularOver(j)).toBeLessThan(nivelDaRegiao(c.mundo, id))
+        expect(j.potencial).toBeGreaterThanOrEqual(calcularOver(j))
+        expect(j.idade).toBeGreaterThanOrEqual(19)
+        expect(j.idade).toBeLessThanOrEqual(29)
+        expect(c.mercado.contratos).not.toHaveProperty(j.id)
+        expect(c.vestiario.jogadores).toHaveProperty(j.id)
+      }
+    }
+    expect(completarLivres(c)).toBe(c)
+  })
+
+  it('completa só o que falta', () => {
+    const c = criarCarreira(real, { id: 'c', manager: 'Zé', timeId: 'gra', semente: 'livres' })
+    const livres = c.mundo.jogadores.filter((j) => j.timeId === '' && j.regiaoId === 'brasil')
+    const d = completarLivres(semJogador(c, livres[0]!.id))
+    const agora = d.mundo.jogadores.filter((j) => j.timeId === '' && j.regiaoId === 'brasil')
+    expect(agora).toHaveLength(10)
+    expect(agora.filter((j) => j.posicao === livres[0]!.posicao)).toHaveLength(2)
+    expect(d.proximoId).toBe(c.proximoId + 1)
   })
 })

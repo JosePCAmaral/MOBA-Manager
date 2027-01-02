@@ -82,13 +82,14 @@ describe('livro-caixa', () => {
 describe('guardar e passar dias', () => {
   const antiga = (c: Carreira) => {
     const { financas: _, mundo: { patrocinadores: __, ...resto }, ...x } = c
-    return JSON.parse(JSON.stringify({ ...x, versao: 4, mundo: resto })) as unknown
+    const { sessoesFeitas: ___, ...vestiario } = c.vestiario
+    return JSON.parse(JSON.stringify({ ...x, versao: 4, mundo: resto, vestiario: { ...vestiario, planoTreinos: { quantidade: 'tecnico', rivalId: null } } })) as unknown
   }
 
   it('carreira da versão 4, no meio do ano, abre com o caixa de hoje e o extrato zerado', () => {
     const c = passar(nova(mundo, 't16'), 21)
     const lida = lerCarreira(antiga(c), MIGRACOES)
-    expect(lida.versao).toBe(5)
+    expect(lida.versao).toBe(6)
     expect(lida.financas!.saldoInicial).toBe(caixaDe(c))
     expect(lida.temporada).toEqual(c.temporada)
     expect(lida.mundo.jogadores).toEqual(c.mundo.jogadores)
