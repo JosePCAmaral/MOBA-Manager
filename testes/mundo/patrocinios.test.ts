@@ -68,6 +68,17 @@ describe('patrocínios', () => {
     expect(ofertasPara(dobro, 0)[0]!.fixo / ofertasPara(c, 0)[0]!.fixo).toBeCloseTo(Math.SQRT2, 2)
   })
 
+  it('nenhuma meta de posição se cumpre ficando em último', () => {
+    for (const t of real.times) {
+      const c = nova(real, t.id)
+      const naLiga = real.times.filter((x) => x.ligaId === t.ligaId).length
+      for (const espaco of [0, 1, 2] as const) for (const { meta } of ofertasPara(c, espaco)) if (meta.tipo === 'posicao') {
+        expect(meta.ate, t.id).toBeGreaterThanOrEqual(1)
+        expect(meta.ate, t.id).toBeLessThanOrEqual(naLiga * 0.75)
+      }
+    }
+  })
+
   it('pack sem patrocinadores.csv usa marcas genéricas', () => {
     expect(mundo.patrocinadores).toEqual([])
     const c = segundoAno()

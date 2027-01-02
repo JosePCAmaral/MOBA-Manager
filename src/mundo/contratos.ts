@@ -222,14 +222,22 @@ export function pagarSemana(c: Carreira): Carreira {
   return lancar(c, 'base', -parcela(custoDaBase(c, meu), semana, semanas))
 }
 
+const faltaNoAno = (c: Carreira) => {
+  const semanas = semanasDoAno(c.mundo)
+  const pagas = Math.min(semanas, Math.floor(c.dia / DIAS_DA_SEMANA))
+  return (porAno: number) => resto(porAno, pagas, semanas)
+}
+/** A cota e os patrocínios que ainda entram no ano, sem bônus. */
+export function receitasQueFaltam(c: Carreira): number {
+  const falta = faltaNoAno(c)
+  return falta(cotaAnual(c)) + c.financas!.patrocinios.reduce((s, p) => s + falta(p.fixo), 0)
+}
+
 /** O que os pagamentos ainda mudam no caixa do meu time até o fim do ano, no ritmo de hoje. */
 export function pagamentosQueFaltam(c: Carreira): number {
   const meu = timeDe(c, c.timeId)
-  const semanas = semanasDoAno(c.mundo)
-  const pagas = Math.min(semanas, Math.floor(c.dia / DIAS_DA_SEMANA))
-  const falta = (porAno: number) => resto(porAno, pagas, semanas)
-  return falta(cotaAnual(c)) + c.financas!.patrocinios.reduce((s, p) => s + falta(p.fixo), 0)
-    - falta(salariosPorTime(c).get(meu.id) ?? 0) - falta(custoDaStaff(c)) - falta(custoDaBase(c, meu))
+  const falta = faltaNoAno(c)
+  return receitasQueFaltam(c) - falta(salariosPorTime(c).get(meu.id) ?? 0) - falta(custoDaStaff(c)) - falta(custoDaBase(c, meu))
 }
 
 /** No fim do ano, o que passa de um orçamento fica com a organização. O do meu time sai em `fecharAnoDasFinancas`. */

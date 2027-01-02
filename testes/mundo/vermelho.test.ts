@@ -3,7 +3,7 @@ import { carregarPack } from '../../scripts/carregarPack'
 import { motivoParaNao } from '../../src/mundo/base'
 import { avancarDia, criarCarreira, type Carreira } from '../../src/mundo/carreira'
 import { marcarEvento, motivoParaNaoMarcar } from '../../src/mundo/eventos'
-import { lancar, orcamentoDe, orcamentoDoAnoQueVem, previsaoDoAno } from '../../src/mundo/financas'
+import { lancar, limiteDaVirada, orcamentoDe, orcamentoDoAnoQueVem, previsaoDoAno } from '../../src/mundo/financas'
 import { impedimento, motivoDosTermos, podeRenovar } from '../../src/mundo/negociar'
 import { negociarDaIA, venderPelaDirecao } from '../../src/mundo/mercadoDaIA'
 import { lancarProduto, motivoParaNaoLancar } from '../../src/mundo/produtos'
@@ -14,6 +14,7 @@ import { virarAno } from '../../src/mundo/viradaDoAno'
 import { lerPack } from '../../src/pack/lerPack'
 import { POSICOES } from '../../src/tipos'
 import { packComTorneio } from '../pack/packTeste'
+import { montarPasso } from '../../src/ui/carreira/avancarDias'
 import { dinheiroConfere, passarDias, placar } from './apoio'
 
 const mundo = lerPack(packComTorneio()).mundo!
@@ -99,7 +100,6 @@ describe('saldo negativo', () => {
       if (r.parada?.tipo === 'saldoNegativo') paradas.push(r.carreira.dia)
       c = r.parada?.tipo === 'minhaSerie' ? passarDias(r.carreira, antes + 1) : r.carreira
     }
-    // Um domingo com fase encerrada mostra a fase antes.
     expect(paradas.length).toBeLessThanOrEqual(1)
     expect(c.financas!.semanasNoVermelho).toBe(3)
     expect(com(c, { semanasNoVermelho: 0 }).financas!.semanasNoVermelho).toBe(0)
@@ -108,7 +108,44 @@ describe('saldo negativo', () => {
   })
 })
 
+describe('alerta do saldo', () => {
+  it('chega no primeiro domingo negativo mesmo quando uma fase termina nele', () => {
+    const rapido = (x: { melhorDe: number }) => placar((x.melhorDe + 1) / 2, 0)
+    let c = nova(real, 'foc')
+    let comFase = 0
+    while (c.dia < diasDoAno(real)) {
+      if (c.dia % 7 === 6) {
+        const r = avancarDia(comCaixa(c, -50_000_000), rapido)
+        if (r.parada?.tipo !== 'minhaSerie') {
+          expect(r.alerta, `dia ${c.dia}`).toEqual({ tipo: 'saldoNegativo' })
+          if (r.parada?.tipo === 'faseEncerrada') {
+            comFase++
+            expect(montarPasso(c, r.carreira, r.parada, r.alerta).alerta).toEqual({ tipo: 'saldoNegativo' })
+          }
+        }
+      }
+      c = passarDias(c, c.dia + 1)
+    }
+    expect(comFase).toBeGreaterThan(0)
+  }, 60_000)
+})
+
 describe('orçamento do ano seguinte', () => {
+  it('um time com orçamento zero na planilha vira o ano e reabre', () => {
+    const c = virarAno(passarDias(nova({ ...mundo, times: mundo.times.map((t) => (t.id === 't16' ? { ...t, orcamento: 0 } : t)) }), diasDoAno(mundo)))
+    expect(c.mercado.caixa['t16']).toBe(0)
+    expect(JSON.parse(JSON.stringify(c)).financas.crescimento).toBe(1)
+  })
+
+  it('o que passa do limite do caixa na virada é previsto antes', () => {
+    const c = { ...comCaixa(passarDias(nova(), diasDoAno(mundo)), 90_000_000) }
+    const limite = limiteDaVirada(c)
+    expect(virarAno(c).mercado.caixa['t16']).toBe(limite)
+    // No meio do ano, conta também o que ainda vai entrar.
+    const meio = passarDias(nova(), 28)
+    expect(limiteDaVirada(meio)).toBeGreaterThanOrEqual(orcamentoDoAnoQueVem(meio))
+  })
+
   const planilha = mundo.times[0]!.orcamento
   const comReceita = (valor: number, extra: Partial<Record<'vendas' | 'premios', number>> = {}) => {
     const c = nova()

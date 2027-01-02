@@ -75,7 +75,7 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
         : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} ir={(d) => abrirAba(ABA_DO_DESTINO[d], d)} />}
       {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}
-      {!naSerie && !x.avancando && x.alerta && <AlertaDoSaldo carreira={c} alerta={x.alerta} fechar={x.lerAlerta} ver={() => { x.lerAlerta(); abrirAba('Finanças') }} />}
+      {!naSerie && !x.avancando && x.novidades.length === 0 && x.alerta && <AlertaDoSaldo carreira={c} alerta={x.alerta} fechar={x.lerAlerta} ver={() => { x.lerAlerta(); abrirAba('Finanças') }} />}
       {!naSerie && (x.gravacao === 'cheio' || x.gravacao === 'falha') && (
         <div className="atualizacao sem-espaco" role="alert">
           <span>{x.gravacao === 'cheio' ? 'Sem espaço no aparelho: a carreira não está sendo guardada.' : 'O aparelho não conseguiu guardar a carreira.'}</span>

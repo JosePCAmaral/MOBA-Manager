@@ -1,6 +1,6 @@
 import type { Carreira } from './carreira'
 import { FINANCAS } from '../motor/constantes'
-import { orcamentoDaPlanilha, pagamentosQueFaltam, pagarSemana } from './contratos'
+import { orcamentoDaPlanilha, pagamentosQueFaltam, pagarSemana, receitasQueFaltam } from './contratos'
 import { fazerEvento, previsaoDoEvento, type Evento, type EventoFeito } from './eventos'
 import { abrirPatrocinios, patrociniosIniciais, seguirPatrocinios, type Patrocinio } from './patrocinios'
 import { venderPelaDirecao } from './mercadoDaIA'
@@ -88,14 +88,17 @@ export function fecharSemanaDaOrg(c: Carreira): Carreira {
 }
 
 /** Segue o que entrou no ano, sem vendas de jogadores, sem subir nem cair demais. */
-export function orcamentoDoAnoQueVem(c: Carreira): number {
+export function orcamentoDoAnoQueVem(c: Carreira, aReceber = 0): number {
   const { extrato: x } = c.financas!
   const { queda, subida, maximo } = FINANCAS.crescimento
   const planilha = orcamentoDaPlanilha(c, c.timeId)
   const atual = orcamentoDe(c, c.timeId)
-  const receitas = x.cota + x.patrocinios + x.premios + x.eventos + x.produtos
+  const receitas = x.cota + x.patrocinios + x.premios + x.eventos + x.produtos + aReceber
   return Math.round(Math.min(maximo * planilha, Math.max(planilha, Math.min(subida * atual, Math.max(queda * atual, receitas)))))
 }
+
+/** Quanto o caixa guarda na virada, no ritmo de hoje. O que passar fica com a organização. */
+export const limiteDaVirada = (c: Carreira): number => orcamentoDoAnoQueVem(c, receitasQueFaltam(c))
 
 /** O caixa no fim do ano com o que já está certo: sem prêmios, bônus nem negócios novos. */
 export function previsaoDoAno(c: Carreira): { de: number; ate: number } {
@@ -117,7 +120,8 @@ export function previsaoDoAno(c: Carreira): { de: number; ate: number } {
 /** Na virada, já no ano novo: o que passa de um orçamento fica com a organização, e o extrato recomeça. */
 export function fecharAnoDasFinancas(c: Carreira): Carreira {
   if (!c.financas) return c
-  c = comFinancas(c, { crescimento: orcamentoDoAnoQueVem(c) / orcamentoDaPlanilha(c, c.timeId) })
+  const planilha = orcamentoDaPlanilha(c, c.timeId)
+  c = comFinancas(c, { crescimento: planilha > 0 ? orcamentoDoAnoQueVem(c) / planilha : 1 })
   c = lancar(c, 'organizacao', Math.min(0, orcamentoDe(c, c.timeId) - c.mercado.caixa[c.timeId]!))
   return abrirPatrocinios(comFinancas(c, { anterior: c.financas!.extrato, extrato: extratoVazio(), saldoInicial: c.mercado.caixa[c.timeId]!, saldos: [] }))
 }

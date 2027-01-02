@@ -8,13 +8,14 @@ import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
 import { marcarEvento } from '../../src/mundo/eventos'
 import { lancar, previsaoDoAno } from '../../src/mundo/financas'
 import { ofertasPara } from '../../src/mundo/patrocinios'
-import { seriesDoDia } from '../../src/mundo/temporada'
-import { lancarProduto } from '../../src/mundo/produtos'
+import { diasDoAno, seriesDoDia } from '../../src/mundo/temporada'
+import { encerrarLote, lancarProduto } from '../../src/mundo/produtos'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco } from '../../src/save/banco'
 import { criarCarreiras } from '../../src/save/carreiras'
 import { App } from '../../src/ui/App'
 import { AlertaDoSaldo } from '../../src/ui/carreira/AlertaDoSaldo'
+import { FimDoAno } from '../../src/ui/carreira/FimDoAno'
 import { avancarDias } from '../../src/ui/carreira/avancarDias'
 import { ToqueSeguro } from '../../src/ui/comum/ToqueSeguro'
 import { faixaDeDinheiro, TelaFinancas, type AbaDasFinancas } from '../../src/ui/financas/TelaFinancas'
@@ -212,6 +213,48 @@ describe('produtos', () => {
     tocar(/^Confirmar/)
     expect(atual.financas!.lotes[0]!.sobra).toBe(20)
     dinheiroConfere(atual)
+  })
+})
+
+describe('textos que dependem do dia', () => {
+  const vermelho = (dia: number, semanasNoVermelho: number) => com({ ...lancar(nova(), 'organizacao', -50_000_000), dia }, { semanasNoVermelho })
+  it('a venda da direção diz se a janela está aberta ou quando abre', () => {
+    abrir(vermelho(12 * 7, 9))
+    expect(screen.getByRole('alert').textContent).toMatch(/A próxima abre na semana 23\./)
+    cleanup()
+    abrir(vermelho(10 * 7, 9))
+    expect(screen.getByRole('alert').textContent).toMatch(/A janela está aberta até a semana 11\./)
+    cleanup()
+    abrir(vermelho(12 * 7, 2))
+    expect(screen.getByRole('alert').textContent).toMatch(/6 domingos.*só com a janela aberta/)
+  })
+
+  it('o resumo avisa quando a virada vai recolher parte do caixa', () => {
+    abrir(nova())
+    expect(screen.queryByText(/fica com a organização/)).toBeNull()
+    cleanup()
+    abrir(lancar(nova(), 'vendas', 90_000_000))
+    expect(screen.getByText(/Na virada, o caixa guarda até cerca de R\$.*fica com a organização/)).toBeTruthy()
+  })
+
+  it('o fim do ano diz quanto fica com a organização', () => {
+    const c = lancar(nova(), 'vendas', 90_000_000)
+    const competicoes = Object.fromEntries(Object.entries(c.temporada.competicoes).map(([id, x]) => [id, { ...x, classificacao: ['gra'] }]))
+    render(<FimDoAno carreira={{ ...c, dia: diasDoAno(mundo), temporada: { ...c.temporada, competicoes } }} menu={null} exportar={() => {}} virar={() => {}} />)
+    expect(screen.getByRole('region', { name: 'Caixa' }).textContent).toMatch(/ficam com a organização/)
+  })
+
+  it('quem já saiu não aparece como ídolo, e a coleção dele acaba no domingo', () => {
+    const j = mundo.jogadores.find((x) => x.timeId === 'gra')!
+    const c = com(lancarProduto(nova(), { produto: 'colecao', jogadorId: j.id, quantidade: 20, preco: 240 }), { idolos: [j.id] })
+    const saiu = { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((x) => (x.id === j.id ? { ...x, timeId: 'din' } : x)) } }
+    abrir(saiu)
+    expect(screen.queryByText(/Ídolos da torcida/)).toBeNull()
+    cleanup()
+    abrir(saiu, 'Produtos')
+    expect(regiao('À venda').getByText(/Acaba no domingo/)).toBeTruthy()
+    const fechado = encerrarLote(saiu, saiu.financas!.lotes[0]!.id)
+    expect(previsaoDoAno(saiu)).toEqual(previsaoDoAno(fechado))
   })
 })
 

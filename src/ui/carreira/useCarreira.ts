@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { agir, type Acao, type Dia } from '../../dia/dia'
-import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira, type EnderecoFase, type Parada } from '../../mundo/carreira'
+import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type AlertaDoCaixa, type Carreira, type EnderecoFase } from '../../mundo/carreira'
 import { virarAno } from '../../mundo/viradaDoAno'
 import type { Carreiras, Gravacao } from '../../save/carreiras'
 import type { Avancador } from '../carreiraWorker'
@@ -11,8 +11,6 @@ const DIAS_ENTRE_GRAVACOES = 7
 
 /** `dia` é o último concluído. `lendo`: os placares dele esperam o jogador. */
 export interface Avanco { dia: number | null; lendo: boolean; pulando: boolean; parando: boolean }
-
-export type Alerta = Extract<Parada, { tipo: 'saldoNegativo' | 'vendaDaDirecao' }>
 
 interface Estado {
   carreira: Carreira
@@ -25,7 +23,7 @@ interface Estado {
   /** As fases que acabaram no último dia, até o jogador ler. */
   novidades: EnderecoFase[]
   /** O que aconteceu com o caixa no último domingo, até o jogador ler. */
-  alerta: Alerta | null
+  alerta: AlertaDoCaixa | null
   gravacao: Gravacao | 'falha'
   /** O que falhou por um erro inesperado: o avanço dos dias ou a entrada do resultado da minha série. */
   erro: 'avanco' | 'resultado' | null
@@ -100,7 +98,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
             carreira: aplicarPasso(atual.current.carreira, p),
             avancando: { dia: p.dia - 1, lendo: temPlacares(p) && !pulando && !parando, pulando, parando },
             novidades: p.parada?.tipo === 'faseEncerrada' ? p.parada.fases : [],
-            alerta: p.parada?.tipo === 'saldoNegativo' || p.parada?.tipo === 'vendaDaDirecao' ? p.parada : null,
+            alerta: p.alerta ?? null,
           })
           if (p.dia % DIAS_ENTRE_GRAVACOES === 0) void gravarCarreira()
         })

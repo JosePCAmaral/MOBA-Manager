@@ -1,5 +1,5 @@
 import type { ConfigSerie } from '../../motor/serie'
-import { avancarDia, type Carreira, type Parada } from '../../mundo/carreira'
+import { avancarDia, type AlertaDoCaixa, type Carreira, type Parada } from '../../mundo/carreira'
 import type { Base, Jovem } from '../../mundo/base'
 import type { Mercado } from '../../mundo/contratos'
 import type { Financas } from '../../mundo/financas'
@@ -16,6 +16,7 @@ export interface Passo {
   dia: number
   competicoes: Temporada['competicoes']
   parada: Parada | null
+  alerta?: AlertaDoCaixa
   vestiario?: Vestiario
   mercado?: Mercado
   financas?: Financas
@@ -45,12 +46,12 @@ function aplicarPassoDaBase(antes: Base, { jovens = [], ordem, ...resto }: Passo
   return { ...antes, ...resto, jovens: (ordem ?? antes.jovens.map((j) => j.id)).map((id) => todos.get(id)!) }
 }
 
-export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | null): Passo {
+export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | null, alerta?: AlertaDoCaixa): Passo {
   const mudou = Object.entries(depois.temporada.competicoes).filter(([id, x]) => x !== antes.temporada.competicoes[id])
   const jogadores = depois.mundo.jogadores === antes.mundo.jogadores ? [] : depois.mundo.jogadores.filter((j, i) => j !== antes.mundo.jogadores[i])
   const treino = depois.vestiario.treinos.find((t) => t.dia === antes.dia)
   return {
-    dia: depois.dia, competicoes: Object.fromEntries(mudou), parada,
+    dia: depois.dia, competicoes: Object.fromEntries(mudou), parada, ...(alerta && { alerta }),
     ...(depois.vestiario !== antes.vestiario && { vestiario: depois.vestiario }),
     ...(depois.base !== antes.base && { base: montarPassoDaBase(antes.base!, depois.base!) }),
     ...(depois.proximoId !== antes.proximoId && { proximoId: depois.proximoId }),
@@ -123,8 +124,8 @@ const umaVez = () => new Promise<void>((ok) => { setTimeout(ok, 0) })
 /** Avança até uma parada ou um pedido para parar. */
 export async function avancarDias(c: Carreira, { passo, parou, jogar, esperar = umaVez }: Opcoes): Promise<void> {
   while (!parou()) {
-    const { carreira, parada } = avancarDia(c, jogar)
-    const feito = montarPasso(c, carreira, parada)
+    const { carreira, parada, alerta } = avancarDia(c, jogar)
+    const feito = montarPasso(c, carreira, parada, alerta)
     passo(feito)
     await esperar(feito)
     if (parada) return

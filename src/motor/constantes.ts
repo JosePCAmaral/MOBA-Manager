@@ -507,6 +507,8 @@ export const FINANCAS = {
     prazo: 3,
     /** As vitórias pedidas, em porcento, do time mais fraco da liga ao mais forte. */
     vitorias: { de: 25, ate: 75 },
+    /** A pior colocação pedida, sobre os times da liga: quem fica em último nunca cumpre. */
+    piorPosicao: 0.75,
     /** Sobre os fãs de hoje. Sem etapas, só os eventos trazem fãs. */
     fas: { normal: 1.05, semEtapas: 1.02 },
   },

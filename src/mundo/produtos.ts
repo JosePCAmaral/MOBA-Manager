@@ -90,8 +90,11 @@ export function encerrarLote(c: Carreira, loteId: number, fim?: number): Carreir
   return comLote(lancar(c, 'produtos', valorDaSobra(lote)), { ...lote, sobra: lote.quantidade - lote.vendidos, ...(fim !== undefined && { fim }) })
 }
 
-/** Quantas semanas de venda o lote ainda tem. */
-export const semanasDoLote = (c: Carreira, l: Lote): number => Math.max(0, l.inicio + FINANCAS.semanasDoLote - semanaAbsoluta(c))
+/** Se o jogador da coleção já não é do meu time, nem na base. */
+const jogadorSaiu = (c: Carreira, { jogador }: Lote): boolean =>
+  jogador !== undefined && ![...c.mundo.jogadores, ...(c.base?.jovens ?? [])].some((j) => j.id === jogador.id && j.timeId === c.timeId)
+/** Quantas semanas de venda o lote ainda tem. Zero: acaba no domingo, porque o jogador saiu. */
+export const semanasDoLote = (c: Carreira, l: Lote): number => (jogadorSaiu(c, l) ? 0 : Math.max(0, l.inicio + FINANCAS.semanasDoLote - semanaAbsoluta(c)))
 /** Quantos o lote ainda deve vender em tantas semanas, no ritmo de hoje. */
 export function vendasQueFaltam(c: Carreira, l: Lote, semanas: number): { de: number; ate: number } {
   const procura = (procuraEsperada(c, { ...l, jogadorId: l.jogador?.id }, l.desgaste) * Math.min(semanas, semanasDoLote(c, l))) / FINANCAS.semanasDoLote
@@ -105,7 +108,7 @@ export function venderNaSemana(c: Carreira): Carreira {
   for (const lote of c.financas!.lotes) {
     if (lote.sobra !== undefined) continue
     const { jogador } = lote
-    if (jogador && ![...c.mundo.jogadores, ...(c.base?.jovens ?? [])].some((j) => j.id === jogador.id && j.timeId === c.timeId)) {
+    if (jogadorSaiu(c, lote)) {
       c = encerrarLote(c, lote.id, fechada)
       continue
     }

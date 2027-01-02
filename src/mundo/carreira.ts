@@ -56,6 +56,9 @@ export type Parada =
   | { tipo: 'janelaAbriu' }
   | { tipo: 'fimDoAno' }
 
+/** O que aconteceu com o meu caixa no domingo. Chega mesmo quando os dias param por outro motivo. */
+export type AlertaDoCaixa = Extract<Parada, { tipo: 'saldoNegativo' | 'vendaDaDirecao' }>
+
 export type MinhaSerie = EnderecoSerie & { serie: Serie }
 
 export function criarCarreira(mundo: Mundo, p: Pick<Carreira, 'id' | 'manager' | 'timeId' | 'semente'>): Carreira {
@@ -93,15 +96,20 @@ function encerradasNoDia(c: Carreira, dia: number): EnderecoFase[] {
       .map((f) => ({ competicaoId: comp.id, faseId: f.faseId })))
 }
 
+function alertaDoCaixa(antes: Carreira, depois: Carreira): AlertaDoCaixa | null {
+  const conhecidos = new Set(antes.mercado.movimentos)
+  const vendido = depois.mercado.movimentos.findLast((m) => m.pelaDirecao && !conhecidos.has(m))
+  if (vendido) return { tipo: 'vendaDaDirecao', jogadorId: vendido.jogadorId }
+  return depois.financas?.semanasNoVermelho === 1 && antes.financas?.semanasNoVermelho === 0 ? { tipo: 'saldoNegativo' } : null
+}
+
 /** O que aconteceu no mercado e no caixa, na virada de domingo, que pede a minha atenção. */
-function avisoDoMercado(antes: Carreira, depois: Carreira): Parada | null {
+function avisoDoMercado(antes: Carreira, depois: Carreira, alerta: AlertaDoCaixa | null): Parada | null {
   if (antes === depois) return null
   const conhecidos = new Set(antes.mercado.movimentos)
   const saiu = depois.mercado.movimentos.filter((m) => m.pelaMulta && m.de === antes.timeId && !conhecidos.has(m))
   if (saiu.length > 0) return { tipo: 'multaPaga', jogadores: saiu.map((m) => m.jogadorId) }
-  const vendido = depois.mercado.movimentos.findLast((m) => m.pelaDirecao && !conhecidos.has(m))
-  if (vendido) return { tipo: 'vendaDaDirecao', jogadorId: vendido.jogadorId }
-  if (depois.financas?.semanasNoVermelho === 1 && antes.financas?.semanasNoVermelho === 0) return { tipo: 'saldoNegativo' }
+  if (alerta) return alerta
   const conhecidas = new Set(antes.mercado.propostas.map((p) => p.id))
   const novas = depois.mercado.propostas.filter((p) => !conhecidas.has(p.id))
   if (novas.length > 0) return { tipo: 'proposta', ids: novas.map((p) => p.id) }
@@ -112,7 +120,7 @@ function avisoDoMercado(antes: Carreira, depois: Carreira): Parada | null {
  * Faz o treino marcado para hoje, joga as séries dos outros times e passa ao dia seguinte. Se a minha está sem resultado, só avisa.
  * `jogar` existe para os testes trocarem o motor.
  */
-export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSerie = simularSerie): { carreira: Carreira; parada: Parada | null } {
+export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSerie = simularSerie): { carreira: Carreira; parada: Parada | null; alerta?: AlertaDoCaixa } {
   const paradaDaMinha = (x: Carreira): Parada | null => {
     const minha = minhaSerieDeHoje(x)
     return minha && { tipo: 'minhaSerie', endereco: enderecoDe(minha) }
@@ -134,9 +142,11 @@ export function avancarDia(c: Carreira, jogar: (config: ConfigSerie) => ResumoSe
   const jogado = { ...c, mundo, vestiario, temporada, dia: c.dia + 1 }
   const carreira = jogado.dia % DIAS_DA_SEMANA === 0 ? virarSemana(jogado) : jogado
   const fases = encerradasNoDia(carreira, c.dia)
-  if (fases.length > 0) return { carreira, parada: { tipo: 'faseEncerrada', fases } }
-  const aviso = avisoDoMercado(jogado, carreira)
-  if (aviso) return { carreira, parada: aviso }
+  const alerta = alertaDoCaixa(jogado, carreira)
+  const comAlerta = alerta ? { alerta } : {}
+  if (fases.length > 0) return { carreira, parada: { tipo: 'faseEncerrada', fases }, ...comAlerta }
+  const aviso = avisoDoMercado(jogado, carreira, alerta)
+  if (aviso) return { carreira, parada: aviso, ...comAlerta }
   return { carreira, parada: carreira.dia >= ultimo ? { tipo: 'fimDoAno' } : paradaDaMinha(carreira) }
 }
 

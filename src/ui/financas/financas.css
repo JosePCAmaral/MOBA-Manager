@@ -29,3 +29,4 @@
 /* O botão da decisão fica sempre à vista, no pé do formulário. */
 .formulario.rolar { padding-bottom: 0; } .pe-do-formulario { position: sticky; bottom: 0; display: grid; gap: 4px; margin-top: auto; padding: 5px 0 calc(8 * var(--u)); background: #0c2230; box-shadow: 0 -1px #3f7694; }
 .formulario .valor.numero > span { min-width: 0; } .ofertas ~ .nota-da-ficha { flex: none; }
+.financas .painel-fin .na-virada { margin-top: 4px; color: #ffd98a; }

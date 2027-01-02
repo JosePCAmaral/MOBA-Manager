@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { DIAS_DA_SEMANA } from '../../mundo/agenda'
 import type { Carreira } from '../../mundo/carreira'
-import { acharPessoa } from '../../mundo/consultas'
-import { CATEGORIAS, previsaoDoAno, type Extrato as Valores } from '../../mundo/financas'
+import { CATEGORIAS, limiteDaVirada, previsaoDoAno, type Extrato as Valores } from '../../mundo/financas'
 import { semanasDoAno } from '../../mundo/temporada'
 import type { Motivo } from '../../mundo/torcida'
 import { Grupo } from '../comum/Grupo'
@@ -12,22 +11,27 @@ import { AvisoDoSaldo } from './AvisoDoSaldo'
 const umaCasa = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}`
 
 export function Resumo({ carreira: c }: { carreira: Carreira }) {
-  const { fas, aprovacao, motivos, idolos } = c.financas!
+  const { fas, aprovacao, motivos } = c.financas!
+  // Quem saiu durante a semana só deixa a lista no domingo.
+  const idolos = c.financas!.idolos.flatMap((id) => c.mundo.jogadores.find((j) => j.id === id && j.timeId === c.timeId)?.nick ?? [])
+  const previsao = previsaoDoAno(c)
+  const limite = limiteDaVirada(c)
   return (
     <div className="resumo-das-financas">
       <div className="rolar">
         <AvisoDoSaldo carreira={c} />
         <section className="painel-fin" aria-label="Caixa">
           <Grafico carreira={c} />
-          <p>Fim do ano: <b>{faixaDeDinheiro(previsaoDoAno(c))}</b></p>
+          <p>Fim do ano: <b>{faixaDeDinheiro(previsao)}</b></p>
           <small>Previsão no ritmo de hoje, sem contar prêmios, bônus e novos negócios.</small>
+          {previsao.ate > limite && <small className="na-virada">Na virada, o caixa guarda até cerca de {dinheiro(limite)}. O que passar fica com a organização.</small>}
         </section>
         <section className="painel-fin torcida" aria-label="Torcida">
           <p><b>{quantidade(fas)}</b> fãs</p>
           <p>Aprovação <b>{Math.round(aprovacao)}</b> de 100</p>
           <i className="barra-fin" aria-hidden="true"><i style={{ width: `${aprovacao}%` }} /></i>
           {motivos.length > 0 ? <ul aria-label="Última semana">{motivos.map((m, i) => <li key={i}><span>{motivoEmTexto(m)}</span><b>{umaCasa(m.aprovacao)}</b></li>)}</ul> : <small>A aprovação muda a cada domingo, com resultados, títulos e a chegada ou saída de ídolos.</small>}
-          {idolos.length > 0 && <small>Ídolos da torcida: {idolos.map((id) => acharPessoa(c, id)?.nick).filter(Boolean).join(' e ')}</small>}
+          {idolos.length > 0 && <small>Ídolos da torcida: {idolos.join(' e ')}</small>}
         </section>
       </div>
       <Extrato carreira={c} />

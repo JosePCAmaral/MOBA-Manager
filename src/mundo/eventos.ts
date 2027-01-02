@@ -72,7 +72,7 @@ export function fazerEvento(c: Carreira): Carreira {
   const feito: EventoFeito = { ...evento, renda, fas: f.fas - fas, aprovacao: f.aprovacao - aprovacao }
   c = comFinancas(c, {
     evento: null, eventosFeitos: [...eventosFeitos, feito].slice(-FINANCAS.lembrados),
-    motivos: efeito.aprovacao !== 0 ? [...f.motivos, { tipo: 'evento', aprovacao: feito.aprovacao }] : f.motivos,
+    motivos: efeito.aprovacao !== 0 ? [...f.motivos, { tipo: 'evento' as const, aprovacao: feito.aprovacao }].sort((a, b) => Math.abs(b.aprovacao) - Math.abs(a.aprovacao)) : f.motivos,
   })
   if (!efeito.cansa) return c
   const titulares = new Set(Object.values(escalarNaCarreira(c, c.timeId).jogadores).map((j) => j.id))

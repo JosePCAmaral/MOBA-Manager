@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { salarioDaStaff } from '../../mundo/receitas'
 import { candidatos, contratar, diferencaDaStaff, motivoDaStaff, podeContratar, proximaJanela } from '../../mundo/staff'
+import { noVermelho } from '../../mundo/financas'
 import { FUNCOES_STAFF, type FuncaoStaff } from '../../tipos'
 import { Folha } from '../comum/Folha'
 import { Rosto } from '../comum/Rosto'
@@ -64,7 +65,7 @@ function Candidatos({ carreira: c, mudar, funcao, fechar }: PropsDoTime & { func
               <strong>{m.nome}</strong><b><span className="oculto">Qualidade </span>{m.qualidade}</b>
               <small>{confirmando === m.id ? aMais(m.id) : `${dinheiro(salarioDaStaff(c.mundo, m.qualidade, ligaId))} por ano`}</small>
               {!aceita ? <small>Quer um time mais forte</small>
-                : motivoDaStaff(c, m.id) !== null ? <small>Acima do limite de salários</small>
+                : motivoDaStaff(c, m.id) !== null ? <small>{noVermelho(c) ? 'Saldo negativo' : 'Acima do limite de salários'}</small>
                 : confirmando === m.id ? <button className="confirmar" aria-label={`Confirmar ${m.nome}`} onClick={() => { mudar((x) => contratar(x, m.id), true); fechar() }}>Confirmar</button>
                 : <button aria-label={`Contratar ${m.nome}`} onClick={() => setConfirmando(m.id)}>Contratar</button>}
             </li>

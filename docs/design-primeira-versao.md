@@ -298,9 +298,9 @@ Finanças, em 5 anos e 8 times, do mais pobre ao mais rico, três deles de tier 
 | Domingos no vermelho | Nenhum | Nenhum |
 | Lucro de eventos e produtos, escolhendo bem | 5% a 15% do orçamento | 6% a 15% |
 | O mesmo, sem olhar a previsão e com a aprovação até 34 | Prejuízo | -2% a -8% |
-| Over a mais ao cuidar das finanças e do mercado, contra só do mercado | 0,5 a 2 pontos | 1,3 em média, de 0,3 a 2,6 |
+| Over a mais ao cuidar das finanças e do mercado, contra só do mercado | 0,5 a 2 pontos | 1,3 em média, de 0,0 a 2,6 |
 | Fãs depois de ganhar tudo / perder tudo por 5 anos | 1,5 a 3 vezes / 0,4 a 0,8 vez | 2,8 a 2,9 / 0,6 a 0,8 |
-| Metas de patrocínio cumpridas | 35% a 65% | 37% no automático, 45% cuidando |
+| Metas de patrocínio cumpridas | 35% a 65% | 36% no automático, 45% cuidando |
 | Aprovação média | 35 a 70 | 44 a 67 |
 
 Times de liga sem etapas não jogam séries: a aprovação e os fãs deles só mudam com eventos.

@@ -3,6 +3,7 @@ import type { Carreira } from '../../mundo/carreira'
 import { colocacao } from '../../mundo/consultas'
 import { calcularOver } from '../../motor/jogador'
 import { quemSeAposenta } from '../../mundo/geracoes'
+import { limiteDaVirada } from '../../mundo/financas'
 import { balancoDoAno, type MudancaNoElenco } from '../../mundo/viradaDoAno'
 import { Escudo } from '../comum/Escudo'
 import { Palco } from '../comum/Palco'
@@ -17,6 +18,8 @@ export function FimDoAno({ carreira: c, menu, exportar, virar }: { carreira: Car
   const campanha = c.mundo.competicoes.map((x) => ({ x, lugar: colocacao(c.temporada, x.id, c.timeId) })).filter((x) => x.lugar !== null)
   const { numero } = c.temporada
   const saem = quemSeAposenta(c)
+  const caixa = c.mercado.caixa[c.timeId]!
+  const limite = limiteDaVirada(c)
   const balanco = useMemo(() => balancoDoAno(c), [c])
   const nomeDo = (id: string) => c.mundo.times.find((t) => t.id === id)?.nome
   const mudancas = (lista: MudancaNoElenco[], texto: (m: MudancaNoElenco) => string) => lista.map((m, i) => ({ id: `${m.jogadorId} ${i}`, nick: m.nick, texto: texto(m) }))
@@ -47,6 +50,12 @@ export function FimDoAno({ carreira: c, menu, exportar, virar }: { carreira: Car
               {campanha.map(({ x, lugar }) => <li key={x.id} className={lugar === 1 ? 'eu' : ''}><span>{x.nome}</span> <b>{lugar}º</b></li>)}
             </ul>
           </section>
+          {caixa > limite && (
+            <section aria-label="Caixa">
+              <h2>Caixa</h2>
+              <p>O caixa guarda até um orçamento na virada. Você começa a próxima temporada com cerca de {dinheiro(limite)}, e {dinheiro(caixa - limite)} ficam com a organização.</p>
+            </section>
+          )}
           {doElenco.map(([nome, lista]) => lista.length > 0 && (
             <section key={nome}>
               <h2>{nome}</h2>

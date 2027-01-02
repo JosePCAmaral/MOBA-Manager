@@ -62,7 +62,7 @@ export function ofertasPara(c: Carreira, espaco: Espaco): Patrocinio[] {
   const { lugar, times } = lugarPelaForca(c)
   const forca = times > 1 ? 1 - (lugar - 1) / (times - 1) : 1
   const todas: Meta[] = [
-    { tipo: 'posicao', ate: lugar },
+    { tipo: 'posicao', ate: Math.max(1, Math.min(lugar, Math.floor(P.piorPosicao * times))) },
     { tipo: 'vitorias', porcento: 5 * Math.round((P.vitorias.de + (P.vitorias.ate - P.vitorias.de) * forca) / 5) },
     { tipo: 'fas', quantos: arredondar(f.fas * P.fas[temEtapas(c.mundo, time.ligaId) ? 'normal' : 'semEtapas']) },
   ]

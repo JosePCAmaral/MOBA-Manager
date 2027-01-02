@@ -90,7 +90,7 @@ function LoteAberto({ carreira: c, mudar, serieAberta, lote: l }: PropsDoTime & 
   const semanas = semanasDoLote(c, l)
   return (
     <article className="lote">
-      <p><strong>{nomeDoLote(l)}</strong><small>R$ {l.preco} cada. {semanas === 1 ? 'Última semana' : `Mais ${semanas} semanas`}</small></p>
+      <p><strong>{nomeDoLote(l)}</strong><small>R$ {l.preco} cada. {semanas === 0 ? 'Acaba no domingo: o jogador saiu do time' : semanas === 1 ? 'Última semana' : `Mais ${semanas} semanas`}</small></p>
       <p><b>{contar(l.vendidos)}</b> de {contar(l.quantidade)}</p>
       <i className="barra-fin" aria-hidden="true"><i style={{ width: `${(100 * l.vendidos) / l.quantidade}%` }} /></i>
       {confirmando ? <button className="escalar" disabled={serieAberta} onClick={() => mudar((x) => encerrarLote(x, l.id), true)}>Confirmar: a sobra rende {dinheiro(valorDaSobra(l))}</button>
