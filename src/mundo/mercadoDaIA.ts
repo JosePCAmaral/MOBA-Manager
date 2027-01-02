@@ -1,4 +1,4 @@
-import { MERCADO } from '../motor/constantes'
+import { BASE, MERCADO } from '../motor/constantes'
 import { calcularOver } from '../motor/jogador'
 import { criarRng, sortear, sortearEntre } from '../motor/rng'
 import { POSICOES, type Jogador, type Posicao } from '../tipos'
@@ -8,8 +8,8 @@ import { finalDoAno, folgaNaFolha, type Contrato, type PropostaRecebida } from '
 import {
   aceitaOTime, acertarPreContrato, fimDoContrato, montarContrato, podePreContrato, precoDoClube, renovarElenco, salarioPedido, semLugar, transferir, valorPara, type Termos,
 } from './negociar'
-import { janelaAberta } from './staff'
-import { diasDoAno, semanaAbsoluta } from './temporada'
+import { janelaAberta, ultimaAbertura } from './staff'
+import { diasDoAno, semanaAbsoluta, semanasDoAno } from './temporada'
 
 const comMercado = (c: Carreira, parte: Partial<Carreira['mercado']>): Carreira => ({ ...c, mercado: { ...c.mercado, ...parte } })
 const anosPelaIdade = (j: Jogador) => MERCADO.ia.anosPorIdade.find((x) => j.idade <= x.ate)!.anos
@@ -30,13 +30,25 @@ function forcaDe(c: Carreira, timeId: string): Forca {
 }
 
 /** Na virada do ano, os outros times renovam com quem aceita ficar e cabe na folha. */
-export const renovarDaIA = (c: Carreira): Carreira => c.mundo.times.reduce((x, t) => (t.id === c.timeId ? x : renovarElenco(x, t.id, termosDaIA, MERCADO.ia.salarioDeReserva * t.orcamento)), c)
+export const renovarDaIA = (c: Carreira): Carreira => c.mundo.times.reduce((x, t) => (t.id === c.timeId ? x : renovarElenco(x, t.id, { termos: termosDaIA, porReserva: MERCADO.ia.salarioDeReserva * t.orcamento })), c)
+
+/** O meu time: se eu não cuido das contratações, a direção renova como os outros. */
+export const renovarOsMeus = (c: Carreira, so?: string): Carreira => (c.mercado.cuido ? renovarElenco(c, c.timeId)
+  : renovarElenco(c, c.timeId, { termos: termosDaIA, porReserva: MERCADO.ia.salarioDeReserva * c.mundo.times.find((t) => t.id === c.timeId)!.orcamento, so, ate: BASE.elencoDaIA }))
 
 /** O quanto o time pode e quer pagar ao clube. */
 const limiteDe = (c: Carreira, j: Jogador, timeId: string) => Math.min(c.mercado.caixa[timeId]!, MERCADO.ia.pagaAte * valorPara(c, j, timeId))
 /** A folha com o jogador, já sem o reserva que sai para ele entrar. `folga`: a do time hoje. */
 const cabe = (c: Carreira, j: Jogador, timeId: string, folga: number) =>
   salarioPedido(c, j, timeId, termosDaIA(j)) <= folga + (c.mercado.contratos[quemSobra(c, timeId, j)?.id ?? '']?.salario ?? 0) && semLugar(c, j, timeId) === null
+
+/** Quem chegou ao meu time nesta janela só recebe proposta de compra na próxima: comprar e revender no mesmo dia não é negócio. */
+export const chegouNestaJanela = (c: Carreira, jogadorId: string): boolean => {
+  const abertura = ultimaAbertura(c)
+  return c.mercado.movimentos.some((m) => m.jogadorId === jogadorId && m.para === c.timeId && m.semana >= abertura)
+}
+const dispenseiNesteAno = (c: Carreira, jogadorId: string) =>
+  c.mercado.movimentos.some((m) => m.jogadorId === jogadorId && m.de === c.timeId && m.para === '' && m.semana > (c.temporada.numero - 1) * semanasDoAno(c.mundo))
 
 /** O estado de um domingo de mercado. `restam`: quantos pedidos pelos meus jogadores ainda podem chegar hoje. */
 interface Domingo { c: Carreira; restam: number; moveram: Set<string> }
@@ -47,8 +59,9 @@ function reforcar(d: Domingo, timeId: string, tier1: boolean): Domingo {
   const { over: meuOver, titulares } = forcaDe(c, timeId)
   const folga = folgaNaFolha(c, timeId)
   const ganho = (j: Jogador) => calcularOver(j) - titulares[j.posicao]
-  const { ganhoMinimo } = MERCADO.ia
-  const doMaiorGanho = <J extends Jogador>(lista: J[]) => lista.map((j) => ({ j, g: ganho(j) })).sort((a, b) => b.g - a.g || (a.j.id < b.j.id ? -1 : 1)).map((x) => x.j)
+  const { ganhoMinimo, veterano } = MERCADO.ia
+  const interesse = (j: Jogador) => ganho(j) - (j.idade >= veterano.desde ? veterano.menos : 0)
+  const doMaiorGanho = <J extends Jogador>(lista: J[]) => lista.map((j) => ({ j, g: interesse(j) })).sort((a, b) => b.g - a.g || (a.j.id < b.j.id ? -1 : 1)).map((x) => x.j)
   const fechar = (feita: Carreira, j: Jogador): Domingo => {
     const pronta = cortarExcesso(feita, timeId)
     return { ...d, c: comMercado(pronta, { negocios: { ...pronta.mercado.negocios, [timeId]: (pronta.mercado.negocios?.[timeId] ?? 0) + 1 } }), moveram: new Set([...d.moveram, j.id]) }
@@ -59,12 +72,15 @@ function reforcar(d: Domingo, timeId: string, tier1: boolean): Domingo {
 
   const aVenda = new Set(c.mercado.aVenda)
   const servem = doMaiorGanho(c.mundo.jogadores.filter((j) => j.timeId !== timeId && !d.moveram.has(j.id) && !c.mercado.preContratos[j.id]
-    && (tier1 || j.timeId === '') && ganho(j) >= (aVenda.has(j.id) ? 0 : ganhoMinimo) && aceitaOTime(c, j, timeId, meuOver)))
+    && (tier1 || j.timeId === '') && interesse(j) >= (aVenda.has(j.id) ? 0 : ganhoMinimo) && aceitaOTime(c, j, timeId, meuOver)
+    && !(j.timeId === c.timeId && chegouNestaJanela(c, j.id)) && !(timeId === c.timeId && dispenseiNesteAno(c, j.id))))
   const contratar = (j: Jogador, valor: number, pelaMulta = false) => fechar(transferir(c, { jogadorId: j.id, para: timeId, valor, pelaMulta, contrato: contratoDaIA(c, j, timeId, fimDoContrato(c, anosPelaIdade(j))) }), j)
   const livre = servem.find((j) => j.timeId === '' && cabe(c, j, timeId, folga))
   if (livre) return contratar(livre, 0)
 
   for (const j of servem) {
+    // A direção do meu time só compra para uma posição que ficou bem fraca. O resto é decisão minha.
+    if (timeId === c.timeId && ganho(j) < MERCADO.ia.compraDaDirecao) continue
     if (j.timeId === '' || (j.timeId === c.timeId && d.restam === 0) || !cabe(c, j, timeId, folga)) continue
     const limite = limiteDe(c, j, timeId)
     const { minimo, pedido } = precoDoClube(c, j, timeId)
@@ -97,10 +113,15 @@ function fecharPreContrato(c: Carreira, p: PropostaRecebida): Carreira {
 }
 const semProposta = (c: Carreira, id: string) => comMercado(c, { propostas: c.mercado.propostas.filter((p) => p.id !== id) })
 
-/** As propostas que venceram: a compra é recusada, e no pré-contrato o jogador acerta a saída. */
+/** As propostas que venceram: a compra é recusada, e no pré-contrato o jogador acerta a saída, se ninguém renovar. */
 function vencer(c: Carreira): Carreira {
   const vencidas = c.mercado.propostas.filter((p) => p.ate < semanaAbsoluta(c))
-  for (const p of vencidas) c = p.tipo === 'preContrato' ? fecharPreContrato(c, p) : semProposta(c, p.id)
+  for (const p of vencidas) {
+    if (p.tipo === 'compra') { c = semProposta(c, p.id); continue }
+    // No automático, a direção responde por mim: tenta renovar antes de deixar sair.
+    if (!c.mercado.cuido) c = renovarOsMeus(c, p.jogadorId)
+    c = (c.mercado.contratos[p.jogadorId]?.fim ?? 0) > c.temporada.numero ? semProposta(c, p.id) : fecharPreContrato(c, p)
+  }
   return c
 }
 
@@ -124,19 +145,19 @@ export function negociarDaIA(c: Carreira): Carreira {
   const aberta = janelaAberta({ ...c, dia: c.dia - 1 })
   if (!aberta && !finalDoAno(c)) return c
   const tier = new Map(c.mundo.ligas.map((l) => [l.id, l.tier]))
-  const ordem = c.mundo.times.filter((t) => t.id !== c.timeId).map((t) => ({ id: t.id, over: forcaDe(c, t.id).over, tier1: tier.get(t.ligaId) === 1 }))
+  const ordem = c.mundo.times.filter((t) => t.id !== c.timeId || !c.mercado.cuido).map((t) => ({ id: t.id, over: forcaDe(c, t.id).over, tier1: tier.get(t.ligaId) === 1 }))
     .sort((a, b) => b.over - a.over || (a.id < b.id ? -1 : 1))
   const acabou = c.dia >= diasDoAno(c.mundo)
   const rng = criarRng(`${c.semente}:propostas:${semanaAbsoluta(c)}`)
-  const { propostas, negociosPorJanela } = MERCADO.ia
+  const { propostas, negociosPorJanela, negociosDaDirecao } = MERCADO.ia
   const querem = sortear(rng) < (c.mercado.aVenda.length > 0 ? propostas.comVenda : propostas.semVenda)
   const procuram = sortear(rng) < propostas.preContrato
   if (aberta) {
     let d: Domingo = { c, restam: acabou || !querem ? 0 : c.mercado.aVenda.length > 0 ? 2 : 1, moveram: new Set() }
-    for (const t of ordem) if ((d.c.mercado.negocios?.[t.id] ?? 0) < negociosPorJanela) d = reforcar(d, t.id, t.tier1)
+    for (const t of ordem) if ((d.c.mercado.negocios?.[t.id] ?? 0) < (t.id === c.timeId ? negociosDaDirecao : negociosPorJanela)) d = reforcar(d, t.id, t.tier1)
     c = d.c
   }
-  return procuram && !acabou && finalDoAno(c) ? procurarPreContrato(c, ordem.filter((t) => t.tier1)) : c
+  return procuram && !acabou && finalDoAno(c) ? procurarPreContrato(c, ordem.filter((t) => t.tier1 && t.id !== c.timeId)) : c
 }
 
 /** Aceitar, recusar ou pedir mais. O time pode desistir se o pedido passa do que ele paga, ou se ele já não pode cumprir. */

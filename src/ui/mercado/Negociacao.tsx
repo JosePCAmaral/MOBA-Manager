@@ -4,9 +4,9 @@ import { qualidadeDaStaff } from '../../motor/escalar'
 import { calcularOver } from '../../motor/jogador'
 import type { Carreira } from '../../mundo/carreira'
 import {
-  caminho, fimDaRenovacao, fimDoContrato, impedimento, naoRenovar, pedidoDoClube, podePreContrato, podeRenovar, proporAoClube, proporAoJogador, renovar, type Termos as TermosDoContrato,
+  caminho, chegaAgora, custoDeDispensar, dispensarDoTime, fimDaRenovacao, fimDoContrato, impedimento, motivoParaDispensar, naoRenovar, pedidoDoClube, podePreContrato, podeRenovar, proporAoClube, proporAoJogador, renovar, type Termos as TermosDoContrato,
 } from '../../mundo/negociar'
-import { porAVenda } from '../../mundo/mercadoDaIA'
+import { chegouNestaJanela, porAVenda } from '../../mundo/mercadoDaIA'
 import { faixaPotencial } from '../../mundo/staff'
 import { Escudo } from '../comum/Escudo'
 import { Folha } from '../comum/Folha'
@@ -64,7 +64,8 @@ function Contratar({ carreira: c, mudar, serieAberta, jogadorId }: PropsDoTime &
   const [semPagar, setSemPagar] = useState(false)
   const conversa = c.mercado.conversas[j.id]
   const assinou = j.timeId === c.timeId || c.mercado.preContratos[j.id]?.timeId === c.timeId
-  const acordo = conversa?.acordo ?? null
+  const agora = !assinou && chegaAgora(c, j.id)
+  const acordo = agora ? conversa?.acordo ?? null : null
   const como = caminho(c, j)
   const comClube = como === 'compra' && acordo === null && !semPagar
   useTelaNova(`${assinou} ${comClube} ${conversa?.rodadas}`)
@@ -73,7 +74,6 @@ function Contratar({ carreira: c, mudar, serieAberta, jogadorId }: PropsDoTime &
   if (motivo) return <><p role="status">{aviso}</p><p className="impedimento">{motivo}</p></>
 
   if (!comClube) {
-    const agora = acordo !== null || como === 'livre'
     return (
       <>
         {aviso && <p className="aviso-do-negocio" role="status">{aviso}</p>}
@@ -113,12 +113,14 @@ function Contratar({ carreira: c, mudar, serieAberta, jogadorId }: PropsDoTime &
   )
 }
 
-function DoMeuTime({ carreira: c, mudar, jogadorId, renovando = false }: PropsDoTime & { jogadorId: string; renovando?: boolean }) {
+function DoMeuTime({ carreira: c, mudar, serieAberta, jogadorId, renovando = false }: PropsDoTime & { jogadorId: string; renovando?: boolean }) {
   const j = c.mundo.jogadores.find((x) => x.id === jogadorId)!
   const [termos, setTermos] = useState(renovando)
   const [aviso, setAviso] = useState('')
-  useTelaNova(`${termos} ${c.mercado.conversas[j.id]?.rodadas}`)
+  const [dispensando, setDispensando] = useState(false)
+  useTelaNova(`${termos} ${dispensando} ${j.timeId === c.timeId} ${c.mercado.conversas[j.id]?.rodadas}`)
   const contrato = c.mercado.contratos[j.id]
+  if (aviso && j.timeId !== c.timeId) return <p className="feito" role="status">{aviso}</p>
   if (j.timeId !== c.timeId || !contrato) return <p className="impedimento">{j.nick} não está mais no seu time.</p>
   const motivo = podeRenovar(c, j.id)
   const noticia = aviso && <p className="aviso-do-negocio" role="status">{aviso}</p>
@@ -135,6 +137,19 @@ function DoMeuTime({ carreira: c, mudar, jogadorId, renovando = false }: PropsDo
       </>
     )
   }
+  const custo = custoDeDispensar(c, j.id)
+  const semDispensa = serieAberta ? SERIE_ABERTA : motivoParaDispensar(c, j.id)
+  if (dispensando && !semDispensa) {
+    return (
+      <>
+        <p>{j.nick} sai hoje e fica sem time. Você paga agora <b>{dinheiro(custo)}</b>, o salário até o fim do ano, e não recebe nada.</p>
+        <div className="botoes-do-negocio">
+          <button className="escalar" onClick={() => { setAviso(`${j.nick} saiu do time.`); mudar(sobre(c, dispensarDoTime(c, j.id)), true) }}>Dispensar {j.nick}</button>
+          <button onClick={() => setDispensando(false)}>Voltar</button>
+        </div>
+      </>
+    )
+  }
   const sai = c.mercado.naoRenovar.includes(j.id)
   const vende = c.mercado.aVenda.includes(j.id)
   const acertou = c.mercado.preContratos[j.id] !== undefined
@@ -146,9 +161,11 @@ function DoMeuTime({ carreira: c, mudar, jogadorId, renovando = false }: PropsDo
       {!acertou && (
         <>
           <button onClick={() => mudar((x) => porAVenda(x, j.id, !vende), false)}>{vende ? 'Tirar da venda' : 'Pôr à venda'}</button>
-          <p className="nota-da-ficha">{vende ? `Os outros times sabem que ${j.nick} pode sair.` : 'À venda, chegam mais propostas com a janela aberta.'}</p>
+          <p className="nota-da-ficha">{chegouNestaJanela(c, j.id) ? `${j.nick} chegou nesta janela. As propostas de compra só vêm na próxima.` : vende ? `Os outros times sabem que ${j.nick} pode sair.` : 'À venda, chegam mais propostas com a janela aberta.'}</p>
           <button onClick={() => mudar((x) => naoRenovar(x, j.id, !sai), false)}>{sai ? 'Voltar a renovar' : 'Não renovar'}</button>
           <p className="nota-da-ficha">{sai ? 'Quando o contrato acabar, a direção deixa sair.' : 'No fim do contrato, a direção tenta renovar sozinha. Marque para ela deixar sair.'}</p>
+          <button disabled={semDispensa !== null} onClick={() => { setAviso(''); setDispensando(true) }}>Dispensar</button>
+          <p className="nota-da-ficha">{semDispensa ?? 'Sai hoje, e você paga o salário até o fim do ano.'}</p>
         </>
       )}
     </>

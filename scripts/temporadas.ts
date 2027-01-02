@@ -1,5 +1,7 @@
 import { ligaTemJogos } from '../src/mundo/consultas'
 import { avancarDia, criarCarreira, type Carreira } from '../src/mundo/carreira'
+import { MERCADO } from '../src/motor/constantes'
+import { quemSeAposenta } from '../src/mundo/geracoes'
 import { gastoAnual } from '../src/mundo/contratos'
 import { virarAno } from '../src/mundo/viradaDoAno'
 import { overDaEscalacao } from '../src/mundo/desempenho'
@@ -30,7 +32,9 @@ const melhorDa = (c: Carreira, ligaId: string) => timesDa.get(ligaId)!.map((id) 
 const etapas: { ligaId: string; favorito: string; campeao: string }[] = []
 const torneios: { id: string; ligaId: string }[] = []
 /** Uma linha por ano, para conferir as metas no fim. */
-const medidas: { over: number; energia: number; megabytes: number }[] = []
+const medidas: { over: number; energia: number; megabytes: number; distancia: number; idade: number; aposentados: number; formados: number; transferencias: number; quebrados: number }[] = []
+const doComeco = new Set(mundo.jogadores.map((j) => j.id))
+const tier1 = new Set(mundo.ligas.filter((l) => l.tier === 1).map((l) => l.id))
 const estadosDoMelhor = new Map(ligas.map((l): [string, { forma: number[]; moral: number[] }] => [l.id, { forma: [], moral: [] }]))
 
 let c = criarCarreira(mundo, { id: 'temporadas', manager: 'Temporadas', timeId: timesDa.get(ligas[0]!.id)![0]!, semente })
@@ -42,6 +46,7 @@ for (let n = 1; n <= anos; n++) {
   /** As compras e as chegadas de livres, pela liga de quem contrata. */
   const compras = new Map<string, number>()
   const livres = new Map<string, number>()
+  let transferencias = 0
   let piorDia = 0
   /** O estado de quem entra em cada série da fase regular das ligas. */
   const energias = new Map(ligas.map((l): [string, number[]] => [l.id, []]))
@@ -72,9 +77,10 @@ for (let n = 1; n <= anos; n++) {
     const conhecidos = new Set(c.mercado.movimentos)
     const r = avancarDia(c)
     for (const m of r.carreira.mercado.movimentos) {
-      if (conhecidos.has(m)) continue
+      if (conhecidos.has(m) || m.para === '') continue
       const [mapa, ligaId] = [m.de === '' ? livres : compras, time.get(m.para)!.ligaId]
       mapa.set(ligaId, (mapa.get(ligaId) ?? 0) + 1)
+      if (m.de !== '' && tier1.has(time.get(m.de)!.ligaId) && tier1.has(ligaId)) transferencias++
     }
     piorDia = Math.max(piorDia, performance.now() - antes)
     c = r.parada?.tipo === 'minhaSerie' ? jogarMinhaSerie(r.carreira) : r.carreira
@@ -91,7 +97,6 @@ for (let n = 1; n <= anos; n++) {
     .map((j) => Object.values(j.maestrias).filter((m) => m >= 90).length)
   const geral = media(ligas.map((l) => overDaLiga(c, l.id)))
   const megabytes = JSON.stringify(c).length / 1e6
-  medidas.push({ over: geral, energia: media([...energias.values()].flat()), megabytes })
   for (const [id, m] of melhores) {
     estadosDoMelhor.get(id)!.forma.push(media(m.forma))
     estadosDoMelhor.get(id)!.moral.push(media(m.moral))
@@ -106,6 +111,15 @@ for (let n = 1; n <= anos; n++) {
   console.log(`  ${mundo.competicoes.filter((x) => !x.ligaId).map((x) => `${x.nome}: ${time.get(campeoes[x.id]!)!.nome}`).join(' | ')}`)
   const folhas = mundo.times.map((t) => gastoAnual(c, t.id) / t.orcamento)
   const semTitular = mundo.times.filter((t) => new Set(c.mundo.jogadores.filter((j) => j.timeId === t.id).map((j) => j.posicao)).size < 5).length
+  const overs = ligas.map((l) => overDaLiga(c, l.id))
+  const titulares = ligas.flatMap((l) => timesDa.get(l.id)!.flatMap((t) => Object.values(escalarNaCarreira(c, t).jogadores)))
+  const quebrados = mundo.times.filter((t, i) => c.mercado.caixa[t.id]! < 0 || folhas[i]! > MERCADO.folhaMaxima + 1e-6).length + semTitular
+  const medida = {
+    over: geral, energia: media([...energias.values()].flat()), megabytes, distancia: Math.max(...overs) - Math.min(...overs), idade: media(titulares.map((j) => j.idade)),
+    aposentados: quemSeAposenta(c).length, formados: titulares.filter((j) => !doComeco.has(j.id)).length / titulares.length, transferencias, quebrados,
+  }
+  medidas.push(medida)
+  console.log(`  Da liga mais forte à mais fraca ${medida.distancia.toFixed(1)}, idade dos titulares ${medida.idade.toFixed(1)}, formados na carreira ${(100 * medida.formados).toFixed(0)}%, aposentadorias ${medida.aposentados}, transferências no tier 1 ${transferencias}, sem time ${c.mundo.jogadores.filter((j) => j.timeId === '').length}`)
   console.log(`  Compras: ${ligas.map((l) => `${l.nome} ${compras.get(l.id) ?? 0}`).join(', ')} | livres: ${ligas.map((l) => `${l.nome} ${livres.get(l.id) ?? 0}`).join(', ')}`)
   console.log(`  Maior folha ${(100 * Math.max(...folhas)).toFixed(0)}%, folha média ${(100 * media(folhas)).toFixed(0)}%, caixas negativos ${mundo.times.filter((t) => c.mercado.caixa[t.id]! < 0).length}, times com posição vazia ${semTitular}`)
   c = virarAno(c)
@@ -133,4 +147,19 @@ for (const l of ligas) {
   const { forma, moral } = estadosDoMelhor.get(l.id)!
   conferir(`melhor time da ${l.nome}`, `forma ${pontos(forma)}%, moral ${pontos(moral)}%`, media(forma) < 0.015 && media(moral) < 0.015, 'abaixo de 1,5%')
 }
+const maiorMudanca = (v: number[]) => v.map((x) => x - v[0]!).reduce((m, x) => (Math.abs(x) > Math.abs(m) ? x : m))
+const entre = (v: number[], de: number, ate: number) => v.every((x) => x >= de && x <= ate)
+const extremos = (v: number[], casas = 0) => `${Math.min(...v).toFixed(casas)} a ${Math.max(...v).toFixed(casas)}`
+const distancia = maiorMudanca(medidas.map((m) => m.distancia))
+conferir('mudança da distância entre a liga mais forte e a mais fraca', distancia.toFixed(1), Math.abs(distancia) <= 3, 'até 3 pontos')
+const idades = medidas.map((m) => m.idade)
+conferir('idade média dos titulares', extremos(idades, 1), entre(idades, 20, 25), 'de 20 a 25 anos')
+// No primeiro ano, ninguém está há um ano sem time.
+const aposentadorias = medidas.slice(1).map((m) => m.aposentados)
+if (aposentadorias.length > 0) conferir('aposentadorias por ano, do segundo em diante', extremos(aposentadorias), entre(aposentadorias, 20, 70), 'de 20 a 70')
+const transferidos = medidas.map((m) => m.transferencias)
+conferir('transferências por ano no tier 1', extremos(transferidos), entre(transferidos, 30, 120), 'de 30 a 120')
+if (anos >= 20) conferir('titulares formados na carreira', `${(100 * medidas.at(-1)!.formados).toFixed(0)}%`, medidas.at(-1)!.formados > 0.6, 'mais de 60%')
+const quebrados = medidas.reduce((s, m) => s + m.quebrados, 0)
+conferir('times com caixa negativo, folha acima do limite ou posição vazia', `${quebrados}`, quebrados === 0, 'nenhum')
 conferir('save no último ano', `${medidas.at(-1)!.megabytes.toFixed(2)} MB`, medidas.at(-1)!.megabytes <= 5, 'até 5 MB')

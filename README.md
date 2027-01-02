@@ -18,7 +18,8 @@ npm run dev
 | `npm test` | Roda os testes |
 | `npm run balancear` | Mede o equilíbrio do jogo (leva alguns minutos) |
 | `npm run test:balanceamento` | Confere se o equilíbrio continua dentro das metas (leva alguns minutos) |
-| `npm run temporadas -- 20` | Simula uma carreira de 20 anos no automático e confere as metas de over, energia, forma, moral e tamanho |
+| `npm run temporadas -- 20` | Simula uma carreira de 20 anos no automático e confere as metas: over, distância entre ligas, idade, aposentadorias, jovens, transferências, dinheiro, energia, forma, moral e tamanho |
+| `npm run cuidar -- 5 gra gig` | Compara, em 5 anos, um time no automático com o mesmo time cuidando da base e do mercado. Sem times, usa três do Brasil |
 | `npm run telas` | Fotografa as telas em `telas/` e aponta o que não cabe |
 
 ## Carreira
@@ -27,6 +28,10 @@ npm run dev
 - **Dia a dia.** **Avançar** joga os dias dos outros times e para na sua próxima série, no fim de uma fase ou no fim do ano. Os placares de cada dia ficam na tela, com a sua liga em destaque e as outras separadas. **Continuar** volta ao Início, e **Pular placares** vai direto à próxima parada.
 - **Sua série.** **Jogar** abre os dois times e, ali, você decide como vai ser: o draft e cada partida podem ser jogados ou simulados. Formato e regras vêm da competição.
 - **Time.** Escale o elenco, escolha o treino de cada jogador e os adversários dos treinos em equipe, e troque a staff nas janelas. Se você não mexer em nada, o técnico decide tudo.
+- **Base.** Procure talentos na soloQ pelas estatísticas, observe até três por vez e assine com os melhores para a academy ou o trainee. Eles treinam, disputam as próprias competições e podem subir ao time principal.
+- **Mercado.** Busque jogadores, faça ofertas, acerte salário, duração, multa e promessa de titularidade, renove e venda. Compras só valem com a janela aberta. A 24 semanas do fim do ano, quem está no último ano de contrato já pode acertar com outro time.
+- **Direção.** Enquanto você não negocia, a direção contrata, renova e sobe jovens por você, com mais cautela do que um bom manager. Ela para de contratar quando você faz a primeira proposta. A chave fica em **Mercado > Contratos**.
+- **Fim do ano.** Um resumo mostra quem chegou, saiu, renovou e se aposentou. Jogadores envelhecem, param, e novos talentos surgem na soloQ.
 - **Patches.** De tempos em tempos, alguns campeões ficam mais fortes ou mais fracos. As mudanças aparecem em **Mundo**, uma semana antes.
 - **Times.** Toque em um time para ver over, jogadores, staff e títulos.
 - **Som.** Música e sons dos botões se ajustam em **Som**, no menu e na entrada.
@@ -61,6 +66,7 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 
 - **Reservas:** `jogadores.csv` aceita quantos jogadores por posição você quiser. Na carreira, o técnico escala quem rende mais no dia, com vantagem para quem vinha jogando.
 - **`regiao`:** de onde o jogador é. Opcional: vazia, vale a da liga do time. Com `time` vazio, o jogador fica sem time, e a região é obrigatória.
+- **`orcamento` em `times.csv`:** quanto o time recebe por ano, em reais, dividido pelas semanas. Salários e base podem usar até 90% dele, e o caixa não passa de um ano de orçamento na virada.
 - **`nicks.csv`:** nomes para os jogadores que surgirem durante a carreira. Opcional.
 - **`potencial`:** o máximo que o jogador alcança com idade e treino. No jogo, aparece só como uma faixa.
 - **Times de acesso:** liga com `tier` 2 ou mais em `ligas.csv` pode ficar sem competição. Os times dela aparecem no amistoso, mas não em Nova carreira nem nos rankings. Na carreira, eles treinam com os times da mesma região.

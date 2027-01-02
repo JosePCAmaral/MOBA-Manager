@@ -5,7 +5,7 @@ import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
 import { embaralhar } from './sorteio'
 import { faixaPotencial } from './staff'
-import { semanasDoAno } from './temporada'
+import { semanaAbsoluta, semanasDoAno } from './temporada'
 
 /** Dinheiro por ano. `fim` é a última temporada. */
 export interface Contrato { salario: number; fim: number; multa: number; /** Se o clube prometeu que ele joga. */ titularidade: boolean }
@@ -14,7 +14,7 @@ export interface Contrato { salario: number; fim: number; multa: number; /** Se 
 export interface Conversa { rodadas: number; pedido: number; acordo: number | null; encerrada: boolean }
 /** `ate`: semana desde o começo da carreira. */
 export interface PropostaRecebida { id: string; jogadorId: string; timeId: string; valor: number; tipo: 'compra' | 'preContrato'; ate: number }
-export interface Movimento { semana: number; jogadorId: string; nick: string; de: string; para: string; valor: number; /** Saiu sem o clube aceitar. */ pelaMulta?: boolean }
+export interface Movimento { semana: number; jogadorId: string; nick: string; de: string; /** Vazio: o contrato foi encerrado. */ para: string; valor: number; /** Saiu sem o clube aceitar. */ pelaMulta?: boolean }
 
 export interface Mercado {
   /** ligaId -> multiplicador dos salários. Muda na virada do ano: com mais talento para o mesmo dinheiro, cada um pede menos. */
@@ -30,6 +30,8 @@ export interface Mercado {
   /** Os meus à venda. */
   aVenda: string[]
   conversas: Record<string, Conversa>
+  /** Se eu cuido das contratações. Se não, a direção contrata. Falta nas carreiras de antes de ela existir. */
+  cuido?: boolean
   /** As que esperam a minha resposta. */
   propostas: PropostaRecebida[]
   /** Quem começou esta temporada sem time. Falta nas carreiras de antes da primeira virada. */
@@ -87,7 +89,7 @@ export function criarMercado(mundo: Mundo, semente: string, temporada: number): 
   }))
   return {
     riqueza, contratos, caixa: Object.fromEntries(mundo.times.map((t) => [t.id, Math.round(MERCADO.caixaInicial * t.orcamento)])),
-    preContratos: {}, naoRenovar: [], aVenda: [], conversas: {}, propostas: [], movimentos: [],
+    preContratos: {}, naoRenovar: [], aVenda: [], conversas: {}, propostas: [], movimentos: [], cuido: false,
   }
 }
 
@@ -116,6 +118,13 @@ export function semPendencias(c: Carreira, id: string): Carreira {
   }
 }
 
+/** Ficam os últimos do mundo e, da temporada atual, todos os do meu time. */
+const lembrar = (c: Carreira) => (m: Movimento, i: number, todos: Movimento[]) =>
+  i >= todos.length - MERCADO.movimentosLembrados || ((m.de === c.timeId || m.para === c.timeId) && m.semana > (c.temporada.numero - 1) * semanasDoAno(c.mundo))
+/** Anota que alguém mudou de time hoje. */
+export const comMovimento = (c: Carreira, m: Omit<Movimento, 'semana'>): Carreira =>
+  ({ ...c, mercado: { ...c.mercado, movimentos: [...c.mercado.movimentos, { semana: semanaAbsoluta(c), ...m }].filter(lembrar(c)) } })
+
 /** Quem já acertou com o time para o ano que vem. */
 export const chegando = (c: Carreira, timeId: string): Jogador[] => Object.entries(c.mercado.preContratos)
   .flatMap(([id, x]) => (x.timeId === timeId ? c.mundo.jogadores.find((j) => j.id === id) ?? [] : []))
@@ -134,6 +143,16 @@ function jaPrometido(c: Carreira, timeId: string, noAnoQueVem: boolean): number 
 /** Quanto por ano o time ainda pode assumir. */
 export const folgaNaFolha = (c: Carreira, timeId: string, noAnoQueVem = false): number =>
   MERCADO.folhaMaxima * timeDe(c, timeId).orcamento - gastoAnual(c, timeId) - jaPrometido(c, timeId, noAnoQueVem)
+
+/** Quanto por ano sobra para a próxima temporada só com o que já está certo: a base, quem tem contrato além deste ano e quem vai chegar. */
+export function folgaFirme(c: Carreira, timeId: string): number {
+  let certo = custoDaBase(c, timeDe(c, timeId))
+  for (const j of [...c.mundo.jogadores, ...(c.base?.jovens ?? [])]) {
+    const x = j.timeId === timeId ? c.mercado.contratos[j.id] : undefined
+    if (x && x.fim > c.temporada.numero && !c.mercado.preContratos[j.id]) certo += x.salario
+  }
+  return MERCADO.folhaMaxima * timeDe(c, timeId).orcamento - certo - jaPrometido(c, timeId, false)
+}
 
 /** Quanto o clube perde ao ficar sem o jogador. `potencial`: a estimativa de quem avalia, nunca o verdadeiro. Livre, não custa nada. */
 export function valorDeMercado(c: Carreira, j: Jogador, potencial: number): number {
@@ -161,8 +180,13 @@ function custoDaBase(c: Carreira, time: Time): number {
   return categorias ? CATEGORIAS_BASE.reduce((s, x) => s + (categorias[x] ? Math.round(MERCADO.base[x].manter * time.orcamento) : 0), 0) : 0
 }
 
-/** Salários e base, no ritmo de hoje. */
-export const gastoAnual = (c: Carreira, timeId: string): number => (salariosPorTime(c).get(timeId) ?? 0) + custoDaBase(c, timeDe(c, timeId))
+/** Salários e base, no ritmo de hoje. Roda centenas de vezes na virada do ano: só olha o time pedido. */
+export function gastoAnual(c: Carreira, timeId: string): number {
+  let soma = custoDaBase(c, timeDe(c, timeId))
+  for (const j of c.mundo.jogadores) if (j.timeId === timeId) soma += c.mercado.contratos[j.id]?.salario ?? 0
+  for (const j of c.base?.jovens ?? []) if (j.timeId === timeId) soma += c.mercado.contratos[j.id]?.salario ?? 0
+  return soma
+}
 
 /** Se o time pode assumir um gasto agora e outro por ano. Reduzir a folha é sempre permitido. */
 export function podePagar(c: Carreira, timeId: string, p: { agora: number; porAno: number }, noAnoQueVem = false): 'sim' | 'caixa' | 'folha' {

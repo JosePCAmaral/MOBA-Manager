@@ -135,8 +135,8 @@ Forma e moral comparam o resultado com o esperado pelo over: vencer um time frac
 
 - Cada jogador tem um **potencial** verdadeiro, oculto. Você vê uma faixa, que olheiros melhores estreitam de ±10 até ±2. A faixa sempre contém o valor certo, mas ele pode estar em qualquer ponto dela.
 - A evolução semanal depende da idade, da distância até o potencial, do foco de treino, do tempo de jogo e do técnico. Um jovem promissor bem treinado ganha de 3 a 6 pontos por ano, e quem tem de 21 a 24 anos, de 2 a 3. A subida só freia nos 3 últimos pontos antes do potencial. O treino forte rende 35% a mais que o normal. A ficha mostra quanto o over mudou na temporada.
-- Crescimento forte até 20 anos, moderado até 24, estável até 26 e queda gradual depois. Aposentadoria entre 28 e 36.
-- Enquanto não há aposentadoria nem jogadores novos (parte 3C), a queda para 4 pontos abaixo do potencial. Com 8, o over médio das ligas caía 6 pontos em 20 anos. A 3C deve rever esse número.
+- Crescimento forte até 20 anos, moderado até 24, estável até 26 e queda depois: cerca de 1 ponto por ano até 28, 2 até 30 e 3,5 em diante, até 12 pontos abaixo do potencial.
+- Aposentadoria entre 28 e 36, com chance que cresce a cada ano e é maior para quem está sem time. Quem é mais novo e passa um ano inteiro sem time também pode deixar o jogo.
 - Cada jogador tem um foco por semana: **um atributo, um campeão ou descanso**. A intensidade pode ser leve, normal ou forte.
 - Maestria sobe com treino e jogos, conforme a dificuldade do campeão, e cai devagar após 8 semanas sem uso.
 
@@ -272,12 +272,22 @@ Medidas em testes automáticos, com milhares de jogos:
 
 Em uma carreira de 20 anos no automático (`npm run temporadas -- 20`):
 
-| Medida | Meta | Medido na etapa 3B |
+Medido na etapa 3C, com duas sementes:
+
+| Medida | Meta | Medido |
 |---|---|---|
-| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | -2,7 |
-| Energia média ao entrar nas séries da fase regular | -3% a -0,5% | -0,56% |
-| Forma e moral médias do melhor time de cada liga | Abaixo de +1,5% | Até 0,4% e 1,1% |
-| Save no ano 20 | Até 5 MB | 3,1 MB |
+| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | +2,3 e +1,9 |
+| Distância entre a liga mais forte e a mais fraca | Muda até 3 pontos | -3,1 e -1,3 |
+| Idade média dos titulares | 20 a 25 anos | 22,9 a 25,0 |
+| Aposentadorias por ano | 20 a 70 | 17 a 79. Menos de 20 só no 2º ano, mais de 70 em 5 dos 38 anos medidos |
+| Transferências por ano entre times de tier 1 | 30 a 120 | 54 a 129. Mais de 120 só no 1º ano |
+| Titulares formados na carreira, no ano 20 | Mais de 60% | 100% |
+| Times com caixa negativo, folha acima de 90% ou posição vazia | Nenhum | Nenhum |
+| Energia média ao entrar nas séries da fase regular | -3% a -0,5% | -0,57% e -0,56% |
+| Forma e moral médias do melhor time de cada liga | Abaixo de +1,5% | Até 0,22% e 0,67% |
+| Save no ano 20 | Até 5 MB | 3,64 MB |
+| Cuidar da base e do mercado contra deixar no automático, 5 anos (`npm run cuidar`) | 2 a 6 pontos de over a mais | +1,4 em média, de -0,2 a 3,8, em 8 times, com um robô simples |
+| Etapas vencidas pelo time de maior over, China e Europa | Sem meta. Decisão do usuário: fica como está | China 63% e 48%, Europa 43% e 35%. Antes da 3C: 93%/88% e 75%/63% |
 | Escolher bem os treinos contra deixar com o técnico, um ano | Até 2 pontos de over a mais | Cerca de 0,2 |
 
 ## 7. Carreira
@@ -295,16 +305,21 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 **Time**
 - *Elenco:* figurinhas, titulares e reservas, atributos, maestrias, moral, contrato.
 - *Treino:* individual, com foco e intensidade por jogador, potencial e taxa de evolução; e em equipe, contra outros times.
-- *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99. Nas janelas, dá para trocar cada função uma vez por alguém livre. **Ainda não há salário:** o que limita é a força do time, porque os melhores só aceitam os mais fortes. O salário chega com as finanças.
+- *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99. Nas janelas, dá para trocar cada função uma vez por alguém livre. **Ainda não há salário:** o que limita é a força do time, porque os melhores só aceitam os mais fortes. O salário chega com as finanças (3D).
 
 **Mercado**
 - Busca com filtros por posição, idade, over, liga, preço e fim de contrato.
 - Compra: oferta ao clube, com até três rodadas de contraproposta, e depois acordo com o jogador (salário, duração, multa, promessa de titularidade).
 - Venda: colocar à venda ou responder a propostas.
 - Contratos de 1 a 3 anos. A 24 semanas do fim, o jogador pode acertar com outro time. Contratações só entram nas janelas.
+- **Multa:** baixa, normal ou alta (1,5, 2 ou 3 vezes o valor de mercado). Quem paga a multa leva o jogador sem o clube aceitar. Multa maior encarece o salário.
+- **Estrangeiros:** cada liga limita quantos jogadores de outra região cabem no elenco (`regras.csv`, 2 se não disser).
+- **Dispensar:** o jogador sai na hora, e o time paga o salário até o fim do ano.
+- **Revenda:** quem chegou em uma janela só recebe proposta de compra na próxima.
+- **Direção:** quem não abre o Mercado joga normalmente. Ela renova, responde a pré-contratos, sobe jovens e traz quem está sem time. Nunca dispensa ninguém. Só compra de outro clube para uma posição que ficou bem fraca. Ela para de contratar na primeira negociação do jogador, e uma chave liga de novo.
 
 **Base**
-- *SoloQ:* cerca de 30 talentos por região, renovados a cada etapa, com dados incertos até serem observados.
+- *SoloQ:* cerca de 30 talentos por região, renovados a cada etapa, com dados incertos até serem observados. Dá para observar três por vez. Cada um leva de 3 a 6 semanas, conforme o olheiro, e as faixas de over e potencial se estreitam a cada semana.
 - *Academy:* 5 a 7 jogadores de até 22 anos.
 - *Trainee:* até 5 jogadores de 16 a 18 anos.
 - Tabela e resultados das competições dos dois times, promoção e rebaixamento entre categorias.
@@ -330,6 +345,7 @@ Pedido do usuário. Além do treino individual, o time treina contra outros time
 
 ### Finanças **[C]**
 
+- **Já na 3C:** cada time tem um orçamento anual, pago por semana. Os salários e a base saem dele toda semana e não podem passar de 90%. Na virada, o caixa guarda no máximo um ano de orçamento. O resto desta seção é da 3D.
 - **Receitas:** cota da liga, patrocínios, prêmios, vendas.
 - **Despesas:** salários, staff, academy, trainee, contratações.
 - Salário anual de referência: R$ 120 mil com over 60, dobrando a cada 6 pontos e ajustado pela riqueza da liga. Valor de mercado: cerca de dois anos de salário, ajustado por idade, potencial e contrato.
@@ -449,7 +465,15 @@ Cada etapa terá seu próprio plano e termina com algo que você pode usar.
 | **3. Carreira** | Calendário, ligas, torneios, treino, mercado, base, finanças, emprego e save | As 20 temporadas simuladas passam e dá para jogar uma temporada inteira |
 | **4. Data packs** | Importação, edições no celular e editor no PC | Um pack que cria uma liga nova é feito no PC e jogado no celular |
 
-A etapa 3 é a maior e será dividida em planos menores.
+A etapa 3 é a maior e foi dividida em planos menores:
+
+| Parte | Entrega | Situação |
+|---|---|---|
+| **3A** | Calendário, ligas, torneios e save | Pronta |
+| **3B** | Treino, estados, evolução, staff e patches | Pronta |
+| **3C** | Aposentadoria, soloQ, base, contratos e mercado | Pronta, falta jogar uma temporada no celular |
+| **3D** | Finanças: orçamento, extrato, patrocínios, prêmios, salário da staff, fãs, eventos e produtos | Por fazer |
+| **3E** | Diretoria, reputação, propostas de emprego, prêmios e recordes | Por fazer |
 
 ## 12. Riscos
 

@@ -429,7 +429,7 @@ describe('vagas', () => {
     fireEvent.click(await esperarBotao('Importar na vaga 2'))
     fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new Blob(['x'])] } })
     expect(await screen.findByText(/não é uma carreira/)).toBeTruthy()
-    tocar('Fechar')
+    fireEvent.click(await esperarBotao('Fechar'))
     vi.spyOn(carreiras, 'abrir').mockResolvedValue({ ok: false, motivo: 'De uma versão mais nova.' })
     tocar(/^Carreira de Zé/)
     expect(await screen.findByText('De uma versão mais nova.')).toBeTruthy()
@@ -508,7 +508,7 @@ it('o fim do ano lista as chegadas, as saídas, as renovações e os novatos do 
   const lista = (nome: string) => screen.getByRole('list', { name: nome }).textContent
   expect(lista('Chegadas')).toMatch(/^Nick t16 atirador Veio de Time t3$/)
   expect(lista('Saídas')).toMatch(/Nick t3 topo Foi para Time t3.*Nick t16 topo Fica sem contrato/)
-  expect(lista('Renovações da direção')).toMatch(/^Nick t16 meio Até a temporada 3/)
+  expect(lista('Renovações da direção')).toMatch(/^Nick t16 meio Até a temporada 4/)
   expect(lista('Novatos no time principal')).toMatch(/^Nick t16 suporte/)
 })
 

@@ -205,6 +205,8 @@ describe('na carreira', () => {
 
   it('o time evolui, e o relatório diz só o que mudou no meu time na última semana', () => {
     let c = nova()
+    // Sem a direção trocando jogadores no meio.
+    c = { ...c, mercado: { ...c.mercado, cuido: true } }
     let vistos = 0
     for (let s = 0; s < 14; s++) {
       const antes = c

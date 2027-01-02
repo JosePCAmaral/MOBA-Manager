@@ -33,7 +33,8 @@ export function FichaJogador(p: PropsDoTime & { jogadorId: string; fechar: () =>
   const escolhido = c.vestiario.titulares[j.posicao] === j.id
   const temDisputa = c.mundo.jogadores.some((x) => x.timeId === c.timeId && x.posicao === j.posicao && x.id !== j.id)
   useTelaNova(`${escolhido}`)
-  if (renovando) return <Negociacao {...p} renovando fechar={() => setRenovando(false)} />
+  // Na negociação, ele pode ser dispensado: a ficha de quem saiu não volta.
+  if (renovando) return <Negociacao {...p} renovando fechar={() => (j.timeId === c.timeId ? setRenovando(false) : fechar())} />
   const contrato = c.mercado.contratos[j.id]
   const potencial = faixaPotencial(j, qualidadeDaStaff(c.mundo, c.timeId, 'olheiro'))
   const over = calcularOver(j)

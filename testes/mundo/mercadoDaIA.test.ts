@@ -5,13 +5,15 @@ import { calcularOver } from '../../src/motor/jogador'
 import { regrasDaLiga } from '../../src/motor/regras'
 import { avancarDia, criarCarreira, type Carreira, type Parada } from '../../src/mundo/carreira'
 import { gastoAnual } from '../../src/mundo/contratos'
+import { quemSobra } from '../../src/mundo/base'
 import { negociarDaIA, porAVenda, responderProposta } from '../../src/mundo/mercadoDaIA'
-import { renovar, salarioPedido } from '../../src/mundo/negociar'
+import { naoRenovar, renovar, salarioPedido } from '../../src/mundo/negociar'
 import { virarSemana } from '../../src/mundo/semana'
 import { diasDoAno, semanaAbsoluta } from '../../src/mundo/temporada'
-import { escalarNaCarreira } from '../../src/mundo/vestiario'
+import { escalarNaCarreira, estadoNeutro } from '../../src/mundo/vestiario'
 import { balancoDoAno, virarAno } from '../../src/mundo/viradaDoAno'
 import { lerPack } from '../../src/pack/lerPack'
+import type { Jogador } from '../../src/tipos'
 import { aplicarPasso, montarPasso } from '../../src/ui/carreira/avancarDias'
 import { packComTorneio } from '../pack/packTeste'
 import { placar } from './apoio'
@@ -19,6 +21,7 @@ import { placar } from './apoio'
 const mundo = lerPack(carregarPack('packs/base')).mundo!
 const jogar = (x: { melhorDe: number }) => placar((x.melhorDe + 1) / 2, 0)
 const nova = (dia = 0, timeId = 'gra'): Carreira => ({ ...criarCarreira(mundo, { id: 'c', manager: 'Zé', timeId, semente: 'ia' }), dia })
+const cuidando = (c: Carreira): Carreira => ({ ...c, mercado: { ...c.mercado, cuido: true } })
 const elenco = (c: Carreira, timeId = c.timeId) => c.mundo.jogadores.filter((j) => j.timeId === timeId)
 const DOMINGO_DE_JANELA = 41 * 7
 
@@ -131,10 +134,73 @@ describe('os outros times', () => {
   })
 })
 
+describe('a direção do meu time', () => {
+  /** O meu titular do meio fica fraco, e o time tem dinheiro. */
+  const precisando = (cuido: boolean): Carreira => {
+    const c = nova(DOMINGO_DE_JANELA)
+    const meio = escalarNaCarreira(c, 'gra').jogadores.meio.id
+    return {
+      ...c, mercado: { ...c.mercado, cuido, caixa: { ...c.mercado.caixa, gra: 5e7 } },
+      mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => (j.id === meio || (j.timeId === 'gra' && j.posicao === 'meio') ? { ...j, atributos: Object.fromEntries(Object.keys(j.atributos).map((a) => [a, 50])) as typeof j.atributos } : j)) },
+    }
+  }
+  const over = (c: Carreira) => calcularOver(escalarNaCarreira(c, 'gra').jogadores.meio)
+
+  it('contrata enquanto eu não cuido das contratações, e para quando eu cuido', () => {
+    const sozinha = negociarDaIA(precisando(false))
+    expect(over(sozinha)).toBeGreaterThanOrEqual(53)
+    expect(elenco(sozinha).length).toBe(elenco(precisando(false)).length + 1)
+    const c = precisando(true)
+    expect(elenco(negociarDaIA(c)).map((j) => j.id)).toEqual(elenco(c).map((j) => j.id))
+  })
+
+
+  /** Mais jogadores no mundo, com contrato se tiverem time. */
+  const comMais = (c: Carreira, lista: Jogador[]): Carreira => ({
+    ...c, mundo: { ...c.mundo, jogadores: [...c.mundo.jogadores, ...lista] },
+    vestiario: { ...c.vestiario, jogadores: { ...c.vestiario.jogadores, ...Object.fromEntries(lista.map((j) => [j.id, estadoNeutro()])) } },
+    mercado: { ...c.mercado, contratos: { ...c.mercado.contratos, ...Object.fromEntries(lista.filter((j) => j.timeId !== '').map((j) => [j.id, { salario: 1, fim: 3, multa: 1e9, titularidade: false }])) } },
+  })
+  const comAtributos = (j: Jogador, x: number): Jogador => ({ ...j, atributos: Object.fromEntries(Object.keys(j.atributos).map((a) => [a, x])) as Jogador['atributos'] })
+
+  it('não libera ninguém do meu time para abrir vaga, e não traz de volta quem eu dispensei', () => {
+    const c = precisando(false)
+    const outro = elenco(c).find((j) => j.posicao !== 'meio')!
+    const cheio = comMais(c, Array.from({ length: 9 - elenco(c).length }, (_, n) => ({ ...comAtributos(outro, 40), id: `extra${n}` })))
+    const antes = elenco(cheio).map((j) => j.id)
+    const depois = elenco(negociarDaIA(cheio)).map((j) => j.id)
+    expect(depois).toEqual(expect.arrayContaining(antes))
+    const veio = depois.filter((id) => !antes.includes(id))
+    expect(veio).toHaveLength(1)
+    // Se fosse alguém que eu dispensei neste ano, viria outro.
+    const dispensei = { ...cheio, base: { ...cheio.base!, jovens: cheio.base!.jovens.filter((j) => j.id !== veio[0]) }, mercado: { ...cheio.mercado, movimentos: [{ semana: 2, jogadorId: veio[0]!, nick: 'X', de: 'gra', para: '', valor: 0 }] } }
+    expect(elenco(negociarDaIA(dispensei)).map((j) => j.id)).not.toContain(veio[0])
+  })
+
+  it('quem já acertou com outro time não é liberado antes da virada', () => {
+    const c = nova(DOMINGO_DE_JANELA)
+    const um = comAtributos(elenco(c, 'pan')[0]!, 30)
+    const d = comMais(c, Array.from({ length: 4 }, (_, n) => ({ ...um, id: `p${n}` })))
+    expect(quemSobra(d, 'pan')!.id).toBe('p0')
+    expect(quemSobra({ ...d, mercado: { ...d.mercado, preContratos: { p0: { timeId: 'gra', contrato: d.mercado.contratos.p0! } } } }, 'pan')!.id).toBe('p1')
+  })
+
+  it('quem chegou nesta janela não sai para outro time até a próxima', () => {
+    const c = nova(DOMINGO_DE_JANELA)
+    const todos = elenco(c)
+    const comVenda = (n: number, movimentos: Carreira['mercado']['movimentos']) => cuidando({ ...c, semente: `j${n}`, mercado: { ...c.mercado, movimentos, aVenda: todos.map((j) => j.id) } })
+    const movimentos = todos.map((j) => ({ semana: semanaAbsoluta(c), jogadorId: j.id, nick: j.nick, de: 'pan', para: 'gra', valor: 1 }))
+    const mexeu = (x: Carreira) => x.mercado.propostas.some((p) => p.tipo === 'compra') || elenco(x).length < todos.length
+    const sementes = Array.from({ length: 12 }, (_, n) => n)
+    expect(sementes.some((n) => mexeu(negociarDaIA(comVenda(n, []))))).toBe(true)
+    expect(sementes.some((n) => mexeu(negociarDaIA(comVenda(n, movimentos))))).toBe(false)
+  })
+})
+
 /** Uma proposta real: procura a semente e o domingo em que alguém quer um jogador meu. */
 function comProposta(): Carreira {
   for (let n = 0; n < 40; n++) {
-    let c: Carreira = { ...nova(DOMINGO_DE_JANELA), semente: `p${n}` }
+    let c: Carreira = cuidando({ ...nova(DOMINGO_DE_JANELA), semente: `p${n}` })
     for (const j of elenco(c)) c = porAVenda(c, j.id, true)
     for (let s = 0; s < 6; s++) {
       c = negociarDaIA({ ...c, dia: DOMINGO_DE_JANELA + 7 * s })
@@ -209,12 +275,17 @@ describe('propostas pelos meus jogadores', () => {
       if (x.mercado.propostas.some((y) => y.tipo === 'preContrato')) achou = x
     }
     const pre = achou!.mercado.propostas.find((y) => y.tipo === 'preContrato')!
-    const sai = negociarDaIA({ ...achou!, dia: achou!.dia + 7 })
+    const sai = negociarDaIA(cuidando({ ...achou!, dia: achou!.dia + 7 }))
     expect(sai.mercado.preContratos[pre.jogadorId]?.timeId).toBe(pre.timeId)
     expect(elenco(sai).map((j) => j.id)).toContain(pre.jogadorId)
     const j = achou!.mundo.jogadores.find((x) => x.id === pre.jogadorId)!
     const t = { anos: 2, multa: 'normal', titularidade: false } as const
     const rico = { ...achou!, mundo: { ...achou!.mundo, times: achou!.mundo.times.map((x) => (x.id === 'gra' ? { ...x, orcamento: 1e12 } : x)) } }
+    // No automático, a direção responde por mim, menos sobre quem eu marquei para sair.
+    const naDirecao = negociarDaIA({ ...rico, dia: rico.dia + 7 })
+    expect(naDirecao.mercado.preContratos[j.id]).toBeUndefined()
+    expect(naDirecao.mercado.contratos[j.id]!.fim).toBeGreaterThan(1)
+    expect(negociarDaIA({ ...naoRenovar(rico, j.id, true), dia: rico.dia + 7 }).mercado.preContratos[j.id]?.timeId).toBe(pre.timeId)
     const fica = renovar(rico, j.id, { ...t, salario: salarioPedido(rico, j, 'gra', t) }).carreira
     expect(fica.mercado.propostas).toEqual([])
     expect(negociarDaIA({ ...fica, dia: fica.dia + 7 }).mercado.preContratos[j.id]).toBeUndefined()
@@ -236,14 +307,19 @@ describe('propostas pelos meus jogadores', () => {
   })
 })
 
-it('o reforço de um time sempre melhora a posição em 3 pontos ou mais', () => {
+it('o reforço de um time sempre melhora a posição no mínimo que vale o negócio', () => {
   let c = nova(DOMINGO_DE_JANELA)
   const antes = c
   c = negociarDaIA(c)
   const comprados = c.mercado.movimentos.filter((m) => m.de !== '')
+  let conferidos = 0
   for (const m of comprados) {
     const j = antes.mundo.jogadores.find((x) => x.id === m.jogadorId)!
     const titular = escalarNaCarreira(antes, m.para).jogadores[j.posicao]
-    expect(calcularOver(j) - calcularOver(titular), m.nick).toBeGreaterThanOrEqual(3)
+    // Quem perdeu o titular neste mesmo domingo procura um substituto, não um salto.
+    if (c.mundo.jogadores.find((x) => x.id === titular.id)?.timeId !== m.para && c.mercado.movimentos.some((x) => x.de === m.para && x.jogadorId === titular.id)) continue
+    conferidos++
+    expect(calcularOver(j) - calcularOver(titular), m.nick).toBeGreaterThanOrEqual(MERCADO.ia.ganhoMinimo)
   }
+  expect(conferidos).toBeGreaterThan(0)
 })

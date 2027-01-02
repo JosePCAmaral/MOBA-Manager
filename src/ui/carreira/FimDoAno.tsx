@@ -19,10 +19,10 @@ export function FimDoAno({ carreira: c, menu, exportar, virar }: { carreira: Car
   const saem = quemSeAposenta(c)
   const balanco = useMemo(() => balancoDoAno(c), [c])
   const nomeDo = (id: string) => c.mundo.times.find((t) => t.id === id)?.nome
-  const mudancas = (lista: MudancaNoElenco[], texto: (m: MudancaNoElenco) => string) => lista.map((m) => ({ id: `${m.jogadorId} ${m.naVirada}`, nick: m.nick, texto: texto(m) }))
+  const mudancas = (lista: MudancaNoElenco[], texto: (m: MudancaNoElenco) => string) => lista.map((m, i) => ({ id: `${m.jogadorId} ${i}`, nick: m.nick, texto: texto(m) }))
   const doElenco = [
     ['Chegadas', mudancas(balanco.chegaram, (m) => (m.naVirada ? 'Chega na próxima temporada' : m.timeId ? `Veio de ${nomeDo(m.timeId)}` : 'Estava sem time'))],
-    ['Saídas', mudancas(balanco.sairam, (m) => (!m.naVirada ? `Foi para ${nomeDo(m.timeId)}` : m.timeId ? `Vai para ${nomeDo(m.timeId)}` : 'Fica sem contrato'))],
+    ['Saídas', mudancas(balanco.sairam, (m) => (!m.naVirada ? m.timeId ? `Foi para ${nomeDo(m.timeId)}` : 'Contrato encerrado' : m.timeId ? `Vai para ${nomeDo(m.timeId)}` : 'Fica sem contrato'))],
     ['Renovações da direção', balanco.renovam.map((r) => ({ id: r.jogadorId, nick: r.nick, texto: `Até a temporada ${r.fim}, ${dinheiro(r.salario)} por ano` }))],
     ['Novatos no time principal', balanco.novatos.map((j) => ({ id: j.id, nick: j.nick, texto: `${NOME_POSICAO[j.posicao]}, over ${calcularOver(j)}` }))],
   ] as const

@@ -11,6 +11,7 @@
     "test:balanceamento": "node scripts/testar.mjs testes/balanceamento",
     "balancear": "tsx scripts/balancear.ts",
     "temporadas": "tsx scripts/temporadas.ts",
+    "cuidar": "tsx scripts/cuidar.ts",
     "pack": "tsx scripts/empacotar.ts",
     "telas": "npm run build && tsx scripts/telas.mjs"
   },

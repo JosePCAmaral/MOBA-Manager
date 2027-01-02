@@ -8,8 +8,11 @@ import { salarioNaLiga, type Contrato } from './contratos'
 import { semanaAbsoluta } from './temporada'
 import { estadoNeutro, type EstadoJogador } from './vestiario'
 
-/** Quem para de jogar na próxima virada, do maior over ao menor. A resposta não muda até lá, a não ser que alguém troque de situação. */
-export function quemSeAposenta(c: Carreira): Aposentado[] {
+/** Quem se aposenta na próxima virada, do maior over ao menor. A resposta não muda até lá, a não ser que alguém troque de situação. */
+export const quemSeAposenta = (c: Carreira): Aposentado[] => quemPara(c).filter((a) => a.idade >= GERACOES.aposentadoria.idadeMinima)
+
+/** Quem deixa o jogo: os aposentados e os novos que passaram um ano inteiro sem time. */
+function quemPara(c: Carreira): Aposentado[] {
   const { porIdade, semTime, idadeMinima } = GERACOES.aposentadoria
   const parados = new Set(c.mercado.semTime ?? [])
   return c.mundo.jogadores.flatMap((j): Aposentado[] => {
@@ -47,10 +50,11 @@ export function tirarDoMundo(c: Carreira, ids: ReadonlySet<string>): Carreira {
 }
 
 export function aposentar(c: Carreira): Carreira {
+  const param = quemPara(c)
   const saem = quemSeAposenta(c)
   const lembrados = new Set(saem.filter((a) => a.timeId !== c.timeId).slice(0, GERACOES.aposentadoria.lembrados))
   return {
-    ...tirarDoMundo(c, new Set(saem.map((a) => a.jogadorId))),
+    ...tirarDoMundo(c, new Set(param.map((a) => a.jogadorId))),
     aposentados: [...c.aposentados, ...saem.filter((a) => a.timeId === c.timeId || lembrados.has(a))],
   }
 }

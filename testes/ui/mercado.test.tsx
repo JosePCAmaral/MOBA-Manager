@@ -7,7 +7,7 @@ import { carregarPack } from '../../scripts/carregarPack'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
 import type { PropostaRecebida } from '../../src/mundo/contratos'
-import { aceitaOTime, buscar, impedimento, pedidoDoClube } from '../../src/mundo/negociar'
+import { aceitaOTime, buscar, custoDeDispensar, impedimento, motivoParaDispensar, pedidoDoClube } from '../../src/mundo/negociar'
 import { semanaAbsoluta } from '../../src/mundo/temporada'
 import { escalarNaCarreira } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
@@ -180,6 +180,55 @@ describe('contratos', () => {
     expect(atual.mercado.aVenda).toEqual([])
     fireEvent.click(f.getByRole('button', { name: 'Não renovar' }))
     expect(atual.mercado.naoRenovar).toEqual([j.id])
+  })
+
+  it('a chave da direção liga e desliga, e negociar com alguém de fora desliga', () => {
+    const c = rico(nova())
+    abrir(c, 'Contratos')
+    const chave = () => screen.getByRole('checkbox', { name: 'A direção contrata por você' }) as HTMLInputElement
+    expect(chave().checked).toBe(true)
+    fireEvent.click(chave())
+    expect([chave().checked, atual.mercado.cuido]).toEqual([false, true])
+    fireEvent.click(chave())
+    expect([chave().checked, atual.mercado.cuido]).toEqual([true, false])
+    fireEvent.click(screen.getByRole('tab', { name: 'Buscar' }))
+    fireEvent.click(procurar(alvoDe(c).nick).getByRole('button', { name: 'Fazer oferta' }))
+    expect(atual.mercado.cuido).toBe(true)
+  })
+
+  it('dispensar mostra o custo, pede confirmação e paga até o fim do ano', () => {
+    const c = rico(nova())
+    const j = elenco(c).find((x) => motivoParaDispensar(c, x.id) === null)!
+    abrir(c, 'Contratos')
+    const f = abrirFicha(j.nick)
+    fireEvent.click(f.getByRole('button', { name: 'Dispensar' }))
+    expect(atual).toBe(c)
+    expect(f.getByText(new RegExp(`${dinheiro(custoDeDispensar(c, j.id)).replace('$', '\\$')}`))).toBeTruthy()
+    fireEvent.click(f.getByRole('button', { name: `Dispensar ${j.nick}` }))
+    expect(elenco(atual).map((x) => x.id)).not.toContain(j.id)
+    expect(atual.mercado.caixa.gra).toBe(1e9 - custoDeDispensar(c, j.id))
+    expect(f.getByRole('status').textContent).toBe(`${j.nick} saiu do time.`)
+  })
+
+  it('quem chegou nesta janela não recebe ofertas, e a tela diz', () => {
+    const c = rico(nova())
+    const j = elenco(c)[0]!
+    abrir({ ...c, mercado: { ...c.mercado, movimentos: [{ semana: semanaAbsoluta(c), jogadorId: j.id, nick: j.nick, de: '', para: 'gra', valor: 0 }, { semana: semanaAbsoluta(c), jogadorId: 'z', nick: 'Zé Ninguém', de: 'gra', para: '', valor: 0 }] } }, 'Contratos')
+    expect(abrirFicha(j.nick).getByText(/chegou nesta janela/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Propostas' }))
+    expect(screen.getByText('Zé Ninguém').closest('li')!.textContent).toMatch(/contrato ser encerrado/)
+  })
+
+  it('com a série aberta ou sem outro na posição, não dá para dispensar', () => {
+    const c = rico(nova())
+    const j = elenco(c).find((x) => motivoParaDispensar(c, x.id) === null)!
+    abrir(c, 'Contratos', true)
+    expect((abrirFicha(j.nick).getByRole('button', { name: 'Dispensar' }) as HTMLButtonElement).disabled).toBe(true)
+    const so = { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.filter((x) => x.timeId !== 'gra' || x.posicao !== j.posicao || x.id === j.id) } }
+    abrir(so, 'Contratos')
+    const f = abrirFicha(j.nick)
+    expect((f.getByRole('button', { name: 'Dispensar' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(f.getByText(/outro jogador na posição/)).toBeTruthy()
   })
 })
 

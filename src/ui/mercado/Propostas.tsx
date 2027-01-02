@@ -30,10 +30,10 @@ export function Propostas(p: PropsDoTime & { renovar: (jogadorId: string) => voi
         {movimentos.length === 0 ? <p>Ninguém mudou de time ainda.</p> : (
           <ul aria-label="Últimas transferências">
             {movimentos.map((m) => {
-              const [de, para] = [time(m.de), time(m.para)!]
+              const [de, para] = [time(m.de), time(m.para)]
               return (
                 <li key={`${m.semana} ${m.jogadorId} ${m.para}`} className={m.de === c.timeId || m.para === c.timeId ? 'eu' : ''}>
-                  <span><strong>{m.nick}</strong><small>{de?.nome ?? 'Sem time'} para {para.nome}</small></span><b>{m.valor > 0 ? dinheiro(m.valor) : 'Sem custo'}</b>
+                  <span><strong>{m.nick}</strong><small>{de?.nome ?? 'Sem time'} {para ? `para ${para.nome}` : 'até o contrato ser encerrado'}</small></span><b>{m.valor > 0 ? dinheiro(m.valor) : para ? 'Sem custo' : 'Sem time'}</b>
                 </li>
               )
             })}
@@ -67,7 +67,7 @@ function Proposta({ carreira: c, mudar, serieAberta, proposta: p, renovar, avisa
       {etapa === 'pedir' && <Valor titulo="Seu pedido" nome="o pedido" valor={pedido} passo={passoDe(p.valor)} minimo={p.valor} mudar={setPedido} />}
       <p className="nota-da-ficha">{etapa === 'pedir' ? 'Se o pedido passar do que o time paga, ele desiste.'
         : etapa === 'aceitar' ? (compra ? 'A venda vale já. Sem outro jogador na posição, a direção traz alguém.' : `${j.nick} joga até o fim do ano e sai sem custo.`)
-        : compra ? 'Vale até domingo. Sem resposta, é recusada.' : `Renove até domingo, ou ${j.nick} acerta a saída.`}</p>
+        : compra ? 'Vale até domingo. Sem resposta, é recusada.' : c.mercado.cuido || c.mercado.naoRenovar.includes(j.id) ? `Renove até domingo, ou ${j.nick} acerta a saída.` : `Sem resposta até domingo, a direção tenta renovar. Se não der, ${j.nick} acerta a saída.`}</p>
       {serieAberta && compra && <p className="impedimento">{SERIE_ABERTA}</p>}
       <div className="botoes-do-negocio">
         {etapa !== 'inicio' ? (

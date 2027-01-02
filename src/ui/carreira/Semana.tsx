@@ -44,6 +44,9 @@ function avisosDaSemana(c: Carreira): Aviso[] {
   const levado = movimentos.findLast((m) => m.pelaMulta && m.de === c.timeId && m.semana === semanaAbsoluta(c))
   if (levado) avisos.push({ destino: 'mercado', titulo: levado.nick, texto: `Multa paga, ${dinheiro(levado.valor)}` })
 
+  const chegou = c.mercado.cuido ? undefined : movimentos.findLast((m) => m.para === c.timeId && m.semana === semanaAbsoluta(c))
+  if (chegou) avisos.push({ destino: 'elenco', titulo: chegou.nick, texto: 'Chegou pela direção' })
+
   const acabando = finalDoAno(c) ? Object.values(escalarNaCarreira(c, c.timeId).jogadores).filter((j) => (contratos[j.id]?.fim ?? Infinity) <= c.temporada.numero && !naoRenovar.includes(j.id) && podeRenovar(c, j.id) === null) : []
   if (acabando.length > 0) avisos.push({ destino: 'contratos', titulo: acabando.length === 1 ? acabando[0]!.nick : `${acabando.length} titulares`, texto: 'Contrato no fim' })
 

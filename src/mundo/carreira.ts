@@ -89,8 +89,9 @@ function encerradasNoDia(c: Carreira, dia: number): EnderecoFase[] {
 /** O que aconteceu no mercado, na virada de domingo, que pede a minha atenção. */
 function avisoDoMercado(antes: Carreira, depois: Carreira): Parada | null {
   if (antes === depois) return null
-  const saiu = depois.mundo.jogadores.filter((j, i) => antes.mundo.jogadores[i]?.timeId === antes.timeId && j.timeId !== antes.timeId)
-  if (saiu.length > 0) return { tipo: 'multaPaga', jogadores: saiu.map((j) => j.id) }
+  const conhecidos = new Set(antes.mercado.movimentos)
+  const saiu = depois.mercado.movimentos.filter((m) => m.pelaMulta && m.de === antes.timeId && !conhecidos.has(m))
+  if (saiu.length > 0) return { tipo: 'multaPaga', jogadores: saiu.map((m) => m.jogadorId) }
   const conhecidas = new Set(antes.mercado.propostas.map((p) => p.id))
   const novas = depois.mercado.propostas.filter((p) => !conhecidas.has(p.id))
   if (novas.length > 0) return { tipo: 'proposta', ids: novas.map((p) => p.id) }

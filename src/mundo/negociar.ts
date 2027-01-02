@@ -6,10 +6,10 @@ import { criarRng, sortear, sortearEntre } from '../motor/rng'
 import type { Jogador, Posicao } from '../tipos'
 import { liberar, taparBuracos } from './base'
 import type { Carreira } from './carreira'
-import { chegando, finalDoAno, multaDe, podePagar, salarioNaLiga, semPendencias, valorDeMercado, type Contrato, type Conversa, type Movimento } from './contratos'
+import { chegando, comMovimento, finalDoAno, folgaFirme, multaDe, podePagar, salarioNaLiga, semPendencias, valorDeMercado, type Contrato, type Conversa } from './contratos'
 import { overDaEscalacao } from './desempenho'
 import { faixaPotencial, janelaAberta, proximaJanela, ultimaAbertura } from './staff'
-import { diasDoAno, semanaAbsoluta, semanasDoAno } from './temporada'
+import { diasDoAno } from './temporada'
 import { escalarNaCarreira, semTitular } from './vestiario'
 
 export type NivelDaMulta = 'baixa' | 'normal' | 'alta'
@@ -49,9 +49,9 @@ export function precoDoClube(c: Carreira, j: Jogador, paraTimeId: string): { ped
   return { minimo, pedido: Math.round(minimo * sortearEntre(acaso(c, 'clube', j.id, paraTimeId), 1, MERCADO.clube.pedidoMaximo)) }
 }
 
-/** O pedido do clube nesta altura da conversa. */
+/** O pedido do clube nesta altura da conversa. Uma conversa só com o jogador ainda não tem pedido. */
 export const pedidoDoClube = (c: Carreira, jogadorId: string): number =>
-  c.mercado.conversas[jogadorId]?.pedido ?? precoDoClube(c, acharJogador(c, jogadorId), c.timeId).pedido
+  c.mercado.conversas[jogadorId]?.pedido || precoDoClube(c, acharJogador(c, jogadorId), c.timeId).pedido
 
 /** O salário por ano que o jogador pede a um time, com estes termos. */
 export function salarioPedido(c: Carreira, j: Jogador, timeId: string, t: SemSalario): number {
@@ -136,8 +136,9 @@ export function proporAoClube(c: Carreira, jogadorId: string, valor: number): { 
   if (motivo !== null) throw new Error(motivo)
   if (caminho(c, j) !== 'compra') throw new Error('Não há clube com quem negociar agora.')
   if (valor > c.mercado.caixa[c.timeId]!) throw new Error('O caixa não cobre a oferta.')
-  const { pedido, minimo } = precoDoClube(c, j, c.timeId)
-  const conversa = c.mercado.conversas[jogadorId] ?? { rodadas: 0, pedido, acordo: null, encerrada: false }
+  c = comMercado(c, { cuido: true })
+  const { minimo } = precoDoClube(c, j, c.timeId)
+  const conversa = { ...(c.mercado.conversas[jogadorId] ?? { rodadas: 0, acordo: null, encerrada: false }), pedido: pedidoDoClube(c, jogadorId) }
   if (conversa.acordo !== null) return { carreira: c, resposta: 'aceita' }
   const { aceitaDesde, ofensa, rodadas, desce } = MERCADO.clube
   if (valor >= c.mercado.contratos[jogadorId]!.multa || valor >= aceitaDesde * conversa.pedido) return { carreira: comConversa(c, jogadorId, { ...conversa, rodadas: 0, acordo: valor }), resposta: 'aceita' }
@@ -147,12 +148,22 @@ export function proporAoClube(c: Carreira, jogadorId: string, valor: number): { 
   return { carreira: comConversa(c, jogadorId, { ...conversa, rodadas: feitas, pedido: novo }), resposta: 'contraproposta' }
 }
 
+/** Se, assinando hoje, ele já vem. Senão, chega na próxima temporada, e um acordo com o clube não vale mais. */
+export const chegaAgora = (c: Carreira, jogadorId: string): boolean =>
+  mercadoAberto(c) && (acharJogador(c, jogadorId).timeId === '' || (c.mercado.conversas[jogadorId]?.acordo ?? null) !== null)
+
+/** Se um contrato novo deixa sem folha quem já acertou de chegar na próxima temporada. */
+const tiraDeQuemChega = (c: Carreira, j: Jogador, salario: number) =>
+  chegando(c, j.timeId).length > 0 && salario - (ultimoAno(c, j.id) ? 0 : c.mercado.contratos[j.id]!.salario) > folgaFirme(c, j.timeId)
+
 /** Por que o dinheiro não dá para estes termos. Nulo: dá. */
 export function motivoDosTermos(c: Carreira, jogadorId: string, salario: number): string | null {
-  const meu = acharJogador(c, jogadorId).timeId === c.timeId
-  const acordo = c.mercado.conversas[jogadorId]?.acordo ?? null
-  const preContrato = !meu && acordo === null && caminho(c, acharJogador(c, jogadorId)) !== 'livre'
-  const pode = podePagar(c, c.timeId, { agora: meu ? 0 : acordo ?? 0, porAno: salario - (meu ? c.mercado.contratos[jogadorId]?.salario ?? 0 : 0) }, preContrato)
+  const j = acharJogador(c, jogadorId)
+  const meu = j.timeId === c.timeId
+  const agora = !meu && chegaAgora(c, jogadorId)
+  const acordo = agora ? c.mercado.conversas[jogadorId]?.acordo ?? 0 : 0
+  if (meu && tiraDeQuemChega(c, j, salario)) return `Faltaria folha para a chegada de ${chegando(c, c.timeId).map((x) => x.nick).join(' e ')} na próxima temporada.`
+  const pode = podePagar(c, c.timeId, { agora: acordo, porAno: salario - (meu ? c.mercado.contratos[jogadorId]?.salario ?? 0 : 0) }, !meu && !agora)
   return pode === 'sim' ? null : pode === 'caixa' ? 'O caixa não cobre o que você acertou com o clube.' : SEM_FOLHA
 }
 
@@ -169,11 +180,12 @@ function tentar(c: Carreira, j: Jogador, t: Termos): { carreira: Carreira; respo
 export function proporAoJogador(c: Carreira, jogadorId: string, t: Termos): { carreira: Carreira; resposta: RespostaDoJogador } {
   const j = acharJogador(c, jogadorId)
   const acordo = c.mercado.conversas[jogadorId]?.acordo ?? null
-  const agora = mercadoAberto(c) && (j.timeId === '' || acordo !== null)
+  const agora = chegaAgora(c, jogadorId)
   const motivo = impedimento(c, jogadorId) ?? (agora || podePreContrato(c, j) ? motivoDosTermos(c, jogadorId, t.salario) : 'Falta o acordo com o clube.')
   if (motivo !== null) throw new Error(motivo)
-  const r = tentar(c, j, t)
+  const r = tentar(comMercado(c, { cuido: true }), j, t)
   if (r.resposta !== 'aceita') return r
+  c = r.carreira
   if (agora) return { carreira: transferir(c, { jogadorId, para: c.timeId, valor: acordo ?? 0, contrato: montarContrato(c, j, c.timeId, t, fimDoContrato(c, t.anos)) }), resposta: 'aceita' }
   const contrato = montarContrato(c, j, c.timeId, t, c.temporada.numero + t.anos)
   return { carreira: acertarPreContrato(c, jogadorId, c.timeId, contrato), resposta: 'aceita' }
@@ -218,17 +230,16 @@ export function renovar(c: Carreira, jogadorId: string, t: Termos): { carreira: 
 
 const marcar = (lista: string[], id: string, sim: boolean) => (sim ? [...lista.filter((x) => x !== id), id] : lista.filter((x) => x !== id))
 
+/** Quem cuida das contratações do meu time: eu ou a direção. */
+export const cuidarDasContratacoes = (c: Carreira, eu: boolean): Carreira => comMercado(c, { cuido: eu })
+
 export function naoRenovar(c: Carreira, jogadorId: string, sim: boolean): Carreira {
   if (acharJogador(c, jogadorId).timeId !== c.timeId) throw new Error(`"${jogadorId}" não está no seu time.`)
   return comMercado(c, { naoRenovar: marcar(c.mercado.naoRenovar, jogadorId, sim) })
 }
 
-/** Ficam os últimos do mundo e, da temporada atual, todos os do meu time. */
-const lembrar = (c: Carreira) => (m: Movimento, i: number, todos: Movimento[]) =>
-  i >= todos.length - MERCADO.movimentosLembrados || ((m.de === c.timeId || m.para === c.timeId) && m.semana > (c.temporada.numero - 1) * semanasDoAno(c.mundo))
-
-/** A única que troca o time de alguém com contrato: move, cobra, paga, cobre a vaga de quem vendeu e anota. */
-export function transferir(c: Carreira, p: { jogadorId: string; para: string; valor: number; contrato: Contrato; pelaMulta?: boolean }): Carreira {
+/** A única que troca o time de alguém com contrato: move, cobra, paga, cobre a vaga de quem vendeu e anota. `vemDe`: de onde, se o contrato antigo já acabou. */
+export function transferir(c: Carreira, p: { jogadorId: string; para: string; valor: number; contrato: Contrato; pelaMulta?: boolean; vemDe?: string }): Carreira {
   const j = acharJogador(c, p.jogadorId)
   const de = j.timeId
   if (de === p.para) throw new Error(`"${j.id}" já está neste time.`)
@@ -236,33 +247,33 @@ export function transferir(c: Carreira, p: { jogadorId: string; para: string; va
   const { presencas: _, ...estado } = c.vestiario.jogadores[j.id]!
   const caixa = { ...c.mercado.caixa, [p.para]: c.mercado.caixa[p.para]! - p.valor }
   if (de !== '') caixa[de] = caixa[de]! + p.valor
-  c = {
+  c = comMovimento({
     ...c,
     mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((x) => (x.id === j.id ? { ...x, timeId: p.para } : x)) },
     vestiario: { ...c.vestiario, jogadores: { ...c.vestiario.jogadores, [j.id]: { ...estado, moral: 0, semanasParado: 0, foco: { tipo: 'tecnico' }, intensidade: 'normal' } } },
     mercado: {
       ...c.mercado, caixa, contratos: { ...c.mercado.contratos, [j.id]: p.contrato },
-      movimentos: [...c.mercado.movimentos, { semana: semanaAbsoluta(c), jogadorId: j.id, nick: j.nick, de, para: p.para, valor: p.valor, ...(p.pelaMulta && { pelaMulta: true }) }].filter(lembrar(c)),
       ...(c.mercado.semTime && { semTime: c.mercado.semTime.filter((x) => x !== j.id) }),
     },
-  }
+  }, { jogadorId: j.id, nick: j.nick, de: p.vemDe ?? de, para: p.para, valor: p.valor, ...(p.pelaMulta && { pelaMulta: true }) })
   return de === '' ? c : taparBuracos(c, de)
 }
 
 const TERMOS_DA_DIRECAO: SemSalario = { anos: 2, multa: 'normal', titularidade: false }
 
-/** Um time renova, dos titulares aos reservas, quem está no último ano, aceita ficar e cabe na folha. `porReserva`: o salário mais alto de um reserva. */
-export function renovarElenco(c: Carreira, timeId: string, termos: (j: Jogador) => SemSalario = () => TERMOS_DA_DIRECAO, porReserva = Infinity): Carreira {
+/** Um time renova, dos titulares aos reservas, quem está no último ano, aceita ficar e cabe na folha. `porReserva`: o salário mais alto de um reserva. `so`: apenas este jogador. `ate`: com tantos certos para o ano que vem, nenhum reserva renova. */
+export function renovarElenco(c: Carreira, timeId: string, { termos = () => TERMOS_DA_DIRECAO, porReserva = Infinity, so, ate = Infinity }: { termos?: (j: Jogador) => SemSalario; porReserva?: number; so?: string | undefined; ate?: number } = {}): Carreira {
   const elenco = c.mundo.jogadores.filter((j) => j.timeId === timeId).sort((a, b) => calcularOver(b) - calcularOver(a) || (a.id < b.id ? -1 : 1))
   // Alguém pode ter acabado de se aposentar: uma posição sem ninguém não conta.
   const titulares = elenco.filter((j, i) => elenco.findIndex((x) => x.posicao === j.posicao) === i)
   const overDoTime = titulares.reduce((s, j) => s + calcularOver(j), 0) / titulares.length
   const fila = [...titulares, ...elenco.filter((j) => !titulares.includes(j))]
   for (const j of fila) {
-    if (!ultimoAno(c, j.id) || c.mercado.preContratos[j.id] || c.mercado.naoRenovar.includes(j.id) || !aceitaOTime(c, j, timeId, overDoTime)) continue
+    if ((so !== undefined && j.id !== so) || !ultimoAno(c, j.id) || c.mercado.preContratos[j.id] || c.mercado.naoRenovar.includes(j.id) || !aceitaOTime(c, j, timeId, overDoTime)) continue
     const t = termos(j)
     const salario = salarioPedido(c, j, timeId, t)
-    if (salario > porReserva && !titulares.includes(j)) continue
+    if (!titulares.includes(j) && (salario > porReserva || elenco.filter((x) => !ultimoAno(c, x.id)).length >= ate)) continue
+    if (tiraDeQuemChega(c, j, salario)) continue
     if (podePagar(c, timeId, { agora: 0, porAno: salario - c.mercado.contratos[j.id]!.salario }, true) !== 'sim') continue
     c = comContratoNovo(c, j.id, montarContrato(c, j, timeId, { ...t, salario }, c.temporada.numero + t.anos))
   }
@@ -272,6 +283,7 @@ export function renovarElenco(c: Carreira, timeId: string, termos: (j: Jogador) 
 /** Na virada: quem não renovou fica livre, e depois chegam os pré-contratos. Se não couber mais, o jogador fica livre. */
 export function cumprirContratos(c: Carreira): Carreira {
   const acertos = Object.entries(c.mercado.preContratos)
+  const antes = new Map(c.mundo.jogadores.map((j) => [j.id, j.timeId]))
   for (const j of c.mundo.jogadores) if (j.timeId !== '' && (ultimoAno(c, j.id) || c.mercado.preContratos[j.id])) c = liberar(c, j.id)
   // Na academy, quem tinha contrato do time principal continua como os outros jovens.
   const daBase = new Set((c.base?.jovens ?? []).map((j) => j.id))
@@ -279,9 +291,29 @@ export function cumprirContratos(c: Carreira): Carreira {
   for (const [id, { timeId, contrato }] of acertos) {
     const j = c.mundo.jogadores.find((x) => x.id === id)
     if (!j || semLugar(c, j, timeId) !== null || podePagar(c, timeId, { agora: 0, porAno: contrato.salario }) !== 'sim') continue
-    c = transferir(c, { jogadorId: id, para: timeId, valor: 0, contrato })
+    c = transferir(c, { jogadorId: id, para: timeId, valor: 0, contrato, vemDe: antes.get(id)! })
   }
   return c
+}
+
+/** O salário até o fim da temporada, pago agora. */
+export const custoDeDispensar = (c: Carreira, jogadorId: string): number =>
+  Math.round((c.mercado.contratos[jogadorId]?.salario ?? 0) * Math.max(0, 1 - c.dia / diasDoAno(c.mundo)))
+
+/** O texto no lugar do botão de dispensar. Nulo: pode. */
+export function motivoParaDispensar(c: Carreira, jogadorId: string): string | null {
+  const j = c.mundo.jogadores.find((x) => x.id === jogadorId)
+  if (j?.timeId !== c.timeId) return 'Este jogador não está no seu time.'
+  if (!c.mundo.jogadores.some((x) => x.timeId === c.timeId && x.posicao === j.posicao && x.id !== j.id)) return 'Para dispensar, tenha outro jogador na posição.'
+  return custoDeDispensar(c, jogadorId) > c.mercado.caixa[c.timeId]! ? 'O caixa não cobre os salários até o fim do ano.' : null
+}
+
+/** O contrato acaba hoje, e o jogador fica sem time. */
+export function dispensarDoTime(c: Carreira, jogadorId: string): Carreira {
+  const motivo = motivoParaDispensar(c, jogadorId)
+  if (motivo !== null) throw new Error(motivo)
+  const caixa = { ...c.mercado.caixa, [c.timeId]: c.mercado.caixa[c.timeId]! - custoDeDispensar(c, jogadorId) }
+  return comMovimento(comMercado(liberar(c, jogadorId), { caixa }), { jogadorId, nick: acharJogador(c, jogadorId).nick, de: c.timeId, para: '', valor: 0 })
 }
 
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

@@ -3,12 +3,12 @@ import { carregarPack } from '../../scripts/carregarPack'
 import { calcularOver } from '../../src/motor/jogador'
 import { criarCarreira, type Carreira } from '../../src/mundo/carreira'
 import { gastoAnual, type Contrato } from '../../src/mundo/contratos'
-import { buscar, impedimento, naoRenovar, pedidoDoClube, pedidoDoJogador, podeRenovar, proporAoClube, proporAoJogador, renovar, transferir, valorPara, type Termos } from '../../src/mundo/negociar'
+import { acertarPreContrato, buscar, chegaAgora, custoDeDispensar, dispensarDoTime, impedimento, motivoDosTermos, motivoParaDispensar, naoRenovar, pedidoDoClube, pedidoDoJogador, podeRenovar, proporAoClube, proporAoJogador, renovar, transferir, valorPara, type Termos } from '../../src/mundo/negociar'
 import { virarSemana } from '../../src/mundo/semana'
 import { faixaPotencial } from '../../src/mundo/staff'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { escalarNaCarreira, estadoNeutro } from '../../src/mundo/vestiario'
-import { virarAno } from '../../src/mundo/viradaDoAno'
+import { balancoDoAno, virarAno } from '../../src/mundo/viradaDoAno'
 import { lerPack } from '../../src/pack/lerPack'
 import { POSICOES, type Jogador } from '../../src/tipos'
 
@@ -195,6 +195,7 @@ describe('contratos que acabam', () => {
     const e = virarAno(noAno({ ...d, mundo: { ...d.mundo, jogadores: d.mundo.jogadores.map((j) => ({ ...j, idade: Math.min(j.idade, 20) })) } }))
     expect(achar(e, id).timeId).toBe('gra')
     expect(e.mercado.contratos[id]!.fim).toBe(2)
+    expect(e.mercado.movimentos.find((m) => m.jogadorId === id)).toMatchObject({ de: 'pan', para: 'gra' })
     expect(e.mercado.preContratos).toEqual({})
     expect(e.mercado.caixa.pan).toBeLessThanOrEqual(d.mercado.caixa.pan!)
   })
@@ -205,6 +206,56 @@ describe('contratos que acabam', () => {
     expect(impedimento(comContrato(c, id, { fim: 1 }), id)).toMatch(/janela abre/)
   })
 
+  it('uma tentativa de pré-contrato recusada não zera o que o clube pede', () => {
+    const inicio = rico(nova(41 * 7))
+    const id = alvoDe(comTodosAcabando(inicio))
+    const c = comContrato(inicio, id, { fim: 1 })
+    const pedia = pedidoDoClube(c, id)
+    const r = proporAoJogador(c, id, termos(1))
+    expect(r.resposta).toBe('querMais')
+    expect(pedidoDoClube(r.carreira, id)).toBe(pedia)
+    expect(proporAoClube(r.carreira, id, 0).resposta).not.toBe('aceita')
+  })
+
+  it('com a janela fechada, o acordo antigo com o clube não cobra nada nem aparece nos termos', () => {
+    const inicio = rico(nova(41 * 7))
+    const id = alvoDe(comTodosAcabando(inicio))
+    const aberta = comContrato(inicio, id, { fim: 1 })
+    const acertada = proporAoClube(aberta, id, pedidoDoClube(aberta, id)).carreira
+    expect(chegaAgora(acertada, id)).toBe(true)
+    const fechada = { ...acertada, dia: diasDoAno(mundo), mercado: { ...acertada.mercado, caixa: { ...acertada.mercado.caixa, gra: 0 } } }
+    expect(chegaAgora(fechada, id)).toBe(false)
+    expect(motivoDosTermos(fechada, id, pedido(fechada, id))).toBeNull()
+    expect(proporAoJogador(fechada, id, termos(pedido(fechada, id))).carreira.mercado.preContratos[id]?.timeId).toBe('gra')
+  })
+
+  it('renovar com alguém não tira a vaga na folha de quem já assinou para o ano que vem', () => {
+    const inicio = nova(30 * 7)
+    const x = elenco(inicio, 'pan')[0]!
+    const a = elenco(inicio).find((j) => elenco(inicio).some((y) => y !== j && y.posicao === j.posicao))!
+    let c = comContrato(comContrato(inicio, x.id, { fim: 1 }), a.id, { fim: 1, salario: 2e6 })
+    for (const j of elenco(c)) if (j.id !== a.id) c = comContrato(c, j.id, { fim: 3 })
+    c = { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: 20 })), times: c.mundo.times.map((t) => (t.id === 'gra' ? { ...t, orcamento: Math.ceil((gastoAnual(c, 'gra') * 1.01) / 0.9) } : t)) } }
+    const d = acertarPreContrato(naoRenovar(c, a.id, true), x.id, 'gra', { salario: 2e6, fim: 3, multa: 1, titularidade: false })
+    expect(motivoDosTermos(d, a.id, 2e6)).toMatch(new RegExp(x.nick))
+    // Desmarcar também não: a direção deixa de renovar com ele, e o outro chega.
+    const e = virarAno(noAno(naoRenovar(d, a.id, false)))
+    expect(achar(e, x.id).timeId).toBe('gra')
+  })
+
+  it('quem dispensei aparece nas saídas do ano, e quem cobre um buraco, nas chegadas', () => {
+    const c = nova()
+    const par = elenco(c).find((j) => motivoParaDispensar(c, j.id) === null)!
+    const d = dispensarDoTime(c, par.id)
+    expect(balancoDoAno(d).sairam).toContainEqual({ jogadorId: par.id, nick: par.nick, timeId: '', naVirada: false })
+    const unico = elenco(c).find((j) => elenco(c).filter((y) => y.posicao === j.posicao).length === 1)!
+    const semBase = { ...c, base: { ...c.base!, jovens: [] } }
+    const livre = { ...unico, id: 'livre', nick: 'Livre', timeId: '' }
+    const e = transferir(comMais(rico(semBase), [livre]), { jogadorId: unico.id, para: 'pan', valor: 1, contrato: c.mercado.contratos[unico.id]! })
+    expect(achar(e, 'livre').timeId).toBe('gra')
+    expect(balancoDoAno(e).chegaram).toContainEqual({ jogadorId: 'livre', nick: 'Livre', timeId: '', naVirada: false })
+  })
+
   const jovem = (c: Carreira): Carreira => ({ ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => ({ ...j, idade: Math.min(j.idade, 20) })) } })
 
   it('sem eu mexer, os titulares que aceitam ficar são renovados na virada', () => {
@@ -213,9 +264,26 @@ describe('contratos que acabam', () => {
     const d = virarAno(noAno(c))
     for (const j of Object.values(escalarNaCarreira(c, 'gra').jogadores)) {
       expect(achar(d, j.id).timeId, j.nick).toBe('gra')
-      expect(d.mercado.contratos[j.id]!.fim).toBe(3)
+      // Até 22 anos, três temporadas.
+      expect(d.mercado.contratos[j.id]!.fim).toBe(4)
     }
     expect(gastoAnual(d, 'gra')).toBeLessThanOrEqual(0.9 * mundo.times.find((t) => t.id === 'gra')!.orcamento)
+  })
+
+  it('dispensar paga o salário até o fim do ano, abre folha e exige outro na posição', () => {
+    const base = nova()
+    const sozinho = elenco(base).find((j) => elenco(base).filter((x) => x.posicao === j.posicao).length === 1)!
+    expect(motivoParaDispensar(base, sozinho.id)).toMatch(/outro jogador na posição/)
+    expect(() => dispensarDoTime(base, sozinho.id)).toThrow()
+    const par = elenco(base).find((j) => elenco(base).filter((x) => x.posicao === j.posicao).length > 1)!
+    const { salario } = base.mercado.contratos[par.id]!
+    expect(custoDeDispensar(base, par.id)).toBe(Math.round(salario * (48 - 10) / 48))
+    const d = dispensarDoTime(base, par.id)
+    expect(achar(d, par.id).timeId).toBe('')
+    expect(d.mercado.contratos[par.id]).toBeUndefined()
+    expect(d.mercado.caixa.gra).toBe(base.mercado.caixa.gra! - custoDeDispensar(base, par.id))
+    const pobre = { ...base, mercado: { ...base.mercado, caixa: { ...base.mercado.caixa, gra: 0 } } }
+    expect(motivoParaDispensar(pobre, par.id)).toMatch(/caixa/)
   })
 
   it('quem marquei para não renovar fica livre, e alguém cobre a posição', () => {

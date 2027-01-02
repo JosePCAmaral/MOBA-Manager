@@ -157,9 +157,9 @@ export const EVOLUCAO = {
     { ate: 20, pontos: 4 },
     { ate: 24, pontos: 2.5 },
     { ate: 26, pontos: 0.8 },
-    { ate: 28, pontos: -0.8 },
-    { ate: 30, pontos: -1.5 },
-    { ate: Infinity, pontos: -2.5 },
+    { ate: 28, pontos: -1.2 },
+    { ate: 30, pontos: -2.2 },
+    { ate: Infinity, pontos: -3.5 },
   ],
   /** A menos pontos que isto do potencial, a subida vai freando. Quase todo titular está a menos de 6: um freio mais longo apaga o treino. */
   distanciaCheia: 3,
@@ -352,12 +352,18 @@ export const MERCADO = {
   /** Os outros times. */
   ia: {
     /** Pontos de over a mais na posição para valer um negócio. */
-    ganhoMinimo: 3,
+    ganhoMinimo: 5,
     negociosPorJanela: 2,
+    /** No meu time, enquanto eu não cuido das contratações. */
+    negociosDaDirecao: 1,
+    /** Pontos de over a mais na posição para ela comprar de outro clube. */
+    compraDaDirecao: 11,
     /** Do orçamento, no máximo, para renovar com um reserva. */
     salarioDeReserva: 0.05,
     /** Vezes o valor que o olheiro dela estima. */
-    pagaAte: 1.6,
+    pagaAte: 1.4,
+    /** Um veterano precisa render mais para valer o negócio. */
+    veterano: { desde: 27, menos: 2 },
     anosPorIdade: [{ ate: 22, anos: 3 }, { ate: 26, anos: 2 }, { ate: Infinity, anos: 1 }],
     /** Pelos meus jogadores: a chance de chegar alguma em um domingo, e o valor, vezes o mínimo do clube. */
     propostas: { semVenda: 0.3, comVenda: 0.8, preContrato: 0.12 },
@@ -377,10 +383,10 @@ export const GERACOES = {
     /** Com time, ninguém para antes. */
     idadeMinima: 28,
     porIdade: [
-      { ate: 27, chance: 0 }, { ate: 28, chance: 0.06 }, { ate: 29, chance: 0.1 }, { ate: 30, chance: 0.18 }, { ate: 31, chance: 0.28 },
+      { ate: 27, chance: 0 }, { ate: 28, chance: 0.1 }, { ate: 29, chance: 0.15 }, { ate: 30, chance: 0.22 }, { ate: 31, chance: 0.28 },
       { ate: 32, chance: 0.4 }, { ate: 33, chance: 0.55 }, { ate: 34, chance: 0.7 }, { ate: 35, chance: 0.85 },
     ],
-    semTime: { idade: 20, mais: 0.3 },
+    semTime: { idade: 20, mais: 0.4 },
     /** Quantos de outros times a carreira guarda por ano. */
     lembrados: 20,
   },
@@ -453,7 +459,7 @@ export const BASE = {
   idadeDePromessa: 21,
   bonusDePromessa: 5,
   /** Quem deixa a base fica livre se está a até tantos pontos do nível da região. */
-  livreAbaixo: 12,
+  livreAbaixo: 6,
   /** O over de quem completa um time sem ninguém na posição. */
   convidado: 40,
   pesoOver: 0.17,

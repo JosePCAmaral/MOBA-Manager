@@ -1,4 +1,4 @@
-import { BASE, GERACOES, MERCADO, STAFF } from '../motor/constantes'
+import { BASE, ESTADO, GERACOES, MERCADO, STAFF } from '../motor/constantes'
 import { qualidadeDaStaff } from '../motor/escalar'
 import { calcularOver } from '../motor/jogador'
 import { regrasDaLiga } from '../motor/regras'
@@ -6,11 +6,11 @@ import { criarRng, sortear } from '../motor/rng'
 import { CATEGORIAS_BASE, POSICOES, type Atributo, type CategoriaBase, type Jogador, type Posicao } from '../tipos'
 import type { Carreira } from './carreira'
 import { competicaoEmAndamento, criarTemporadaDaBase, refazerVagas } from './competicoesDaBase'
-import { chegando, folgaNaFolha, podePagar, salarioNaLiga, semPendencias, type Contrato } from './contratos'
+import { chegando, comMovimento, folgaNaFolha, podePagar, salarioNaLiga, semPendencias, type Contrato } from './contratos'
 import { focoDoTecnico, treinarSemana } from './evolucao'
 import { contratoDeReferencia, criarJovem, nivelDaRegiao, porNoElenco, semSoloQ, tirarDoMundo } from './geracoes'
 import { comHistorico, completarSoloQ, podarSoloQ, regioesDaSoloQ } from './soloq'
-import { fimDe, semanasDoAno, type Temporada } from './temporada'
+import { fimDe, semanaAbsoluta, semanasDoAno, type Temporada } from './temporada'
 import { estadoNeutro, semTitular, type EstadoJogador, type Foco } from './vestiario'
 
 export interface NumerosSoloQ {
@@ -32,6 +32,8 @@ export interface Jovem extends Jogador {
   /** 0 a 1 */
   observado: number
   soloq: NumerosSoloQ
+  /** Como ele estava quando desceu do time principal. */
+  aoDescer?: Pick<EstadoJogador, 'forma' | 'moral' | 'energia' | 'ultimas'> & { semana: number }
 }
 
 export interface Base {
@@ -103,6 +105,8 @@ export function motivoParaNao(c: Carreira, acao: AcaoDaBase): string | null {
   if (acao.tipo === 'descer') {
     const j = elencoDe(c, c.timeId).find((x) => x.id === acao.id)
     if (!j) return 'Este jogador não está no seu time principal.'
+    if (c.mercado.preContratos[j.id]) return `${j.nick} já acertou com outro time para a próxima temporada.`
+    if (c.mercado.propostas.some((p) => p.jogadorId === j.id)) return `Responda antes à proposta por ${j.nick}.`
     if (!categorias.academy) return naoExiste('academy')
     if (j.idade > BASE.idadeMaxima.academy) return `Só dá para ir à academy até os ${BASE.idadeMaxima.academy} anos.`
     if (!elencoDe(c, c.timeId).some((x) => x !== j && x.posicao === j.posicao)) return 'Não há mais ninguém nesta posição no time principal.'
@@ -135,7 +139,9 @@ function agirNaBase(c: Carreira, acao: AcaoDaBase, fazer: () => Carreira): Carre
 
 function porNoPrincipal(c: Carreira, j: Jovem, timeId: string): Carreira {
   const contrato = c.mercado.contratos[j.id] ?? contratoDeReferencia(c, calcularOver(j), timeId, BASE.anosAoSubir)
-  return porNoElenco(semJovem(c, j.id), { ...j, timeId }, contrato, { progresso: j.progresso, foco: j.foco })
+  const { semana, ...antes } = j.aoDescer ?? { semana: 0 }
+  const descansou = 'energia' in antes ? { ...antes, energia: Math.min(0, antes.energia + ESTADO.energiaDoDomingo * (semanaAbsoluta(c) - semana)) } : {}
+  return porNoElenco(semJovem(c, j.id), { ...j, timeId }, contrato, { progresso: j.progresso, foco: j.foco, ...descansou })
 }
 
 export const subir = (c: Carreira, jovemId: string, para: 'academy' | 'principal'): Carreira => agirNaBase(c, { tipo: 'subir', id: jovemId, para }, () =>
@@ -144,11 +150,12 @@ export const subir = (c: Carreira, jovemId: string, para: 'academy' | 'principal
 /** Do time principal para a academy. O contrato continua valendo. */
 export const descer = (c: Carreira, jogadorId: string): Carreira => agirNaBase(c, { tipo: 'descer', id: jogadorId }, () => {
   const j = c.mundo.jogadores.find((x) => x.id === jogadorId)!
-  const { progresso, foco, jogosNaSemana } = c.vestiario.jogadores[jogadorId]!
+  const { progresso, foco, jogosNaSemana, forma, moral, energia, ultimas } = c.vestiario.jogadores[jogadorId]!
   const contrato = c.mercado.contratos[jogadorId]!
   const fora = tirarDoMundo(c, new Set([jogadorId]))
-  const jovem: Jovem = { ...j, categoria: 'academy', progresso, foco, jogosNaSemana, observado: 1, soloq: semSoloQ() }
-  return { ...comJovens(fora, [...fora.base!.jovens, jovem]), mercado: { ...fora.mercado, contratos: { ...fora.mercado.contratos, [jogadorId]: contrato } } }
+  const jovem: Jovem = { ...j, categoria: 'academy', progresso, foco, jogosNaSemana, observado: 1, soloq: semSoloQ(), aoDescer: { forma, moral, energia, ultimas, semana: semanaAbsoluta(c) } }
+  const conversa = c.mercado.conversas[jogadorId]
+  return { ...comJovens(fora, [...fora.base!.jovens, jovem]), mercado: { ...fora.mercado, contratos: { ...fora.mercado.contratos, [jogadorId]: contrato }, ...(conversa && { conversas: { ...fora.mercado.conversas, [jogadorId]: conversa } }) } }
 })
 
 const paraSoloQ = (c: Carreira, id: string) => mudarJovem(c, id, { categoria: 'soloq', timeId: '', foco: { tipo: 'tecnico' } })
@@ -272,12 +279,13 @@ function subirNaIA(c: Carreira, timeId: string): Carreira {
 /** Um jovem de outro time sobe, e o elenco volta ao tamanho de sempre. */
 export const subirDaBase = (c: Carreira, timeId: string, jovemId: string): Carreira => cortarExcesso(porNoPrincipal(c, c.base!.jovens.find((j) => j.id === jovemId)!, timeId), timeId)
 
-/** O pior reserva de um time da IA com gente demais. Com `novo`, como se ele já tivesse chegado. */
+/** O pior reserva de um time da IA com gente demais. Com `novo`, como se ele já tivesse chegado. No meu time, só eu dispenso. */
 export function quemSobra(c: Carreira, timeId: string, novo?: Jogador): Jogador | null {
+  if (timeId === c.timeId) return null
   const elenco = [...elencoDe(c, timeId), ...(novo ? [novo] : [])]
   if (elenco.length <= BASE.elencoDaIA) return null
   const nota = (x: Jogador) => calcularOver(x) + (x.idade <= BASE.idadeDePromessa ? BASE.bonusDePromessa : 0)
-  return POSICOES.flatMap((p) => elenco.filter((x) => x.posicao === p).sort(doMelhor).slice(1)).reduce((m, x) => (nota(x) < nota(m) ? x : m))
+  return POSICOES.flatMap((p) => elenco.filter((x) => x.posicao === p).sort(doMelhor).slice(1)).filter((x) => !c.mercado.preContratos[x.id]).reduce<Jogador | null>((m, x) => (m === null || nota(x) < nota(m) ? x : m), null)
 }
 
 /** Um time da IA com gente demais libera o pior reserva. */
@@ -302,14 +310,16 @@ export function taparBuracos(c: Carreira, timeId: string): Carreira {
       continue
     }
     const deFora = elencoDe(c, timeId).filter((j) => j.regiaoId !== regiaoId).length
+    const folga = folgaNaFolha(c, timeId)
     const livre = c.mundo.jogadores.filter((j) => j.timeId === '' && j.posicao === posicao).map((j) => ({ j, over: calcularOver(j) }))
       .filter(({ j, over }) => over <= nivel + livreAcima && (j.regiaoId === regiaoId || deFora < limite)
-        && podePagar(c, timeId, { agora: 0, porAno: salarioNaLiga(c.mercado, over, ligaId) }) === 'sim')
+        && salarioNaLiga(c.mercado, over, ligaId) <= folga)
       .sort((a, b) => b.over - a.over || (a.j.id < b.j.id ? -1 : 1))[0]
     if (livre) {
       // Ele muda de time sem sair do lugar na lista: isto também acontece no meio do ano.
       c = { ...c, mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => (j.id === livre.j.id ? { ...j, timeId } : j)) } }
       c = comContrato(c, livre.j.id, contratoDeReferencia(c, livre.over, timeId, 2))
+      if (timeId === c.timeId) c = comMovimento(c, { jogadorId: livre.j.id, nick: livre.j.nick, de: '', para: timeId, valor: 0 })
       continue
     }
     const { jovem, carreira } = criarJovem(c, { regiaoId, posicao, idade: idadeDoNovo, categoria: 'academy', timeId })
@@ -329,7 +339,7 @@ export function virarBase(c: Carreira): Carreira {
   for (const timeId of Object.keys(c.base.times)) {
     const meu = timeId === c.timeId
     const categorias = c.base!.times[timeId]!
-    if (!meu) c = subirNaIA(c, timeId)
+    if (!meu || (!mexi && !c.mercado.cuido)) c = subirNaIA(c, timeId)
     for (const j of jovensDe(c, timeId, 'academy').filter((x) => x.idade > BASE.idadeMaxima.academy).sort(doMelhor)) {
       const sobe = meu && motivoDoElenco(c, timeId, j) === null
       if (meu) anotar(j, sobe ? 'subiu' : 'saiu')

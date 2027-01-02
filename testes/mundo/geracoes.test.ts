@@ -29,14 +29,15 @@ describe('aposentadoria', () => {
     expect(aos31).toBeLessThan(0.42)
   })
 
-  it('sem time, para mais cedo, mas só depois de um ano inteiro parado', () => {
+  it('sem time há um ano inteiro, o novo deixa o jogo, e não conta como aposentado', () => {
     const livres = Array.from({ length: 200 }, (_, i) => criarJogador({ id: `l${i}`, timeId: '', idade: 25 }))
     const c = nova({ ...mundo, jogadores: [...mundo.jogadores, ...livres] })
-    const daqueles = (x: Carreira) => quemSeAposenta(x).filter((a) => a.jogadorId.startsWith('l')).length
+    const daqueles = (x: Carreira) => 200 - aposentar(x).mundo.jogadores.filter((a) => a.id.startsWith('l')).length
     expect(daqueles(c)).toBe(0)
     const parados = { ...c, mercado: { ...c.mercado, semTime: livres.map((j) => j.id) } }
     expect(daqueles(parados) / 200).toBeGreaterThan(0.2)
-    expect(daqueles(parados) / 200).toBeLessThan(0.4)
+    expect(daqueles(parados) / 200).toBeLessThan(0.5)
+    expect(aposentar(parados).aposentados.some((a) => a.jogadorId.startsWith('l'))).toBe(false)
   })
 
   it('quem se aposentou some dos titulares escolhidos, do vestiário e dos contratos', () => {

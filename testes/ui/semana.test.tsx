@@ -78,6 +78,15 @@ describe('avisos do Início', () => {
     expect(avisos()).toEqual([expect.stringMatching(/Nick t8 topo.*Recebeu proposta/), expect.stringMatching(/Fulano.*Multa paga/), expect.stringMatching(/Nick t8 meio.*Contrato no fim/)])
   })
 
+  it('quem a direção contratou hoje é aviso, e quem eu contratei não', () => {
+    const c = cena({ dia: 8 * 7 })
+    const movimentos = [{ semana: 9, jogadorId: 't8-topo', nick: 'Fulano', de: '', para: 't8', valor: 0 }]
+    mostrar({ ...c, mercado: { ...c.mercado, movimentos } })
+    expect(avisos()).toEqual([expect.stringMatching(/Fulano.*Chegou pela direção/)])
+    mostrar({ ...c, mercado: { ...c.mercado, movimentos, cuido: true } })
+    expect(avisos()).toEqual([])
+  })
+
   it('o contrato no fim só é aviso de titular que pode renovar', () => {
     mostrar(noFim())
     expect(avisos()[0]).toMatch(/Nick t8 meio.*Contrato no fim/)

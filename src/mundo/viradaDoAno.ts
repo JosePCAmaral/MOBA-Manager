@@ -4,15 +4,15 @@ import type { Jogador } from '../tipos'
 import { recolherSobra, riquezaDasLigas } from './contratos'
 import { semEstatisticas } from './estatisticas'
 import { aposentar, renovarStaff } from './geracoes'
-import { renovarDaIA } from './mercadoDaIA'
-import { cumprirContratos, renovarElenco } from './negociar'
+import { renovarDaIA, renovarOsMeus } from './mercadoDaIA'
+import { cumprirContratos } from './negociar'
 import { criarTemporada, diasDoAno, semanasDoAno, sementeDoAno, type Temporada } from './temporada'
 import { oversDe } from './vestiario'
 
 /** Quem para de jogar sai, os salários se ajustam ao dinheiro de cada liga, e a direção renova com os meus. */
 function renovarOMeu(c: Carreira): Carreira {
   c = renovarStaff(aposentar(c))
-  return renovarElenco({ ...c, mercado: { ...c.mercado, riqueza: riquezaDasLigas(c.mundo) } }, c.timeId)
+  return renovarOsMeus({ ...c, mercado: { ...c.mercado, riqueza: riquezaDasLigas(c.mundo) } })
 }
 
 export interface MudancaNoElenco { jogadorId: string; nick: string; /** O outro time. Vazio: sem time. */ timeId: string; /** Acontece só quando o ano virar. */ naVirada: boolean }

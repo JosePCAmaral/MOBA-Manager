@@ -8,7 +8,9 @@ export type CarreiraLida = Omit<Carreira, 'mercado' | 'base'> & { mercado: Merca
 
 /** Cria o que entrou no jogo depois que a carreira foi guardada. */
 export function completarCarreira(c: CarreiraLida): Carreira {
-  const pronta = { ...c, mercado: c.mercado ?? criarMercado(c.mundo, c.semente, c.temporada.numero) }
+  const mercado = c.mercado ?? criarMercado(c.mundo, c.semente, c.temporada.numero)
+  // Antes de a direção contratar, só eu trazia alguém: quem já negociou continua cuidando disso.
+  const pronta = { ...c, mercado: { ...mercado, cuido: mercado.cuido ?? mercado.movimentos.some((m) => m.para === c.timeId) } }
   if (!pronta.base) return criarBase(pronta)
   // Quem começou antes de a soloQ existir ganha os talentos ao abrir.
   const completa: Carreira = { ...pronta, base: { ...pronta.base, completos: pronta.base.completos ?? [] } }

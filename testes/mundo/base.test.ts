@@ -96,6 +96,27 @@ describe('subir e descer', () => {
     expect(gastoAnual(volta, 'gra')).toBe(gastoAnual(c, 'gra'))
   })
 
+  it('ir à academy e voltar não apaga cansaço, moral nem a conversa de renovação, e quem acertou a saída não desce', () => {
+    const inicio = nova()
+    const r = elenco(inicio).find((j) => elenco(inicio).filter((x) => x.posicao === j.posicao).length === 2)!
+    const conversa = { rodadas: 3, pedido: 0, acordo: null, encerrada: true }
+    const c: Carreira = {
+      ...inicio, mundo: { ...inicio.mundo, jogadores: inicio.mundo.jogadores.map((j) => (j.id === r.id ? { ...j, idade: 20 } : j)) },
+      vestiario: { ...inicio.vestiario, jogadores: { ...inicio.vestiario.jogadores, [r.id]: { ...inicio.vestiario.jogadores[r.id]!, energia: -0.05, moral: -0.02, forma: -0.01 } } },
+      mercado: { ...inicio.mercado, conversas: { [r.id]: conversa } },
+    }
+    const volta = subir(descer(c, r.id), r.id, 'principal')
+    expect(volta.vestiario.jogadores[r.id]).toMatchObject({ energia: -0.05, moral: -0.02, forma: -0.01 })
+    expect(volta.mercado.conversas[r.id]).toEqual(conversa)
+    // Cada semana fora descansa como um domingo sem jogos.
+    const depois = descer(c, r.id)
+    expect(subir({ ...depois, dia: depois.dia + 7 }, r.id, 'principal').vestiario.jogadores[r.id]!.energia).toBeCloseTo(-0.01)
+    const acertou = { ...c, mercado: { ...c.mercado, preContratos: { [r.id]: { timeId: 'pan', contrato: c.mercado.contratos[r.id]! } } } }
+    expect(motivoParaNao(acertou, { tipo: 'descer', id: r.id })).toMatch(/já acertou/)
+    const proposta = { id: 'p', jogadorId: r.id, timeId: 'pan', valor: 0, tipo: 'preContrato' as const, ate: 9 }
+    expect(motivoParaNao({ ...c, mercado: { ...c.mercado, propostas: [proposta] } }, { tipo: 'descer', id: r.id })).toMatch(/proposta/)
+  })
+
   it('dispensar manda para a soloQ da região', () => {
     const c = nova()
     const j = daBase(c, 'trainee')[2]!
