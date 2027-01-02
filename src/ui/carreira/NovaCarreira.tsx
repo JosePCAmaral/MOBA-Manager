@@ -8,11 +8,10 @@ import { Escudo } from '../comum/Escudo'
 import { Grupo } from '../comum/Grupo'
 import { Palco } from '../comum/Palco'
 import { Voltar } from '../comum/Voltar'
-import { dinheiro } from '../nomes'
+import { dinheiro, TAMANHO_DO_NOME } from '../nomes'
 import { Elenco, overMedio } from '../time/Elenco'
 import './carreira.css'
 
-const TAMANHO_DO_NOME = 18
 
 export function NovaCarreira({ mundo, vaga, carreiras, criarSemente, criada, voltar }: {
   mundo: Mundo; vaga: number; carreiras: Carreiras; criarSemente: () => string; criada: (c: Carreira) => void; voltar: () => void

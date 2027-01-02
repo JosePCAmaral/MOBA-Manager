@@ -71,3 +71,6 @@ export const vitoriasEmTexto = (n: { jogos: number; vitorias: number }) => (n.jo
 /** Só letras, números e hífens, para servir em qualquer aparelho. */
 export const nomeDoArquivo = (manager: string, temporada: number) =>
   `carreira-${manager.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'manager'}-temporada-${temporada}.json`
+
+/** O máximo de letras no nome do manager. */
+export const TAMANHO_DO_NOME = 18

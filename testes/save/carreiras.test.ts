@@ -4,6 +4,7 @@ import type { Dia } from '../../src/dia/dia'
 import { CARREIRA, DIA } from '../../src/motor/constantes'
 import type { ConfigSerie } from '../../src/motor/serie'
 import { avancarDia, criarCarreira, criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira } from '../../src/mundo/carreira'
+import { minhaFase, tabelaDaFase } from '../../src/mundo/consultas'
 import { criarMercado } from '../../src/mundo/contratos'
 import { virarSemana } from '../../src/mundo/semana'
 import { diasDoAno, semanaAbsoluta } from '../../src/mundo/temporada'
@@ -11,7 +12,7 @@ import { criarVestiario } from '../../src/mundo/vestiario'
 import { lerPack } from '../../src/pack/lerPack'
 import { criarBanco, type Banco } from '../../src/save/banco'
 import { MIGRACOES } from '../../src/save/formato'
-import { criarCarreiras, type Carreiras } from '../../src/save/carreiras'
+import { criarCarreiras, type Carreiras, type ResumoCarreira } from '../../src/save/carreiras'
 import { jogarAte } from '../dia/apoio'
 import { placar } from '../mundo/apoio'
 import { packComTorneio } from '../pack/packTeste'
@@ -68,7 +69,7 @@ describe('carreiras salvas', () => {
     lista[1] = avancar(lista[1]!)
     for (const [i, c] of lista.entries()) expect(await carreiras.guardar(i + 1, c)).toBe('ok')
     for (const [i, c] of lista.entries()) expect(await abrir(i + 1)).toMatchObject({ carreira: c, serie: null, aviso: null })
-    expect(await outra().listar()).toEqual(lista.map((c, i) => ({
+    expect(await outra().listar()).toMatchObject(lista.map((c, i) => ({
       vaga: i + 1, manager: c.manager, time: mundo.times.find((t) => t.id === c.timeId), temporada: 1, dia: c.dia, revisao: i + 1,
     })))
     expect(await carreiras.apagar(2, await vista(carreiras, 2))).toBe('ok')
@@ -76,6 +77,52 @@ describe('carreiras salvas', () => {
     expect((await abrir(3)).carreira).toEqual(lista[2])
     expect((await tudo()).chaves.some((k) => k.startsWith('2:'))).toBe(false)
     expect(await carreiras.guardar(2, nova('t3'))).toBe('ok')
+  })
+
+  it('a lista traz a disputa do time: o lugar e a campanha só depois do primeiro jogo, e nada em resumos antigos', async () => {
+    let c = nova()
+    await carreiras.guardar(1, c)
+    const { competicaoId, faseId } = minhaFase(c)!
+    const competicao = mundo.competicoes.find((x) => x.id === competicaoId)!
+    const nomes = { competicao: competicao.nome, fase: competicao.fases.find((f) => f.id === faseId)!.nome }
+    expect((await carreiras.listar())[0]!.disputa).toEqual({ ...nomes, campanha: null })
+
+    const minha = () => tabelaDaFase(c.mundo, c.temporada, { competicaoId, faseId })!.find((g) => g.some((l) => l.timeId === c.timeId))!
+    const linha = () => minha().find((l) => l.timeId === c.timeId)!
+    while (linha().vitorias + linha().derrotas === 0) {
+      c = ateMinha(c)
+      c = registrarMinhaSerie(c, terminada(c))
+    }
+    await carreiras.guardar(1, c)
+    expect((await carreiras.listar())[0]!.disputa).toEqual({ ...nomes, campanha: { lugar: minha().findIndex((l) => l.timeId === c.timeId) + 1, vitorias: linha().vitorias, derrotas: linha().derrotas } })
+
+    const { disputa: _, ...antigo } = (await banco.transacao('readonly', (l) => l.ler('1:resumo'))) as ResumoCarreira
+    await mudar('1:resumo', antigo)
+    expect((await outra().listar())[0]!.disputa ?? null).toBeNull()
+  })
+
+  it('renomear troca o nome na lista, na carreira e no estado anterior, e a série de hoje continua', async () => {
+    const c = ateMinha(nova())
+    const meio = noMeio(c)
+    for (const x of [nova(), c]) await carreiras.guardar(1, x)
+    await carreiras.guardarSerie(1, meio)
+    expect(await carreiras.renomear(1, await vista(carreiras, 1), 'Ana')).toBe('ok')
+    expect((await outra().listar())[0]!.manager).toBe('Ana')
+    expect(await abrir(1)).toMatchObject({ carreira: { ...c, manager: 'Ana' }, serie: meio, aviso: null })
+    const atual = ((await banco.transacao('readonly', (l) => l.ler('1:resumo'))) as { atual: number }).atual
+    await mudar(`1:${atual}`, null)
+    expect((await abrir(1)).carreira.manager).toBe('Ana')
+  })
+
+  it('renomear não toca em uma vaga que mudou, e a aba que a tinha aberta não grava por cima', async () => {
+    await carreiras.guardar(1, nova())
+    const antiga = await vista(carreiras, 1)
+    const b = outra()
+    expect(await b.renomear(1, antiga, 'Ana')).toBe('ok')
+    expect(await b.renomear(1, antiga, 'Bia')).toBe('outraAba')
+    expect(await b.renomear(2, null, 'Bia')).toBe('outraAba')
+    expect(await carreiras.guardar(1, avancar(nova()))).toBe('outraAba')
+    expect((await outra().listar()).map((r) => r.manager)).toEqual(['Ana'])
   })
 
   it('com o ano terminado, a lista mostra o último dia dele, e não uma semana que não existe', async () => {

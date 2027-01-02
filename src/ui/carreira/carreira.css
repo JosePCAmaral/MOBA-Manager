@@ -1,25 +1,4 @@
-/* Entrada: as credenciais descem da estrutura do ginásio. */
-.entrada { align-items: center; justify-content: space-between; }
-.entrada > header { position: absolute; z-index: 1; left: calc(20 * var(--u) + env(safe-area-inset-left)); bottom: calc(16 * var(--u) + env(safe-area-inset-bottom)); }
-.entrada h1 { font-size: calc(38 * var(--u)); text-shadow: 0 4px 16px #000a; }
-.entrada > footer { position: absolute; right: calc(16 * var(--u) + env(safe-area-inset-right)); bottom: calc(12 * var(--u) + env(safe-area-inset-bottom)); }
-.entrada > footer button { min-height: max(46px, calc(50 * var(--u))); padding-inline: calc(28 * var(--u)); font: italic 800 max(18px, calc(21 * var(--u)))/1 var(--titulo); }
-.sem-guarda { margin: auto; max-width: 420px; padding: 14px 22px; border-radius: 24px; background: #0c2230f0; text-align: center; }
-.credenciais { list-style: none; display: flex; gap: calc(34 * var(--u)); padding: 0; }
-.credenciais > li { position: relative; width: calc(196 * var(--u)); padding-top: calc(74 * var(--u)); transform-origin: 50% 0; animation: pendurar .7s backwards cubic-bezier(.3, 1.6, .5, 1); }
-.credenciais > li:nth-child(2) { animation-delay: .07s; } .credenciais > li:nth-child(3) { animation-delay: .14s; }
-@keyframes pendurar { from { transform: translateY(-60%) rotate(5deg); } }
-.cordao { position: absolute; left: 50%; top: 0; translate: -50%; width: calc(70 * var(--u)); height: calc(86 * var(--u)); }
-.cartao { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); width: 100%; height: calc(228 * var(--u)); padding: calc(14 * var(--u)) 8px; border-radius: calc(20 * var(--u)); text-align: center; background: linear-gradient(#16384d, #0c2230 70%); box-shadow: 0 14px 34px #000a, inset 0 0 0 2px #3f7694; }
-.cartao::before { content: ''; position: absolute; top: calc(8 * var(--u)); left: 50%; translate: -50%; width: calc(40 * var(--u)); height: calc(7 * var(--u)); border-radius: 9px; background: var(--fundo); }
-.cartao .escudo { width: calc(68 * var(--u)); margin-bottom: calc(5 * var(--u)); }
-.cartao strong { max-width: 100%; overflow-wrap: anywhere; font: italic 800 max(19px, calc(23 * var(--u)))/1 var(--titulo); }
-.cartao span { font-size: max(14px, calc(15 * var(--u))); }
-.cartao small { margin-top: calc(3 * var(--u)); font: 500 max(13px, calc(13.5 * var(--u)))/1.25 Barlow, sans-serif; color: var(--suave); }
-.livre .cartao { background: #0c2230b8; box-shadow: inset 0 0 0 2px #3f7694; color: #d8e7f0; }
-.livre .cartao { padding-bottom: calc(52 * var(--u)); } .livre .cartao svg { width: calc(52 * var(--u)); color: var(--amarelo); }
-.importar { position: absolute; left: 50%; bottom: calc(10 * var(--u)); translate: -50%; }
-.mais { position: absolute; right: 3px; bottom: calc(228 * var(--u) - 47px); width: 44px; padding: 0; display: grid; place-items: center; background: none; } .mais svg { width: 24px; }
+/* Janelas */
 .botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .botoes button { min-width: 120px; }
 .perigo { background: #c22c38; }
@@ -46,7 +25,6 @@
 .menu { grid-area: menu; display: flex; flex-direction: column; gap: 2px; min-height: 0; width: max(66px, calc(72 * var(--u))); padding: 4px 5px; margin-bottom: calc(-9 * var(--u)); background: #07131ce6; }
 .menu button { display: grid; justify-items: center; align-content: center; gap: 2px; flex: 0 1 max(52px, calc(58 * var(--u))); min-height: 44px; padding: 0; border-radius: 18px; background: none; font: 600 max(13px, calc(13 * var(--u)))/1 Barlow, sans-serif; }
 .menu svg { width: 24px; } .menu [aria-current] { background: var(--amarelo); color: var(--tinta); }
-.entrada > footer { display: flex; gap: 8px; } .entrada .botao-som { display: flex; align-items: center; gap: 8px; } .entrada .botao-som svg { width: 24px; }
 .menu .opcoes-do-menu { margin-top: auto; } .menu .folha button { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--claro); font-size: 16px; } .menu .folha header button { background: var(--claro); } .menu .sair-da-carreira { align-self: start; margin-top: 16px; } .menu .folha svg { width: 22px; }
 .inicio > header { grid-area: cabeca; display: flex; align-items: center; gap: calc(10 * var(--u)); padding-top: calc(8 * var(--u)); }
 .inicio > header .escudo { flex: none; width: calc(42 * var(--u)); }

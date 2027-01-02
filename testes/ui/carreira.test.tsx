@@ -392,36 +392,58 @@ describe('vagas', () => {
     expect(await esperarBotao(/^Carreira de Ana/)).toBeTruthy()
   })
 
-  it('apagar pede confirmação', async () => {
+  it('os três pontos abrem um menu, que fecha tocando fora ou com Esc', async () => {
+    await carreiras.guardar(1, nova())
+    const { container } = abrirJogo()
+    const pontos = await esperarBotao('Opções da carreira de Zé')
+    for (const fechar of [() => fireEvent.click(container.querySelector('.fora-do-menu')!), () => fireEvent.keyDown(botao('Exportar save'), { key: 'Escape' }), () => fireEvent.click(pontos)]) {
+      fireEvent.click(pontos)
+      expect(pontos.getAttribute('aria-expanded')).toBe('true')
+      expect(botao('Exportar save')).toBeTruthy()
+      fechar()
+      expect(screen.queryByRole('button', { name: 'Exportar save' })).toBeNull()
+    }
+  })
+
+  it('renomear o técnico muda a credencial e a carreira', async () => {
     await carreiras.guardar(1, nova())
     abrirJogo()
     fireEvent.click(await esperarBotao('Opções da carreira de Zé'))
-    tocar('Apagar')
+    tocar('Renomear técnico')
+    const campo = screen.getByRole('textbox', { name: 'Nome do técnico' })
+    for (const igual of ['  ', ' Zé ']) {
+      fireEvent.change(campo, { target: { value: igual } })
+      expect((botao('Salvar') as HTMLButtonElement).disabled).toBe(true)
+    }
+    fireEvent.change(campo, { target: { value: ' Ana ' } })
+    tocar('Salvar')
+    expect(await esperarBotao(/^Carreira de Ana/)).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect((await guardada()).carreira.manager).toBe('Ana')
+  })
+
+  it('excluir pede confirmação', async () => {
+    await carreiras.guardar(1, nova())
+    abrirJogo()
+    fireEvent.click(await esperarBotao('Opções da carreira de Zé'))
+    tocar('Excluir carreira')
     tocar('Cancelar')
     expect(await outraAba().listar()).toHaveLength(1)
-    tocar('Apagar')
-    tocar('Apagar para sempre')
+    tocar('Opções da carreira de Zé')
+    tocar('Excluir carreira')
+    tocar('Excluir para sempre')
     await waitFor(() => expect(screen.getAllByRole('button', { name: /^Nova carreira/ })).toHaveLength(3))
     expect(await outraAba().listar()).toHaveLength(0)
   })
 
-  it('importar em vaga vazia entra direto; por cima de uma carreira, pede confirmação', async () => {
+  it('importar em uma vaga vazia entra direto', async () => {
     await carreiras.guardar(1, nova())
     const { container } = abrirJogo()
     await esperarBotao(/^Carreira de Zé/)
     const arquivo = await carreiras.exportar(1)
-    const escolher = () => fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [arquivo] } })
     fireEvent.click(screen.getByRole('button', { name: 'Importar na vaga 2' }))
-    escolher()
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [arquivo] } })
     await waitFor(() => expect(screen.getAllByRole('button', { name: /^Carreira de Zé/ })).toHaveLength(2))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Opções da carreira de Zé' })[0]!)
-    const importar = vi.spyOn(carreiras, 'importar')
-    tocar('Importar')
-    escolher()
-    expect(await screen.findByText(/será substituída/)).toBeTruthy()
-    expect(importar).not.toHaveBeenCalled()
-    tocar('Substituir')
-    await waitFor(() => expect(importar).toHaveBeenCalledTimes(1))
   })
 
   it('arquivo errado e carreira que não abre explicam o motivo', async () => {

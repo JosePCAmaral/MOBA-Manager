@@ -30,7 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icone-*.png'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icone-*.png', 'assets/*.webp'],
         // As imagens do pack podem ser muitas: ficam guardadas conforme aparecem. Sem elas, vale o desenho do jogo.
         runtimeCaching: [{
           urlPattern: /\/imagens\//,

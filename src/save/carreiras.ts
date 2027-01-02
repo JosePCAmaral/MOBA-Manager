@@ -1,5 +1,6 @@
 import type { Dia } from '../dia/dia'
 import type { Carreira } from '../mundo/carreira'
+import { minhaFase, tabelaDaFase } from '../mundo/consultas'
 import { diasDoAno } from '../mundo/temporada'
 import type { Time } from '../tipos'
 import { criarBanco, semEspaco, type Banco, type Loja } from './banco'
@@ -7,7 +8,20 @@ import { lerCarreira, MIGRACOES, refazerSerie, salvarSerie, serieDeHoje, VersaoN
 
 export const VAGAS = [1, 2, 3] as const
 
-export interface ResumoCarreira { vaga: number; manager: string; time: Time; temporada: number; /** O último do ano, se ele já terminou. */ dia: number; /** Muda a cada gravação na vaga. */ revisao: number }
+/** A fase em que o time está. Sem `campanha` em uma chave ou antes do primeiro jogo, quando a ordem é só um sorteio. */
+export interface Disputa { competicao: string; fase: string; campanha: { lugar: number; vitorias: number; derrotas: number } | null }
+export interface ResumoCarreira {
+  vaga: number
+  manager: string
+  time: Time
+  temporada: number
+  /** O último do ano, se ele já terminou. */
+  dia: number
+  /** Nula se o time ainda não tem fase. Falta nas carreiras gravadas antes de ela existir, até a próxima gravação. */
+  disputa?: Disputa | null
+  /** Muda a cada gravação na vaga. */
+  revisao: number
+}
 export type Gravacao = 'ok' | 'cheio' | 'outraAba'
 export type Abertura =
   | { ok: true; carreira: Carreira; serie: Dia | null; aviso: string | null }
@@ -22,6 +36,8 @@ export interface Carreiras {
   guardarSerie(vaga: number, d: Dia | null): Promise<Gravacao>
   /** `revisao`: a que a lista mostrou, ou nula em uma vaga vazia. Se a vaga mudou desde então, nada acontece. */
   apagar(vaga: number, revisao: number | null): Promise<'ok' | 'outraAba'>
+  /** Troca o nome do manager. Vale a mesma regra de `revisao` de apagar. */
+  renomear(vaga: number, revisao: number | null, manager: string): Promise<'ok' | 'outraAba'>
   /** Funciona mesmo com uma carreira que não abre. */
   exportar(vaga: number): Promise<Blob>
   /** Troca o que houver na vaga, se ela ainda é a da lista. Quem chama confirma antes com o jogador. */
@@ -63,8 +79,21 @@ async function novaRevisao(l: Loja): Promise<number> {
   return revisao
 }
 
+function disputaDe(c: Carreira): Disputa | null {
+  const minha = minhaFase(c)
+  if (!minha) return null
+  const competicao = c.mundo.competicoes.find((x) => x.id === minha.competicaoId)!
+  const grupo = tabelaDaFase(c.mundo, c.temporada, minha)?.find((g) => g.some((l) => l.timeId === c.timeId))
+  const indice = grupo?.findIndex((l) => l.timeId === c.timeId) ?? -1
+  const linha = grupo?.[indice]
+  return {
+    competicao: competicao.nome, fase: competicao.fases.find((f) => f.id === minha.faseId)!.nome,
+    campanha: linha && grupo.some((l) => l.vitorias + l.derrotas > 0) ? { lugar: indice + 1, vitorias: linha.vitorias, derrotas: linha.derrotas } : null,
+  }
+}
+
 const resumir = (vaga: number, c: Carreira): Omit<ResumoCarreira, 'revisao'> =>
-  ({ vaga, manager: c.manager, time: c.mundo.times.find((t) => t.id === c.timeId)!, temporada: c.temporada.numero, dia: Math.min(c.dia, diasDoAno(c.mundo) - 1) })
+  ({ vaga, manager: c.manager, time: c.mundo.times.find((t) => t.id === c.timeId)!, temporada: c.temporada.numero, dia: Math.min(c.dia, diasDoAno(c.mundo) - 1), disputa: disputaDe(c) })
 
 export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: { banco?: Banco; migracoes?: Migracoes } = {}): Carreiras {
   /** O que esta aba abriu ou gravou por último em cada vaga. */
@@ -110,7 +139,7 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
     listar: () => naVez(() => banco.transacao('readonly', async (l) => {
       const registros: (Registro | undefined)[] = []
       for (const vaga of VAGAS) registros.push(await lerRegistro(l, vaga))
-      return registros.flatMap((r) => (r ? [{ vaga: r.vaga, manager: r.manager, time: r.time, temporada: r.temporada, dia: r.dia, revisao: r.revisao }] : []))
+      return registros.flatMap((r) => (r ? [{ vaga: r.vaga, manager: r.manager, time: r.time, temporada: r.temporada, dia: r.dia, disputa: r.disputa, revisao: r.revisao }] : []))
     })),
 
     abrir: (vaga) => naVez(async (): Promise<Abertura> => {
@@ -166,6 +195,23 @@ export function criarCarreiras({ banco = criarBanco(), migracoes = MIGRACOES }: 
         return true
       })
       if (!apagou) return 'outraAba'
+      abertas.delete(vaga)
+      return 'ok'
+    }),
+
+    renomear: (vaga, revisao, manager) => naVez(async () => {
+      const renomeou = await banco.transacao('readwrite', async (l) => {
+        const r = await lerRegistro(l, vaga)
+        if (!r || r.revisao !== revisao) return false
+        // Nos dois lugares: se o atual estragar, o anterior abre com o nome novo. Um estado estragado fica como está.
+        for (const lugar of [0, 1]) {
+          const estado = (await l.ler(`${vaga}:${lugar}`)) as Partial<Carreira> | null | undefined
+          if (typeof estado?.manager === 'string') await l.por(`${vaga}:${lugar}`, { ...estado, manager })
+        }
+        await l.por(`${vaga}:resumo`, { ...r, manager, revisao: await novaRevisao(l) } satisfies Registro)
+        return true
+      })
+      if (!renomeou) return 'outraAba'
       abertas.delete(vaga)
       return 'ok'
     }),

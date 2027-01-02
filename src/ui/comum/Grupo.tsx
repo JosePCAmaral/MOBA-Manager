@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react'
+
 /** Escolha de uma opção entre poucas, sempre visíveis. */
-export function Grupo<T extends string | number>({ nome, valor, opcoes, mudar }: {
-  nome: string; valor: T; opcoes: (readonly [T, string, ...string[]])[]; mudar: (v: T) => void
+export function Grupo<T extends string | number>({ nome, icone, valor, opcoes, mudar }: {
+  nome: string; icone?: ReactNode; valor: T; opcoes: (readonly [T, string, ...string[]])[]; mudar: (v: T) => void
 }) {
   return (
     <fieldset className="grupo">
-      <legend>{nome}</legend>
+      <legend>{icone}{nome}</legend>
       <div>
         {opcoes.map(([v, texto]) => (
           <label key={v}>
