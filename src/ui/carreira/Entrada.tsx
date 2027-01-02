@@ -4,6 +4,7 @@ import type { Time } from '../../tipos'
 import { entregar } from '../baixar'
 import { Escudo } from '../comum/Escudo'
 import { Folha } from '../comum/Folha'
+import { Palco } from '../comum/Palco'
 import { useTelaNova } from '../comum/ToqueSeguro'
 import { nomeDoArquivo, nomeDoDia, TAMANHO_DO_NOME } from '../nomes'
 import { BotaoSom } from '../som/ComSom'
@@ -79,6 +80,7 @@ export function Entrada({ carreiras, abrir, nova, amistoso }: {
 
   return (
     <main className="tela entrada">
+      <Palco />
       <header>
         <h1>Selecione sua carreira</h1>
         {Array.isArray(lista) && <p>{lista.length} de {VAGAS.length} vagas ocupadas</p>}

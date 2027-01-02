@@ -20,8 +20,8 @@ export default defineConfig({
         scope: './',
         display: 'fullscreen',
         orientation: 'landscape',
-        background_color: '#07131c',
-        theme_color: '#07131c',
+        background_color: '#060e20',
+        theme_color: '#060e20',
         categories: ['games'],
         icons: [
           { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },

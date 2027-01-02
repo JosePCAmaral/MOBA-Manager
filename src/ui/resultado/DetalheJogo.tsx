@@ -39,7 +39,7 @@ export function ResumoDoJogo({ eu, ...d }: Dados & { eu?: Lado }) {
       </section>
       <section className="destaque" aria-label="Destaque da partida">
         <h2>Destaque</h2>
-        <span className="dupla"><RetratoCampeao campeao={campeaoDe(d, s.campeaoId)} forma="escudo" borda="#ffc93c" /><Rosto id={destaque.id} cor={time.cor1} cor2={time.cor2} /></span>
+        <span className="dupla"><RetratoCampeao campeao={campeaoDe(d, s.campeaoId)} forma="escudo" borda="#f59e0b" /><Rosto id={destaque.id} cor={time.cor1} cor2={time.cor2} /></span>
         <strong>{destaque.nick}</strong>
         <span>{campeaoDe(d, s.campeaoId).nome}</span>
         <b title="Abates, mortes e assistências">{s.abates}/{s.mortes}/{s.assistencias}</b>
@@ -62,7 +62,7 @@ export function JogadoresDoJogo(d: Dados) {
             {d.r.stats.slice(l === 'azul' ? 0 : 5, l === 'azul' ? 5 : 10).map((s, i) => (
               <tr key={s.jogadorId}>
                 <td>
-                  <RetratoCampeao campeao={campeaoDe(d, s.campeaoId)} forma="circulo" borda={s.jogadorId === d.r.resumo.destaqueId ? '#ffc93c' : '#0000'} />
+                  <RetratoCampeao campeao={campeaoDe(d, s.campeaoId)} forma="circulo" borda={s.jogadorId === d.r.resumo.destaqueId ? '#f59e0b' : '#0000'} />
                   <span><strong>{jogadorDe(d, s.jogadorId).nick}</strong><small>{campeaoDe(d, s.campeaoId).nome}<span className="oculto">, {NOME_POSICAO[POSICOES[i]!]}</span></small></span>
                 </td>
                 <td>{s.abates}/{s.mortes}/{s.assistencias}</td>

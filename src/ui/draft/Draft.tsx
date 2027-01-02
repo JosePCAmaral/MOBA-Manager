@@ -189,7 +189,7 @@ export function Draft({ dia, enviar, pausar }: { dia: Dia; enviar: (a: Acao) => 
         <div className={`painel${escolhido ? ' aberto' : ''}`}>
           {escolhido ? (
             <>
-              <RetratoCampeao key={escolhido.id} campeao={escolhido} forma="escudo" borda="#ffc93c" />
+              <RetratoCampeao key={escolhido.id} campeao={escolhido} forma="escudo" borda="#f59e0b" />
               <Detalhe c={escolhido} />
               <button className="principal" aria-label={`${banindo ? 'Banir' : 'Escolher'} ${escolhido.nome}`} onClick={() => confirmar(escolhido.id)}>{banindo ? 'Banir' : 'Escolher'}</button>
             </>
