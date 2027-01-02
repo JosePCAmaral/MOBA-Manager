@@ -3,6 +3,8 @@ import { calcularOver } from '../motor/jogador'
 import { CATEGORIAS_BASE, type Jogador, type Mundo, type Time } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
+import { lancar, orcamentoDe } from './financas'
+import { cotaAnual, custoDaStaff } from './receitas'
 import { embaralhar } from './sorteio'
 import { faixaPotencial } from './staff'
 import { semanaAbsoluta, semanasDoAno } from './temporada'
@@ -14,7 +16,7 @@ export interface Contrato { salario: number; fim: number; multa: number; /** Se 
 export interface Conversa { rodadas: number; pedido: number; acordo: number | null; encerrada: boolean }
 /** `ate`: semana desde o começo da carreira. */
 export interface PropostaRecebida { id: string; jogadorId: string; timeId: string; valor: number; tipo: 'compra' | 'preContrato'; ate: number }
-export interface Movimento { semana: number; jogadorId: string; nick: string; de: string; /** Vazio: o contrato foi encerrado. */ para: string; valor: number; /** Saiu sem o clube aceitar. */ pelaMulta?: boolean }
+export interface Movimento { semana: number; jogadorId: string; nick: string; de: string; /** Vazio: o contrato foi encerrado. */ para: string; valor: number; /** Saiu sem o clube aceitar. */ pelaMulta?: boolean; /** A direção do meu time vendeu para cobrir o saldo negativo. */ pelaDirecao?: boolean }
 
 export interface Mercado {
   /** ligaId -> multiplicador dos salários. Muda na virada do ano: com mais talento para o mesmo dinheiro, cada um pede menos. */
@@ -142,16 +144,16 @@ function jaPrometido(c: Carreira, timeId: string, noAnoQueVem: boolean): number 
 
 /** Quanto por ano o time ainda pode assumir. */
 export const folgaNaFolha = (c: Carreira, timeId: string, noAnoQueVem = false): number =>
-  MERCADO.folhaMaxima * timeDe(c, timeId).orcamento - gastoAnual(c, timeId) - jaPrometido(c, timeId, noAnoQueVem)
+  MERCADO.folhaMaxima * orcamentoDe(c, timeId) - gastoAnual(c, timeId) - jaPrometido(c, timeId, noAnoQueVem)
 
 /** Quanto por ano sobra para a próxima temporada só com o que já está certo: a base, quem tem contrato além deste ano e quem vai chegar. */
 export function folgaFirme(c: Carreira, timeId: string): number {
-  let certo = custoDaBase(c, timeDe(c, timeId))
+  let certo = custoDaBase(c, timeDe(c, timeId)) + (timeId === c.timeId ? custoDaStaff(c) : 0)
   for (const j of [...c.mundo.jogadores, ...(c.base?.jovens ?? [])]) {
     const x = j.timeId === timeId ? c.mercado.contratos[j.id] : undefined
     if (x && x.fim > c.temporada.numero && !c.mercado.preContratos[j.id]) certo += x.salario
   }
-  return MERCADO.folhaMaxima * timeDe(c, timeId).orcamento - certo - jaPrometido(c, timeId, false)
+  return MERCADO.folhaMaxima * orcamentoDe(c, timeId) - certo - jaPrometido(c, timeId, false)
 }
 
 /** Quanto o clube perde ao ficar sem o jogador. `potencial`: a estimativa de quem avalia, nunca o verdadeiro. Livre, não custa nada. */
@@ -167,6 +169,7 @@ export function valorDeMercado(c: Carreira, j: Jogador, potencial: number): numb
 }
 
 const timeDe = (c: Carreira, timeId: string): Time => c.mundo.times.find((t) => t.id === timeId)!
+export const orcamentoDaPlanilha = (c: Carreira, timeId: string): number => timeDe(c, timeId).orcamento
 
 const salariosPorTime = (c: Carreira) => {
   const soma = new Map<string, number>()
@@ -180,9 +183,9 @@ function custoDaBase(c: Carreira, time: Time): number {
   return categorias ? CATEGORIAS_BASE.reduce((s, x) => s + (categorias[x] ? Math.round(MERCADO.base[x].manter * time.orcamento) : 0), 0) : 0
 }
 
-/** Salários e base, no ritmo de hoje. Roda centenas de vezes na virada do ano: só olha o time pedido. */
+/** Salários e base, no ritmo de hoje. No meu time, a staff também. Roda centenas de vezes na virada do ano: só olha o time pedido. */
 export function gastoAnual(c: Carreira, timeId: string): number {
-  let soma = custoDaBase(c, timeDe(c, timeId))
+  let soma = custoDaBase(c, timeDe(c, timeId)) + (timeId === c.timeId ? custoDaStaff(c) : 0)
   for (const j of c.mundo.jogadores) if (j.timeId === timeId) soma += c.mercado.contratos[j.id]?.salario ?? 0
   for (const j of c.base?.jovens ?? []) if (j.timeId === timeId) soma += c.mercado.contratos[j.id]?.salario ?? 0
   return soma
@@ -196,20 +199,39 @@ export function podePagar(c: Carreira, timeId: string, p: { agora: number; porAn
 }
 
 /** A parte de uma semana em um valor por ano. Somadas, as semanas dão o valor exato, sem centavos. */
-const parcela = (porAno: number, semana: number, semanas: number) => Math.round((porAno * semana) / semanas) - Math.round((porAno * (semana - 1)) / semanas)
+export const parcela = (porAno: number, semana: number, semanas: number) => Math.round((porAno * semana) / semanas) - Math.round((porAno * (semana - 1)) / semanas)
+/** O que falta pagar no ano depois de tantas semanas. */
+const resto = (porAno: number, pagas: number, semanas: number) => porAno - Math.round((porAno * pagas) / semanas)
 
-/** Na virada de domingo: em todos os times, entra uma parte do orçamento e saem os salários e a base. */
+/** Na virada de domingo: nos outros times, entra uma parte do orçamento e saem os salários e a base. O meu recebe só a cota da liga e paga também a staff. */
 export function pagarSemana(c: Carreira): Carreira {
   const semanas = semanasDoAno(c.mundo)
   const semana = Math.ceil(c.dia / DIAS_DA_SEMANA)
   const salarios = salariosPorTime(c)
   const caixa = { ...c.mercado.caixa }
   for (const t of c.mundo.times) {
+    if (t.id === c.timeId) continue
     caixa[t.id] = (caixa[t.id] ?? 0) + parcela(t.orcamento, semana, semanas) - parcela((salarios.get(t.id) ?? 0) + custoDaBase(c, t), semana, semanas)
   }
-  return { ...c, mercado: { ...c.mercado, caixa } }
+  c = { ...c, mercado: { ...c.mercado, caixa } }
+  const meu = c.mundo.times.find((t) => t.id === c.timeId)
+  if (!meu) return c
+  c = lancar(c, 'cota', parcela(cotaAnual(c), semana, semanas))
+  c = lancar(c, 'salarios', -parcela(salarios.get(meu.id) ?? 0, semana, semanas))
+  c = lancar(c, 'staff', -parcela(custoDaStaff(c), semana, semanas))
+  return lancar(c, 'base', -parcela(custoDaBase(c, meu), semana, semanas))
 }
 
-/** No fim do ano, o que passa de um orçamento fica com a organização. */
-export const recolherSobra = (mundo: Mundo, caixa: Mercado['caixa']): Mercado['caixa'] =>
-  ({ ...caixa, ...Object.fromEntries(mundo.times.map((t) => [t.id, Math.min(caixa[t.id] ?? 0, t.orcamento)])) })
+/** O que os pagamentos ainda mudam no caixa do meu time até o fim do ano, no ritmo de hoje. */
+export function pagamentosQueFaltam(c: Carreira): number {
+  const meu = timeDe(c, c.timeId)
+  const semanas = semanasDoAno(c.mundo)
+  const pagas = Math.min(semanas, Math.floor(c.dia / DIAS_DA_SEMANA))
+  const falta = (porAno: number) => resto(porAno, pagas, semanas)
+  return falta(cotaAnual(c)) + c.financas!.patrocinios.reduce((s, p) => s + falta(p.fixo), 0)
+    - falta(salariosPorTime(c).get(meu.id) ?? 0) - falta(custoDaStaff(c)) - falta(custoDaBase(c, meu))
+}
+
+/** No fim do ano, o que passa de um orçamento fica com a organização. O do meu time sai em `fecharAnoDasFinancas`. */
+export const recolherSobra = (c: Carreira): Mercado['caixa'] =>
+  ({ ...c.mercado.caixa, ...Object.fromEntries(c.mundo.times.filter((t) => t.id !== c.timeId).map((t) => [t.id, Math.min(c.mercado.caixa[t.id] ?? 0, t.orcamento)])) })

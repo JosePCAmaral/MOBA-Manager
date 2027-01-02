@@ -8,6 +8,7 @@ import { gastoAnual } from '../../src/mundo/contratos'
 import { virarSemana } from '../../src/mundo/semana'
 import { diasDoAno } from '../../src/mundo/temporada'
 import { virarAno } from '../../src/mundo/viradaDoAno'
+import { custoDaStaff } from '../../src/mundo/receitas'
 import { lerPack } from '../../src/pack/lerPack'
 import { POSICOES } from '../../src/tipos'
 import { atributosIguais } from '../fabricas'
@@ -41,7 +42,7 @@ describe('a base no começo', () => {
   it('manter a base entra no gasto do ano', () => {
     const c = nova()
     const salarios = elenco(c).reduce((n, j) => n + c.mercado.contratos[j.id]!.salario, 0)
-    expect(gastoAnual(c, 'gra') - salarios).toBe(0.045 * time.orcamento)
+    expect(gastoAnual(c, 'gra') - salarios - custoDaStaff(c)).toBe(0.045 * time.orcamento)
   })
 })
 

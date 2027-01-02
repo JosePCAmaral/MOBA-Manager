@@ -11,8 +11,11 @@ const base = lerPack(carregarPack('packs/base')).mundo!
 const livre = (id: string, qualidade: number, funcao: MembroStaff['funcao'] = 'tecnico', timeId = ''): MembroStaff => ({ id, nome: id, timeId, funcao, qualidade })
 /** No pack de teste, t16 é o mais forte, t1 é o mais fraco, e a janela vai da semana 13 à 14. */
 const teste = lerPack(packComTorneio()).mundo!
-const noDia = (semana: number, staff: MembroStaff[], timeId = 't16', mundo: Mundo = teste): Carreira =>
-  ({ ...criarCarreira({ ...mundo, staff }, { id: 'c', manager: 'Zé', timeId, semente: 'staff' }), dia: (semana - 1) * 7 })
+const noDia = (semana: number, staff: MembroStaff[], timeId = 't16', mundo: Mundo = teste): Carreira => {
+  const c = criarCarreira({ ...mundo, staff }, { id: 'c', manager: 'Zé', timeId, semente: 'staff' })
+  // Com folga nos salários, que têm os próprios testes.
+  return { ...c, dia: (semana - 1) * 7, financas: { ...c.financas!, crescimento: 2 } }
+}
 const doTime = (c: Carreira, timeId: string) => c.mundo.staff.find((s) => s.timeId === timeId && s.funcao === 'tecnico')?.id
 
 describe('faixa de potencial', () => {

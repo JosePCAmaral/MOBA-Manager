@@ -35,10 +35,9 @@ export function ComSom({ som, children }: { som: Som | null; children: ReactNode
   return <Contexto value={som}>{children}</Contexto>
 }
 
-/** Botão que abre os ajustes de som. */
-export function BotaoSom() {
+/** Os ajustes de som. Nada em um aparelho sem som. */
+export function AjustesDeSom() {
   const som = useContext(Contexto)
-  const [aberto, setAberto] = useState(false)
   const [ajustes, setAjustes] = useState<Ajustes | null>(null)
   if (!som) return null
   const a = ajustes ?? som.ajustes()
@@ -47,6 +46,19 @@ export function BotaoSom() {
     setAjustes(som.ajustes())
   }
   return (
+    <div className="opcoes">
+      <Grupo nome="Música" valor={a.musica} opcoes={[['desligada', 'Desligada'], ['baixa', 'Baixa'], ['alta', 'Alta']]} mudar={(musica) => mudar({ musica })} />
+      <Grupo nome="Sons dos botões" valor={a.efeitos ? 'sim' : 'nao'} opcoes={[['nao', 'Desligados'], ['sim', 'Ligados']]} mudar={(x) => mudar({ efeitos: x === 'sim' })} />
+    </div>
+  )
+}
+
+/** Botão que abre os ajustes de som. */
+export function BotaoSom() {
+  const som = useContext(Contexto)
+  const [aberto, setAberto] = useState(false)
+  if (!som) return null
+  return (
     <>
       <button className="botao-som" onClick={() => setAberto(true)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z" fill="currentColor" /><path d="M16 8.500q3 3.500 0 7M18.500 6q5 6 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
@@ -54,10 +66,7 @@ export function BotaoSom() {
       </button>
       {aberto && (
         <Folha titulo="Som" fechar={() => setAberto(false)}>
-          <div className="opcoes">
-            <Grupo nome="Música" valor={a.musica} opcoes={[['desligada', 'Desligada'], ['baixa', 'Baixa'], ['alta', 'Alta']]} mudar={(musica) => mudar({ musica })} />
-            <Grupo nome="Sons dos botões" valor={a.efeitos ? 'sim' : 'nao'} opcoes={[['nao', 'Desligados'], ['sim', 'Ligados']]} mudar={(x) => mudar({ efeitos: x === 'sim' })} />
-          </div>
+          <AjustesDeSom />
         </Folha>
       )}
     </>

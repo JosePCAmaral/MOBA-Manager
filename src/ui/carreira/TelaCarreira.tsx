@@ -9,6 +9,7 @@ import { TelaBase } from '../base/TelaBase'
 import { Folha } from '../comum/Folha'
 import type { ModosDaSerie } from '../comum/Modos'
 import { nomeDoArquivo } from '../nomes'
+import { TelaFinancas } from '../financas/TelaFinancas'
 import { Negociacao } from '../mercado/Negociacao'
 import { TelaMercado } from '../mercado/TelaMercado'
 import { TelaMundo } from '../mundo/Mundo'
@@ -18,6 +19,7 @@ import { FichaTime } from '../time/FichaTime'
 import { ContextoTime } from '../time/LinkTime'
 import { TelaTime } from '../time/Time'
 import { AntesDaPartida } from './AntesDaPartida'
+import { AlertaDoSaldo } from './AlertaDoSaldo'
 import { Avancando } from './Avancando'
 import './carreira.css'
 import { FimDoAno } from './FimDoAno'
@@ -28,7 +30,7 @@ import type { Destino } from './Semana'
 import { useCarreira } from './useCarreira'
 
 const ABA_DO_DESTINO: Record<Destino, AbaDaCarreira> = {
-  treino: 'Time', elenco: 'Time', staff: 'Time', soloq: 'Base', academy: 'Base', trainee: 'Base', patch: 'Mundo', mercado: 'Mercado', contratos: 'Mercado', propostas: 'Mercado',
+  treino: 'Time', elenco: 'Time', staff: 'Time', soloq: 'Base', academy: 'Base', trainee: 'Base', patch: 'Mundo', mercado: 'Mercado', contratos: 'Mercado', propostas: 'Mercado', financas: 'Finanças', patrocinios: 'Finanças', eventos: 'Finanças', produtos: 'Finanças',
 }
 
 export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias, sair }: {
@@ -69,9 +71,11 @@ export function TelaCarreira({ vaga, aberta, carreiras, avancador, preferencias,
         : aba === 'Time' ? <TelaTime carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'treino' ? 'Treino' : destino === 'staff' ? 'Staff' : 'Elenco'} />
         : aba === 'Base' ? <TelaBase carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'academy' ? 'Academy' : destino === 'trainee' ? 'Trainee' : 'SoloQ'} />
         : aba === 'Mercado' ? <TelaMercado key={destino ?? ''} carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'contratos' ? 'Contratos' : destino === 'propostas' ? 'Propostas' : 'Buscar'} />
+        : aba === 'Finanças' ? <TelaFinancas key={destino ?? ''} carreira={c} menu={menu} serieAberta={serie !== null} mudar={x.mudarTime} inicial={destino === 'patrocinios' ? 'Patrocínios' : destino === 'eventos' ? 'Eventos' : destino === 'produtos' ? 'Produtos' : 'Resumo'} />
         : acabou ? <FimDoAno carreira={c} menu={menu} exportar={exportar} virar={x.virarAno} />
         : <Inicio carreira={c} serie={serie} erro={x.erro} menu={menu} avancar={() => void x.avancar()} jogar={() => setPreparando(true)} continuar={x.continuarSerie} ir={(d) => abrirAba(ABA_DO_DESTINO[d], d)} />}
       {!naSerie && !x.avancando && x.novidades.length > 0 && <Novidades carreira={c} fases={x.novidades} fechar={x.lerNovidades} />}
+      {!naSerie && !x.avancando && x.alerta && <AlertaDoSaldo carreira={c} alerta={x.alerta} fechar={x.lerAlerta} ver={() => { x.lerAlerta(); abrirAba('Finanças') }} />}
       {!naSerie && (x.gravacao === 'cheio' || x.gravacao === 'falha') && (
         <div className="atualizacao sem-espaco" role="alert">
           <span>{x.gravacao === 'cheio' ? 'Sem espaço no aparelho: a carreira não está sendo guardada.' : 'O aparelho não conseguiu guardar a carreira.'}</span>

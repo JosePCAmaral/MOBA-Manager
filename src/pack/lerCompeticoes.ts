@@ -44,7 +44,7 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; comp
   const { planilha, idsRegioes, ligas, leitoresLigas, times, problemas } = ctx
   const erros = () => problemas.filter((p) => p.nivel === 'erro').length
   const antes = erros()
-  const linhasCompeticoes = planilha('competicoes.csv', ['id', 'nome', 'pontos'], ['liga', 'etapa', 'sede', 'categoria'])
+  const linhasCompeticoes = planilha('competicoes.csv', ['id', 'nome', 'pontos'], ['liga', 'etapa', 'sede', 'categoria', 'premios'])
   const linhasFases = planilha(
     'fases.csv', ['competicao', 'id', 'nome', 'tipo', 'semana', 'semanas', 'dias'],
     ['grupos', 'times', 'recebe', 'piores_ligas', 'avancam', 'melhor_de', 'melhor_de_decisivo', 'fearless'],
@@ -58,7 +58,8 @@ export function lerCompeticoes(ctx: Contexto): { competicoes: Competicao[]; comp
   const calendario = lerCalendario(linhasCalendario)
 
   const competicoes = linhasCompeticoes.map((l): Lida => ({
-    id: l.texto('id'), nome: l.texto('nome'), pontos: lerPontos(l), fases: [],
+    id: l.texto('id'), nome: l.texto('nome'), pontos: lerPorColocacao(l, 'pontos', 'os pontos', '10 8 6 5'), fases: [],
+    ...(l.opcional('premios') !== '' && { premios: lerPorColocacao(l, 'premios', 'os prêmios', '500000 300000 100000').map(Math.round) }),
     ...(l.opcional('liga') !== '' && { ligaId: l.referencia('liga', 'A liga', idsLigas, 'ligas.csv') }),
     ...((l.opcional('liga') !== '' || l.opcional('etapa') !== '') && { etapa: l.inteiro('etapa', 1, 20) }),
     ...(l.opcional('sede') !== '' && { sedes: lerSedes(l, idsRegioes) }),
@@ -152,11 +153,11 @@ function lerCalendario(linhas: Leitor[]): Periodo[] {
   return periodos
 }
 
-function lerPontos(l: Leitor): number[] {
-  const partes = l.texto('pontos').split(/\s+/).filter((p) => p !== '')
+function lerPorColocacao(l: Leitor, coluna: string, oQue: string, exemplo: string): number[] {
+  const partes = l.texto(coluna).split(/\s+/).filter((p) => p !== '')
   const numeros = partes.map(Number)
   if (numeros.every((n) => Number.isFinite(n) && n >= 0)) return numeros
-  l.problema('pontos', 'Escreva os pontos de cada colocação separados por espaço, como 10 8 6 5.')
+  l.problema(coluna, `Escreva ${oQue} de cada colocação separados por espaço, como ${exemplo}.`)
   return []
 }
 

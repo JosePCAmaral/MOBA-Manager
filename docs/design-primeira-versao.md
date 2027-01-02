@@ -272,23 +272,38 @@ Medidas em testes automáticos, com milhares de jogos:
 
 Em uma carreira de 20 anos no automático (`npm run temporadas -- 20`):
 
-Medido na etapa 3C, com duas sementes:
+Medido na etapa 3D, com duas sementes. O robô de `cuidar` e a escolha dos treinos são da 3C:
 
 | Medida | Meta | Medido |
 |---|---|---|
-| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | +2,3 e +1,9 |
-| Distância entre a liga mais forte e a mais fraca | Muda até 3 pontos | -3,1 e -1,3 |
+| Over médio dos titulares de tier 1 | Muda até 3 pontos desde o ano 1 | +2,4 e +1,9 |
+| Distância entre a liga mais forte e a mais fraca | Muda até 3 pontos | -3,0 e -1,7 |
 | Idade média dos titulares | 20 a 25 anos | 22,9 a 25,0 |
-| Aposentadorias por ano | 20 a 70 | 17 a 79. Menos de 20 só no 2º ano, mais de 70 em 5 dos 38 anos medidos |
+| Aposentadorias por ano | 20 a 70 | 17 a 73. Menos de 20 só no 2º ano |
 | Transferências por ano entre times de tier 1 | 30 a 120 | 54 a 129. Mais de 120 só no 1º ano |
 | Titulares formados na carreira, no ano 20 | Mais de 60% | 100% |
-| Times com caixa negativo, folha acima de 90% ou posição vazia | Nenhum | Nenhum |
+| Times com caixa negativo, folha acima de 90% ou posição vazia | Nenhum | Nenhum caixa negativo nem posição vazia. A folha do meu time passou um pouco do limite uma vez por semente, quando o orçamento caiu depois de um ano muito bom |
 | Energia média ao entrar nas séries da fase regular | -3% a -0,5% | -0,57% e -0,56% |
-| Forma e moral médias do melhor time de cada liga | Abaixo de +1,5% | Até 0,22% e 0,67% |
+| Forma e moral médias do melhor time de cada liga | Abaixo de +1,5% | Até 0,23% e 0,72% |
 | Save no ano 20 | Até 5 MB | 3,64 MB |
 | Cuidar da base e do mercado contra deixar no automático, 5 anos (`npm run cuidar`) | 2 a 6 pontos de over a mais | +1,4 em média, de -0,2 a 3,8, em 8 times, com um robô simples |
-| Etapas vencidas pelo time de maior over, China e Europa | Sem meta. Decisão do usuário: fica como está | China 63% e 48%, Europa 43% e 35%. Antes da 3C: 93%/88% e 75%/63% |
+| Etapas vencidas pelo time de maior over, China e Europa | Sem meta. Decisão do usuário: fica como está | China 55% e 58%, Europa 50% e 40%. Antes da 3C: 93%/88% e 75%/63% |
 | Escolher bem os treinos contra deixar com o técnico, um ano | Até 2 pontos de over a mais | Cerca de 0,2 |
+
+Finanças, em 5 anos e 8 times, do mais pobre ao mais rico, três deles de tier 2 (`npm run financas`):
+
+| Medida | Meta | Medido |
+|---|---|---|
+| Receita no automático, sobre o orçamento da planilha | 90% a 115% | 99% a 117%. Só os Leões do Norte passam de 115% |
+| Domingos no vermelho | Nenhum | Nenhum |
+| Lucro de eventos e produtos, escolhendo bem | 5% a 15% do orçamento | 6% a 15% |
+| O mesmo, sem olhar a previsão e com a aprovação até 34 | Prejuízo | -2% a -8% |
+| Over a mais ao cuidar das finanças e do mercado, contra só do mercado | 0,5 a 2 pontos | 1,3 em média, de 0,3 a 2,6 |
+| Fãs depois de ganhar tudo / perder tudo por 5 anos | 1,5 a 3 vezes / 0,4 a 0,8 vez | 2,8 a 2,9 / 0,6 a 0,8 |
+| Metas de patrocínio cumpridas | 35% a 65% | 37% no automático, 45% cuidando |
+| Aprovação média | 35 a 70 | 44 a 67 |
+
+Times de liga sem etapas não jogam séries: a aprovação e os fãs deles só mudam com eventos.
 
 ## 7. Carreira
 
@@ -305,7 +320,7 @@ Você cria o manager, escolhe o data pack e **qualquer time**. Há três carreir
 **Time**
 - *Elenco:* figurinhas, titulares e reservas, atributos, maestrias, moral, contrato.
 - *Treino:* individual, com foco e intensidade por jogador, potencial e taxa de evolução; e em equipe, contra outros times.
-- *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99. Nas janelas, dá para trocar cada função uma vez por alguém livre. **Ainda não há salário:** o que limita é a força do time, porque os melhores só aceitam os mais fortes. O salário chega com as finanças (3D).
+- *Staff:* técnico, analista e olheiro, com qualidade de 1 a 99. Nas janelas, dá para trocar cada função uma vez por alguém livre. Os melhores só aceitam times fortes, e cada um recebe um salário: 0,6% do orçamento médio da liga com qualidade 60, dobrando a cada 15 pontos.
 
 **Mercado**
 - Busca com filtros por posição, idade, over, liga, preço e fim de contrato.
@@ -345,12 +360,13 @@ Pedido do usuário. Além do treino individual, o time treina contra outros time
 
 ### Finanças **[C]**
 
-- **Já na 3C:** cada time tem um orçamento anual, pago por semana. Os salários e a base saem dele toda semana e não podem passar de 90%. Na virada, o caixa guarda no máximo um ano de orçamento. O resto desta seção é da 3D.
-- **Receitas:** cota da liga, patrocínios, prêmios, vendas.
+- **Já na 3C:** cada time tem um orçamento anual, pago por semana. Os salários e a base saem dele toda semana e não podem passar de 90%. Na virada, o caixa guarda no máximo um ano de orçamento. Os outros times continuam assim; o resto desta seção vale só para o meu.
+- **Receitas:** cota da liga (70% do orçamento da planilha, ou 80% em liga sem etapas), patrocínios (perto de 23%), prêmios por colocação, eventos, produtos e vendas de jogadores.
+- **Orçamento:** é o limite de gastos. Na virada, segue o que a org recebeu no ano, sem cair mais de 10% nem subir mais de 15%, entre uma e duas vezes o da planilha. Se cair, os contratos assinados continuam valendo.
 - **Despesas:** salários, staff, academy, trainee, contratações.
 - Salário anual de referência: R$ 120 mil com over 60, dobrando a cada 6 pontos e ajustado pela riqueza da liga. Valor de mercado: cerca de dois anos de salário, ajustado por idade, potencial e contrato.
-- **Patrocínios:** até três, com valor fixo e bônus por meta.
-- Saldo negativo bloqueia contratações. Após 8 semanas, a diretoria vende jogadores.
+- **Patrocínios:** três espaços (principal, camisa e apoio), com valor fixo e bônus por meta. Cada espaço vazio recebe três ofertas, da mais segura à mais ousada. Sem escolha em 3 semanas, a direção fica com a mais segura.
+- Saldo negativo bloqueia contratações, eventos e produtos; renovar continua valendo. Após 8 semanas, a direção vende um jogador por semana com a janela aberta, sem deixar posição vazia.
 - A tela mostra saldo, extrato por categoria e previsão até o fim da temporada.
 - **Fãs e aprovação:** a org tem um número de fãs e uma aprovação de 0 a 100. Os fãs crescem com vitórias, títulos e jogadores famosos. A aprovação muda mais rápido, com resultados, contratações e vendas de ídolos.
 - **Eventos:** encontro com fãs, torneio amador, transmissão especial. Custam dinheiro, têm data, e rendem conforme os fãs e a aprovação. Com a aprovação baixa, podem dar prejuízo.
@@ -472,7 +488,7 @@ A etapa 3 é a maior e foi dividida em planos menores:
 | **3A** | Calendário, ligas, torneios e save | Pronta |
 | **3B** | Treino, estados, evolução, staff e patches | Pronta |
 | **3C** | Aposentadoria, soloQ, base, contratos e mercado | Pronta, falta jogar uma temporada no celular |
-| **3D** | Finanças: orçamento, extrato, patrocínios, prêmios, salário da staff, fãs, eventos e produtos | Por fazer |
+| **3D** | Finanças: orçamento, extrato, patrocínios, prêmios, salário da staff, fãs, eventos e produtos | Pronta, falta jogar uma temporada no celular |
 | **3E** | Diretoria, reputação, propostas de emprego, prêmios e recordes | Por fazer |
 
 ## 12. Riscos

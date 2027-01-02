@@ -20,6 +20,7 @@ npm run dev
 | `npm run test:balanceamento` | Confere se o equilíbrio continua dentro das metas (leva alguns minutos) |
 | `npm run temporadas -- 20` | Simula uma carreira de 20 anos no automático e confere as metas: over, distância entre ligas, idade, aposentadorias, jovens, transferências, dinheiro, energia, forma, moral e tamanho |
 | `npm run cuidar -- 5 gra gig` | Compara, em 5 anos, um time no automático com o mesmo time cuidando da base e do mercado. Sem times, usa três do Brasil |
+| `npm run financas -- 5` | Mede, em 5 anos e 8 times, a renda, os eventos, os produtos, a torcida e as metas dos patrocínios (leva vários minutos) |
 | `npm run telas` | Fotografa as telas em `telas/` e aponta o que não cabe |
 
 ## Carreira
@@ -31,10 +32,11 @@ npm run dev
 - **Base.** Procure talentos na soloQ pelas estatísticas, observe até três por vez e assine com os melhores para a academy ou o trainee. Eles treinam, disputam as próprias competições e podem subir ao time principal.
 - **Mercado.** Busque jogadores, faça ofertas, acerte salário, duração, multa e promessa de titularidade, renove e venda. Compras só valem com a janela aberta. A 24 semanas do fim do ano, quem está no último ano de contrato já pode acertar com outro time.
 - **Direção.** Enquanto você não negocia, a direção contrata, renova e sobe jovens por você, com mais cautela do que um bom manager. Ela para de contratar quando você faz a primeira proposta. A chave fica em **Mercado > Contratos**.
+- **Finanças.** Veja cada real que entrou e saiu no ano, a previsão para o fim da temporada, os fãs e a aprovação da torcida. Escolha patrocinadores, marque eventos e lance produtos: a tela mostra o custo e uma faixa de resultado antes de confirmar, e avisa quando pode dar prejuízo. Com o saldo negativo, contratações, eventos e produtos param, e depois de 8 semanas a direção vende jogadores.
 - **Fim do ano.** Um resumo mostra quem chegou, saiu, renovou e se aposentou. Jogadores envelhecem, param, e novos talentos surgem na soloQ.
 - **Patches.** De tempos em tempos, alguns campeões ficam mais fortes ou mais fracos. As mudanças aparecem em **Mundo**, uma semana antes.
 - **Times.** Toque em um time para ver over, jogadores, staff e títulos.
-- **Som.** Música e sons dos botões se ajustam em **Som**, no menu e na entrada.
+- **Som.** Música e sons dos botões se ajustam em **Som**, na entrada, e em **Opções**, no menu da carreira. **Sair da carreira** também fica em **Opções**.
 - **Mundo.** Campeões ano a ano, tabelas, chaves, jogos e estatísticas de todas as ligas e torneios. As estatísticas zeram na virada do ano.
 
 O jogo salva sozinho, só no aparelho. Ao fechar enquanto os dias passam, você volta ao último dia guardado: nada fica pela metade, e refazer os dias dá os mesmos resultados. No meio da sua série, você continua de onde parou.
@@ -66,7 +68,9 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 
 - **Reservas:** `jogadores.csv` aceita quantos jogadores por posição você quiser. Na carreira, o técnico escala quem rende mais no dia, com vantagem para quem vinha jogando.
 - **`regiao`:** de onde o jogador é. Opcional: vazia, vale a da liga do time. Com `time` vazio, o jogador fica sem time, e a região é obrigatória.
-- **`orcamento` em `times.csv`:** quanto o time recebe por ano, em reais, dividido pelas semanas. Salários e base podem usar até 90% dele, e o caixa não passa de um ano de orçamento na virada.
+- **`orcamento` em `times.csv`:** o dinheiro do time por ano, em reais. Os outros times recebem esse valor, dividido pelas semanas. O seu recebe 70% dele da liga, e o resto vem de patrocínios, prêmios, eventos e produtos. Salários, staff e base podem usar até 90%, e o caixa não passa de um ano de orçamento na virada.
+- **`fas` em `times.csv`:** quantos fãs o time tem no começo. Opcional: vazia, a conta é feita pelo orçamento.
+- **`patrocinadores.csv`:** as marcas que fazem ofertas, com `id`, `nome` e `regiao`. Com `regiao` vazia, a marca aparece em qualquer lugar. Opcional: sem a planilha, as ofertas têm nomes genéricos.
 - **`nicks.csv`:** nomes para os jogadores que surgirem durante a carreira. Opcional.
 - **`potencial`:** o máximo que o jogador alcança com idade e treino. No jogo, aparece só como uma faixa.
 - **Times de acesso:** liga com `tier` 2 ou mais em `ligas.csv` pode ficar sem competição. Os times dela aparecem no amistoso, mas não em Nova carreira nem nos rankings. Na carreira, eles treinam com os times da mesma região.
@@ -79,7 +83,7 @@ As planilhas ficam em `packs/base`. Para trocar logos e fotos, veja `packs/base/
 - **Analista:** aumenta o que se aprende nos treinos em equipe.
 - **Olheiro:** estreita a faixa de potencial dos jogadores.
 
-A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profissional está livre, e pode ser contratado nas janelas de `calendario.csv`. Os melhores só aceitam times fortes.
+A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profissional está livre, e pode ser contratado nas janelas de `calendario.csv`. Os melhores só aceitam times fortes, e cada um recebe um salário conforme a qualidade.
 
 ### Ligas, torneios e calendário
 
@@ -93,6 +97,7 @@ A planilha é opcional: função sem ninguém vale 50. Com `time` vazio, o profi
 - **Formatos (`tipo`):** `todos_contra_todos`, `suico`, `eliminacao` e `eliminacao_dupla`.
 - **`melhor_de` vazio:** vale o da liga em `regras.csv`.
 - **`sede` em `competicoes.csv`:** as regiões que recebem o torneio, separadas por espaço, uma por ano, em rodízio. Durante o torneio, os times classificados treinam entre si e com os times dessa região. Opcional: sem ela, só entre si.
+- **`premios` em `competicoes.csv`:** quanto cada colocação recebe, em reais, do campeão para baixo, separado por espaço. Opcional: sem ela, o jogo reparte uma bolsa do mesmo jeito que os pontos.
 - **`categoria` em `competicoes.csv`:** `academy` ou `trainee`, para competições da base. Vazia, é do time principal. A primeira fase precisa ser `todos_contra_todos`, entram todos os times da liga, e tudo precisa funcionar com um time a menos.
 - **`estrangeiros` em `regras.csv`:** quantos jogadores de outras regiões cabem no elenco, no geral ou por liga. Opcional: sem ela, são 2.
 - **`patch_semanas` em `regras.csv`:** de quantas em quantas semanas sai um patch; `0` desliga. Opcional: sem ela, são 4. Nenhum patch entra no meio de um torneio.

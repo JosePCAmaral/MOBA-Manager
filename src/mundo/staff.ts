@@ -1,11 +1,14 @@
-import { STAFF } from '../motor/constantes'
+import { MERCADO, STAFF } from '../motor/constantes'
 import { qualidadeDaStaff } from '../motor/escalar'
 import { calcularOver } from '../motor/jogador'
 import { criarRng, sortear } from '../motor/rng'
 import { FUNCOES_STAFF, type FuncaoStaff, type Jogador, type MembroStaff, type Mundo } from '../tipos'
 import { DIAS_DA_SEMANA } from './agenda'
 import type { Carreira } from './carreira'
+import { podePagar } from './contratos'
 import { overDaEscalacao } from './desempenho'
+import { motivoDoSaldo } from './financas'
+import { salarioDaStaff } from './receitas'
 import { diasDoAno, semanaAbsoluta, semanasDoAno } from './temporada'
 import { escalarNaCarreira } from './vestiario'
 
@@ -91,11 +94,27 @@ export function proximaJanela(c: Carreira): { aberta: boolean; semana: number; a
 const trocar = (staff: MembroStaff[], timeId: string, novo: MembroStaff) => staff.map((s) =>
   s.id === novo.id ? { ...s, timeId } : s.timeId === timeId && s.funcao === novo.funcao ? { ...s, timeId: '' } : s)
 
+/** Quanto a folha muda por ano se esta pessoa entrar no lugar de quem está na função. */
+export function diferencaDaStaff(c: Carreira, membroId: string): number {
+  const novo = c.mundo.staff.find((s) => s.id === membroId)!
+  const atual = c.mundo.staff.find((s) => s.timeId === c.timeId && s.funcao === novo.funcao)
+  const { ligaId } = c.mundo.times.find((t) => t.id === c.timeId)!
+  return salarioDaStaff(c.mundo, novo.qualidade, ligaId) - (atual ? salarioDaStaff(c.mundo, atual.qualidade, ligaId) : 0)
+}
+/** Por que o dinheiro não dá para esta pessoa. Nulo: dá. */
+export function motivoDaStaff(c: Carreira, membroId: string): string | null {
+  const porAno = diferencaDaStaff(c, membroId)
+  const saldo = porAno > 0 ? motivoDoSaldo(c) : null
+  return saldo ?? (podePagar(c, c.timeId, { agora: 0, porAno }) === 'sim' ? null : `Os salários passariam de ${Math.round(MERCADO.folhaMaxima * 100)}% do orçamento.`)
+}
+
 export function contratar(c: Carreira, membroId: string): Carreira {
   const membro = c.mundo.staff.find((s) => s.id === membroId)
   if (!membro || membro.timeId !== '') throw new Error(`"${membroId}" não está livre.`)
   if (podeContratar(c, membro.funcao) !== 'sim') throw new Error('Não dá para trocar esta função agora.')
   if (!candidatos(c, membro.funcao).some((x) => x.membro.id === membroId && x.aceita)) throw new Error(`"${membroId}" não aceita o seu time.`)
+  const motivo = motivoDaStaff(c, membroId)
+  if (motivo !== null) throw new Error(motivo)
   return {
     ...c, mundo: { ...c.mundo, staff: trocar(c.mundo.staff, c.timeId, membro) },
     vestiario: { ...c.vestiario, trocasStaff: [...c.vestiario.trocasStaff, membro.funcao] },

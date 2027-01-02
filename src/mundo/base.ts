@@ -7,6 +7,7 @@ import { CATEGORIAS_BASE, POSICOES, type Atributo, type CategoriaBase, type Joga
 import type { Carreira } from './carreira'
 import { competicaoEmAndamento, criarTemporadaDaBase, refazerVagas } from './competicoesDaBase'
 import { chegando, comMovimento, folgaNaFolha, podePagar, salarioNaLiga, semPendencias, type Contrato } from './contratos'
+import { lancar, motivoDoSaldo } from './financas'
 import { focoDoTecnico, treinarSemana } from './evolucao'
 import { contratoDeReferencia, criarJovem, nivelDaRegiao, porNoElenco, semSoloQ, tirarDoMundo } from './geracoes'
 import { comHistorico, completarSoloQ, podarSoloQ, regioesDaSoloQ } from './soloq'
@@ -90,6 +91,8 @@ export function motivoParaNao(c: Carreira, acao: AcaoDaBase): string | null {
   if (!categorias) return 'Seu time não tem categorias de base.'
   if (acao.tipo === 'criar') {
     if (categorias[acao.categoria]) return `Seu time já tem ${NOME[acao.categoria]}.`
+    const saldo = motivoDoSaldo(c)
+    if (saldo !== null) return saldo
     const { orcamento } = timeDe(c, c.timeId)
     const { criar, manter } = MERCADO.base[acao.categoria]
     const pode = podePagar(c, c.timeId, { agora: criar * orcamento, porAno: manter * orcamento })
@@ -175,7 +178,7 @@ const comCategoria = (c: Carreira, cat: CategoriaBase, existe: boolean) =>
 /** Abre vazia. Ela entra na próxima competição. */
 export const criarCategoria = (c: Carreira, cat: CategoriaBase): Carreira => agirNaBase(c, { tipo: 'criar', categoria: cat }, () => {
   const custo = Math.round(MERCADO.base[cat].criar * timeDe(c, c.timeId).orcamento)
-  return comCategoria({ ...c, mercado: { ...c.mercado, caixa: { ...c.mercado.caixa, [c.timeId]: c.mercado.caixa[c.timeId]! - custo } } }, cat, true)
+  return comCategoria(lancar(c, 'base', -custo), cat, true)
 })
 
 /** Fecha a categoria, e quem ficou nela vai para a soloQ. */

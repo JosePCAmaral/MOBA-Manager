@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { agir, type Acao, type Dia } from '../../dia/dia'
-import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira, type EnderecoFase } from '../../mundo/carreira'
+import { criarMinhaSerie, minhaSerieDeHoje, registrarMinhaSerie, type Carreira, type EnderecoFase, type Parada } from '../../mundo/carreira'
 import { virarAno } from '../../mundo/viradaDoAno'
 import type { Carreiras, Gravacao } from '../../save/carreiras'
 import type { Avancador } from '../carreiraWorker'
@@ -12,6 +12,8 @@ const DIAS_ENTRE_GRAVACOES = 7
 /** `dia` é o último concluído. `lendo`: os placares dele esperam o jogador. */
 export interface Avanco { dia: number | null; lendo: boolean; pulando: boolean; parando: boolean }
 
+export type Alerta = Extract<Parada, { tipo: 'saldoNegativo' | 'vendaDaDirecao' }>
+
 interface Estado {
   carreira: Carreira
   /** A minha série de hoje, em andamento ou com o resultado ainda na tela. */
@@ -22,6 +24,8 @@ interface Estado {
   avancando: Avanco | null
   /** As fases que acabaram no último dia, até o jogador ler. */
   novidades: EnderecoFase[]
+  /** O que aconteceu com o caixa no último domingo, até o jogador ler. */
+  alerta: Alerta | null
   gravacao: Gravacao | 'falha'
   /** O que falhou por um erro inesperado: o avanço dos dias ou a entrada do resultado da minha série. */
   erro: 'avanco' | 'resultado' | null
@@ -32,7 +36,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
   carreiras: Carreiras; vaga: number; inicial: { carreira: Carreira; serie: Dia | null }; avancador: Avancador
 }) {
   // O estado vive em uma referência: os dias chegam mais rápido do que a tela redesenha.
-  const atual = useRef<Estado>({ ...inicial, jogando: false, avancando: null, novidades: [], gravacao: 'ok', erro: null })
+  const atual = useRef<Estado>({ ...inicial, jogando: false, avancando: null, novidades: [], alerta: null, gravacao: 'ok', erro: null })
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   const mudar = (parte: Partial<Estado>) => {
     atual.current = { ...atual.current, ...parte }
@@ -88,7 +92,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
     async avancar() {
       if (atual.current.avancando || minhaSerieDeHoje(atual.current.carreira)) return
       const inicio = atual.current.carreira
-      mudar({ avancando: { dia: null, lendo: false, pulando: false, parando: false }, novidades: [], erro: null })
+      mudar({ avancando: { dia: null, lendo: false, pulando: false, parando: false }, novidades: [], alerta: null, erro: null })
       try {
         await avancador.avancar(inicio, (p) => {
           const { pulando, parando } = atual.current.avancando!
@@ -96,6 +100,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
             carreira: aplicarPasso(atual.current.carreira, p),
             avancando: { dia: p.dia - 1, lendo: temPlacares(p) && !pulando && !parando, pulando, parando },
             novidades: p.parada?.tipo === 'faseEncerrada' ? p.parada.fases : [],
+            alerta: p.parada?.tipo === 'saldoNegativo' || p.parada?.tipo === 'vendaDaDirecao' ? p.parada : null,
           })
           if (p.dia % DIAS_ENTRE_GRAVACOES === 0) void gravarCarreira()
         })
@@ -125,6 +130,7 @@ export function useCarreira({ carreiras, vaga, inicial, avancador }: {
       void gravarCarreira()
     },
     lerNovidades: () => mudar({ novidades: [] }),
+    lerAlerta: () => mudar({ alerta: null }),
 
     comecarSerie(modos: ModosDaSerie) {
       if (atual.current.serie) return

@@ -182,3 +182,22 @@ describe('lerPack', () => {
     expect(problemas).toEqual([expect.objectContaining({ nivel: 'aviso', arquivo: 'regioes.csv', coluna: 'clima' })])
   })
 })
+
+describe('patrocinadores e fãs', () => {
+  const ler = (texto: string) => lerPack({ ...packValido(), 'patrocinadores.csv': texto })
+
+  it('a planilha é opcional, e a região também', () => {
+    expect(lerPack(packValido()).mundo!.patrocinadores).toEqual([])
+    expect(ler('id,nome,regiao\na,Marca Boa,r1\nb,Outra,\n').mundo!.patrocinadores).toEqual([{ id: 'a', nome: 'Marca Boa', regiaoId: 'r1' }, { id: 'b', nome: 'Outra' }])
+  })
+
+  it('região inexistente e id repetido são erros com a linha', () => {
+    expect(ler('id,nome,regiao\na,Boa,lua\n').problemas).toEqual([expect.objectContaining({ nivel: 'erro', arquivo: 'patrocinadores.csv', linha: 2, coluna: 'regiao' })])
+    expect(ler('id,nome\na,Boa\na,Ruim\n').problemas).toEqual([expect.objectContaining({ nivel: 'erro', linha: 3, coluna: 'id' })])
+  })
+
+  it('times.csv pode dizer quantos fãs o time tem', () => {
+    const texto = packValido()['times.csv']!.trim().split('\n').map((l, i) => `${l},${['fas', '5000', ''][i]}`).join('\n')
+    expect(lerPack({ ...packValido(), 'times.csv': texto }).mundo!.times.map((t) => t.fas)).toEqual([5000, undefined])
+  })
+})

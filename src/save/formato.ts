@@ -12,8 +12,8 @@ export interface SaveSerie { versao: number; preparo: Preparo; acoes: Acao[] }
 
 type Antiga2 = Pick<Carreira, 'temporada' | 'dia'> & { mundo: Omit<Mundo, 'patchSemanas'> & Partial<Pick<Mundo, 'patchSemanas'>> }
 
-type Antiga3 = Omit<Carreira, 'mercado' | 'base' | 'aposentados' | 'proximoId' | 'mundo'> & {
-  mundo: Omit<Mundo, 'jogadores' | 'regras' | 'nicks' | 'competicoesDaBase'> & Partial<Pick<Mundo, 'nicks' | 'competicoesDaBase'>> & {
+type Antiga3 = Omit<Carreira, 'mercado' | 'base' | 'financas' | 'aposentados' | 'proximoId' | 'mundo'> & {
+  mundo: Omit<Mundo, 'jogadores' | 'regras' | 'nicks' | 'competicoesDaBase' | 'patrocinadores'> & Partial<Pick<Mundo, 'nicks' | 'competicoesDaBase'>> & {
     jogadores: (Omit<Jogador, 'regiaoId'> & { regiaoId?: string })[]
     regras: Omit<Regras, 'estrangeiros'> & { estrangeiros?: number }
   }
@@ -21,7 +21,7 @@ type Antiga3 = Omit<Carreira, 'mercado' | 'base' | 'aposentados' | 'proximoId' |
 
 export type Migracoes = Record<number, (antiga: never) => unknown>
 /** Versão -> como passar dela para a seguinte. Ao mudar o formato da carreira, some 1 em CARREIRA.versaoSave e escreva a passagem aqui.
- * `mercado` e `base` podem chegar nulos: `completarCarreira` só os cria depois da última passagem. */
+ * `mercado`, `base` e `financas` podem chegar nulos: `completarCarreira` só os cria depois da última passagem. */
 export const MIGRACOES: Migracoes = {
   // A staff entrou nas planilhas. A carreira antiga segue sem ela, com a qualidade mediana de antes.
   1: (c: { mundo: object }) => ({ ...c, versao: 2, mundo: { ...c.mundo, staff: [] } }),
@@ -51,6 +51,8 @@ export const MIGRACOES: Migracoes = {
       },
     }
   },
+  // O extrato, a torcida e o que a org vende. Carreiras antigas usam marcas genéricas.
+  4: (c: { mundo: object }) => ({ ...c, versao: 5, financas: null, mundo: { ...c.mundo, patrocinadores: [] } }),
 }
 
 export class VersaoNova extends Error {}
@@ -80,6 +82,7 @@ function conferir(c: Carreira): Carreira {
   if (c.mundo.competicoes.some((x) => !c.temporada.competicoes[x.id]?.estatisticas)) throw new Error('Falta uma competição.')
   if (c.mundo.times.some((t) => !Number.isFinite(c.mercado.caixa[t.id]))) throw new Error('Falta o dinheiro de um time.')
   if (c.mundo.jogadores.some((j) => j.timeId !== '' && !Number.isFinite(c.mercado.contratos[j.id]?.salario))) throw new Error('Falta o contrato de um jogador.')
+  if (!Number.isFinite(c.financas?.crescimento) || !Number.isFinite(c.financas?.saldoInicial)) throw new Error('Faltam as finanças.')
   if (!Array.isArray(c.aposentados) || !Number.isInteger(c.proximoId)) throw new Error('Faltam dados da carreira.')
   for (const t of c.mundo.times) escalarNaCarreira(c, t.id)
   calcularRanking(c.mundo, c.temporada)

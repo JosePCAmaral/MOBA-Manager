@@ -143,3 +143,10 @@ describe('regras de cada fase', () => {
     expect(regras(base, 'final', 'mata', true).melhorDe).toBe(5)
   })
 })
+
+it('os prêmios são opcionais, e um valor que não é número é erro com a linha', () => {
+  const com = (premios: string) => lerPack({ ...packValido(), 'competicoes.csv': `id,nome,liga,etapa,pontos,premios\nl1-1,Etapa Um,l1,1,3 1,${premios}\n` })
+  expect(com('').mundo!.competicoes[0]).not.toHaveProperty('premios')
+  expect(com('5000 200').mundo!.competicoes[0]!.premios).toEqual([5000, 200])
+  for (const x of ['-5 1', 'muito']) expect(com(x).problemas).toEqual([expect.objectContaining({ nivel: 'erro', arquivo: 'competicoes.csv', linha: 2, coluna: 'premios' })])
+})

@@ -16,6 +16,7 @@ import {
   type MembroStaff,
   type Mundo,
   type PassoDraft,
+  type Patrocinador,
   type Regiao,
   type Regras,
   type Sinergia,
@@ -91,7 +92,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
   }))
   const idsLigas = ids(ligas)
 
-  const leitoresTimes = planilha('times.csv', ['id', 'nome', 'sigla', 'liga', 'cor1', 'cor2', 'orcamento'])
+  const leitoresTimes = planilha('times.csv', ['id', 'nome', 'sigla', 'liga', 'cor1', 'cor2', 'orcamento'], ['fas'])
   const times = comId(leitoresTimes, (l, id): Time => ({
     id,
     nome: l.texto('nome'),
@@ -100,6 +101,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
     cor1: l.cor('cor1'),
     cor2: l.cor('cor2'),
     orcamento: l.numero('orcamento', 0, 1e12),
+    ...(l.opcional('fas') !== '' && { fas: l.inteiro('fas', 1, 1e10) }),
   }))
   const idsTimes = ids(times)
   const regiaoDoTime = new Map(times.map((t) => [t.id, ligas.find((x) => x.id === t.ligaId)?.regiaoId ?? '']))
@@ -192,6 +194,11 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
     return membro
   })
 
+  // Quem não tem a planilha joga com marcas genéricas.
+  const patrocinadores = arquivos['patrocinadores.csv'] === undefined ? [] : comId(planilha('patrocinadores.csv', ['id', 'nome'], ['regiao']), (l, id): Patrocinador => ({
+    id, nome: l.texto('nome'), ...(l.opcional('regiao') !== '' && { regiaoId: l.referencia('regiao', 'A região', idsRegioes, 'regioes.csv') }),
+  }))
+
   const informadas = new Map<string, Record<string, number>>()
   for (const l of planilha('maestrias.csv', ['jogador', 'campeao', 'valor'])) {
     const jogador = l.referencia('jogador', 'O jogador', idsJogadores, 'jogadores.csv')
@@ -234,7 +241,7 @@ export function lerPack(arquivos: ArquivosPack): { mundo?: Mundo; problemas: Pro
 
   if (problemas.some((p) => p.nivel === 'erro')) return { problemas }
   for (const j of jogadores) j.maestrias = gerarMaestrias(j, informadas.get(j.id) ?? {}, campeoes)
-  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, patchSemanas, competicoes, competicoesDaBase, nicks, calendario }, problemas }
+  return { mundo: { regioes, ligas, times, jogadores, staff, campeoes, sinergias, regras, regrasDasLigas, patchSemanas, competicoes, competicoesDaBase, nicks, patrocinadores, calendario }, problemas }
 }
 
 type Erro = (arquivo: string, mensagem: string, onde?: Partial<Problema>) => void

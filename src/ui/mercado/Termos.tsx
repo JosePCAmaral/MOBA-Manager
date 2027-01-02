@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { MERCADO } from '../../motor/constantes'
 import type { Carreira } from '../../mundo/carreira'
 import { gastoAnual } from '../../mundo/contratos'
+import { orcamentoDe } from '../../mundo/financas'
 import { motivoDosTermos, pedidoDoJogador, type NivelDaMulta, type Termos as TermosDoContrato } from '../../mundo/negociar'
 import { Grupo } from '../comum/Grupo'
 import { dinheiro } from '../nomes'
 import { passoDe, Valor } from './Valor'
 
-export const folhaEmTexto = (c: Carreira, aMais = 0) => `${Math.round((100 * (gastoAnual(c, c.timeId) + aMais)) / c.mundo.times.find((t) => t.id === c.timeId)!.orcamento)}%`
+export const folhaEmTexto = (c: Carreira, aMais = 0) => `${Math.round((100 * (gastoAnual(c, c.timeId) + aMais)) / orcamentoDe(c, c.timeId))}%`
 export const restam = (n: number, oQue: 'oferta' | 'tentativa') => (n === 1 ? `Resta 1 ${oQue}.` : `Restam ${n} ${oQue}s.`)
 
 /** O contrato com o jogador: o que ele pede muda com os termos, e o resumo mostra como ficam o caixa e a folha. */

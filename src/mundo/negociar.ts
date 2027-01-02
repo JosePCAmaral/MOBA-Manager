@@ -7,6 +7,7 @@ import type { Jogador, Posicao } from '../tipos'
 import { liberar, taparBuracos } from './base'
 import type { Carreira } from './carreira'
 import { chegando, comMovimento, finalDoAno, folgaFirme, multaDe, podePagar, salarioNaLiga, semPendencias, valorDeMercado, type Contrato, type Conversa } from './contratos'
+import { lancar, motivoDoSaldo, movimentar } from './financas'
 import { overDaEscalacao } from './desempenho'
 import { faixaPotencial, janelaAberta, proximaJanela, ultimaAbertura } from './staff'
 import { diasDoAno } from './temporada'
@@ -112,6 +113,8 @@ export function impedimento(c: Carreira, jogadorId: string): string | null {
   if (acerto) return `${j.nick} já acertou com ${acerto.timeId === c.timeId ? 'o seu time' : timeDe(c, acerto.timeId).nome} para a próxima temporada.`
   const conversa = c.mercado.conversas[j.id]
   if (conversa?.encerrada) return CONVERSA_TERMINOU
+  const saldo = motivoDoSaldo(c)
+  if (saldo !== null) return saldo
   const como = caminho(c, j)
   if (!como) {
     const janela = proximaJanela(c)
@@ -239,23 +242,23 @@ export function naoRenovar(c: Carreira, jogadorId: string, sim: boolean): Carrei
 }
 
 /** A única que troca o time de alguém com contrato: move, cobra, paga, cobre a vaga de quem vendeu e anota. `vemDe`: de onde, se o contrato antigo já acabou. */
-export function transferir(c: Carreira, p: { jogadorId: string; para: string; valor: number; contrato: Contrato; pelaMulta?: boolean; vemDe?: string }): Carreira {
+export function transferir(c: Carreira, p: { jogadorId: string; para: string; valor: number; contrato: Contrato; pelaMulta?: boolean; pelaDirecao?: boolean; vemDe?: string }): Carreira {
   const j = acharJogador(c, p.jogadorId)
   const de = j.timeId
   if (de === p.para) throw new Error(`"${j.id}" já está neste time.`)
   c = semTitular(semPendencias(c, j.id), j.id)
   const { presencas: _, ...estado } = c.vestiario.jogadores[j.id]!
-  const caixa = { ...c.mercado.caixa, [p.para]: c.mercado.caixa[p.para]! - p.valor }
-  if (de !== '') caixa[de] = caixa[de]! + p.valor
+  c = movimentar(c, p.para, 'contratacoes', -p.valor)
+  if (de !== '') c = movimentar(c, de, 'vendas', p.valor)
   c = comMovimento({
     ...c,
     mundo: { ...c.mundo, jogadores: c.mundo.jogadores.map((x) => (x.id === j.id ? { ...x, timeId: p.para } : x)) },
     vestiario: { ...c.vestiario, jogadores: { ...c.vestiario.jogadores, [j.id]: { ...estado, moral: 0, semanasParado: 0, foco: { tipo: 'tecnico' }, intensidade: 'normal' } } },
     mercado: {
-      ...c.mercado, caixa, contratos: { ...c.mercado.contratos, [j.id]: p.contrato },
+      ...c.mercado, contratos: { ...c.mercado.contratos, [j.id]: p.contrato },
       ...(c.mercado.semTime && { semTime: c.mercado.semTime.filter((x) => x !== j.id) }),
     },
-  }, { jogadorId: j.id, nick: j.nick, de: p.vemDe ?? de, para: p.para, valor: p.valor, ...(p.pelaMulta && { pelaMulta: true }) })
+  }, { jogadorId: j.id, nick: j.nick, de: p.vemDe ?? de, para: p.para, valor: p.valor, ...(p.pelaMulta && { pelaMulta: true }), ...(p.pelaDirecao && { pelaDirecao: true }) })
   return de === '' ? c : taparBuracos(c, de)
 }
 
@@ -312,8 +315,7 @@ export function motivoParaDispensar(c: Carreira, jogadorId: string): string | nu
 export function dispensarDoTime(c: Carreira, jogadorId: string): Carreira {
   const motivo = motivoParaDispensar(c, jogadorId)
   if (motivo !== null) throw new Error(motivo)
-  const caixa = { ...c.mercado.caixa, [c.timeId]: c.mercado.caixa[c.timeId]! - custoDeDispensar(c, jogadorId) }
-  return comMovimento(comMercado(liberar(c, jogadorId), { caixa }), { jogadorId, nick: acharJogador(c, jogadorId).nick, de: c.timeId, para: '', valor: 0 })
+  return comMovimento(liberar(lancar(c, 'dispensas', -custoDeDispensar(c, jogadorId)), jogadorId), { jogadorId, nick: acharJogador(c, jogadorId).nick, de: c.timeId, para: '', valor: 0 })
 }
 
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

@@ -2,6 +2,7 @@ import type { ConfigSerie } from '../../motor/serie'
 import { avancarDia, type Carreira, type Parada } from '../../mundo/carreira'
 import type { Base, Jovem } from '../../mundo/base'
 import type { Mercado } from '../../mundo/contratos'
+import type { Financas } from '../../mundo/financas'
 import type { ResumoSerie } from '../../mundo/simularSerie'
 import type { Temporada } from '../../mundo/temporada'
 import type { TreinoEquipe, Vestiario } from '../../mundo/vestiario'
@@ -17,6 +18,7 @@ export interface Passo {
   parada: Parada | null
   vestiario?: Vestiario
   mercado?: Mercado
+  financas?: Financas
   base?: PassoDaBase
   /** Sem isto, a próxima pessoa criada repetiria um id. */
   proximoId?: number
@@ -53,6 +55,7 @@ export function montarPasso(antes: Carreira, depois: Carreira, parada: Parada | 
     ...(depois.base !== antes.base && { base: montarPassoDaBase(antes.base!, depois.base!) }),
     ...(depois.proximoId !== antes.proximoId && { proximoId: depois.proximoId }),
     ...(depois.mercado !== antes.mercado && { mercado: depois.mercado }),
+    ...(depois.financas && depois.financas !== antes.financas && { financas: depois.financas }),
     ...(jogadores.length > 0 && { jogadores }),
     ...(depois.mundo.staff !== antes.mundo.staff && { staff: depois.mundo.staff }),
     ...(treino && depois.dia > antes.dia && { treino }),
@@ -70,7 +73,7 @@ export function aplicarPasso(c: Carreira, p: Passo): Carreira {
     ...c.mundo, staff: p.staff ?? c.mundo.staff, jogadores: p.jogadores ? atualizar(c.mundo.jogadores) : c.mundo.jogadores,
   }
   return {
-    ...c, dia: p.dia, proximoId: p.proximoId ?? c.proximoId, mundo, vestiario: p.vestiario ?? c.vestiario, mercado: p.mercado ?? c.mercado, base: p.base ? aplicarPassoDaBase(c.base!, p.base) : c.base,
+    ...c, dia: p.dia, proximoId: p.proximoId ?? c.proximoId, mundo, vestiario: p.vestiario ?? c.vestiario, mercado: p.mercado ?? c.mercado, financas: p.financas ?? c.financas, base: p.base ? aplicarPassoDaBase(c.base!, p.base) : c.base,
     temporada: { ...c.temporada, competicoes: { ...c.temporada.competicoes, ...p.competicoes } },
   }
 }

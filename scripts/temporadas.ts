@@ -3,6 +3,7 @@ import { avancarDia, criarCarreira, type Carreira } from '../src/mundo/carreira'
 import { MERCADO } from '../src/motor/constantes'
 import { quemSeAposenta } from '../src/mundo/geracoes'
 import { gastoAnual } from '../src/mundo/contratos'
+import { orcamentoDe } from '../src/mundo/financas'
 import { virarAno } from '../src/mundo/viradaDoAno'
 import { overDaEscalacao } from '../src/mundo/desempenho'
 import { seriesDoDia } from '../src/mundo/temporada'
@@ -109,7 +110,7 @@ for (let n = 1; n <= anos; n++) {
       + mundo.competicoes.filter((x) => x.ligaId === l.id).map((x) => time.get(campeoes[x.id]!)!.sigla).join(', '))
   }
   console.log(`  ${mundo.competicoes.filter((x) => !x.ligaId).map((x) => `${x.nome}: ${time.get(campeoes[x.id]!)!.nome}`).join(' | ')}`)
-  const folhas = mundo.times.map((t) => gastoAnual(c, t.id) / t.orcamento)
+  const folhas = mundo.times.map((t) => gastoAnual(c, t.id) / orcamentoDe(c, t.id))
   const semTitular = mundo.times.filter((t) => new Set(c.mundo.jogadores.filter((j) => j.timeId === t.id).map((j) => j.posicao)).size < 5).length
   const overs = ligas.map((l) => overDaLiga(c, l.id))
   const titulares = ligas.flatMap((l) => timesDa.get(l.id)!.flatMap((t) => Object.values(escalarNaCarreira(c, t).jogadores)))

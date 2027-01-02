@@ -3,9 +3,10 @@ import { calcularOver } from '../motor/jogador'
 import { ATRIBUTOS, POSICOES, type Jogador } from '../tipos'
 import { treinarBase } from './base'
 import type { Carreira } from './carreira'
-import { pagarSemana, salarioNaLiga } from './contratos'
+import { salarioNaLiga } from './contratos'
 import { somarMaestria } from './desempenho'
 import { treinarSemana } from './evolucao'
+import { fecharSemanaDaOrg } from './financas'
 import { negociarDaIA } from './mercadoDaIA'
 import { seguirPatch } from './patches'
 import { seguirJanela } from './staff'
@@ -57,7 +58,7 @@ export function virarSemana(c: Carreira): Carreira {
   }
   const mundo = { ...c.mundo, jogadores: c.mundo.jogadores.map((j) => treinados.get(j.id) ?? j) }
   const relatorio = c.mundo.jogadores.flatMap((j, i) => (j.timeId === c.timeId ? mudancas(j, mundo.jogadores[i]!) : []))
-  return seguirPatch(seguirJanela(negociarDaIA(pagarSemana(seguirSoloQ(treinarBase({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } }, semana))))))
+  return seguirPatch(seguirJanela(negociarDaIA(fecharSemanaDaOrg(seguirSoloQ(treinarBase({ ...c, mundo, vestiario: { ...c.vestiario, jogadores, times, relatorio } }, semana))))))
 }
 
 /** Com semanas suficientes para julgar, ele jogou menos do que o prometido. */

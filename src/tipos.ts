@@ -110,6 +110,8 @@ export interface Time {
   cor1: string
   cor2: string
   orcamento: number
+  /** Quantos fãs tem no começo. Sem isto, sai do orçamento. */
+  fas?: number
 }
 
 export interface Sinergia {
@@ -186,6 +188,8 @@ export interface Competicao {
   pontos: number[]
   /** As regiões que recebem o torneio, uma por ano, em rodízio. */
   sedes?: string[]
+  /** Em dinheiro, por colocação. Sem isto, sai dos orçamentos. */
+  premios?: number[]
   fases: FaseCompeticao[]
 }
 
@@ -202,6 +206,9 @@ export interface Periodo {
   /** Se há transferências. */
   janela: boolean
 }
+
+/** Uma marca que oferece patrocínio. Sem região, aparece em todas. */
+export interface Patrocinador { id: string; nome: string; regiaoId?: string }
 
 export interface Mundo {
   regioes: Regiao[]
@@ -223,6 +230,8 @@ export interface Mundo {
   competicoesDaBase: CompeticaoDaBase[]
   /** Nomes para os jogadores que surgem durante a carreira. */
   nicks: string[]
+  /** Vazia em packs sem patrocinadores.csv. */
+  patrocinadores: Patrocinador[]
   /** Os períodos do ano, em ordem. O último termina o ano. */
   calendario: Periodo[]
 }

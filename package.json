@@ -12,6 +12,7 @@
     "balancear": "tsx scripts/balancear.ts",
     "temporadas": "tsx scripts/temporadas.ts",
     "cuidar": "tsx scripts/cuidar.ts",
+    "financas": "tsx scripts/financas.ts",
     "pack": "tsx scripts/empacotar.ts",
     "telas": "npm run build && tsx scripts/telas.mjs"
   },

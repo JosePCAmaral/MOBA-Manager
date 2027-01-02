@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { candidatos, contratar, podeContratar, proximaJanela } from '../../mundo/staff'
+import { salarioDaStaff } from '../../mundo/receitas'
+import { candidatos, contratar, diferencaDaStaff, motivoDaStaff, podeContratar, proximaJanela } from '../../mundo/staff'
 import { FUNCOES_STAFF, type FuncaoStaff } from '../../tipos'
 import { Folha } from '../comum/Folha'
 import { Rosto } from '../comum/Rosto'
 import { useTelaNova } from '../comum/ToqueSeguro'
-import { NOME_STAFF } from '../nomes'
+import { dinheiro, NOME_STAFF } from '../nomes'
 import { AVISO_DA_SERIE, type PropsDoTime } from './Time'
 
 const O_QUE_FAZ: Record<FuncaoStaff, string> = {
@@ -16,7 +17,7 @@ const O_QUE_FAZ: Record<FuncaoStaff, string> = {
 export function TelaStaff(p: PropsDoTime) {
   const { carreira: c, serieAberta } = p
   const [buscando, setBuscando] = useState<FuncaoStaff | null>(null)
-  const { cor1, cor2 } = c.mundo.times.find((t) => t.id === c.timeId)!
+  const { cor1, cor2, ligaId } = c.mundo.times.find((t) => t.id === c.timeId)!
   const janela = proximaJanela(c)
   return (
     <div className="comissao">
@@ -31,7 +32,7 @@ export function TelaStaff(p: PropsDoTime) {
           return (
             <section key={f} aria-label={NOME_STAFF[f]}>
               <h2>{NOME_STAFF[f]}</h2>
-              {membro ? <><Rosto id={membro.id} cor={cor1} cor2={cor2} /><p className="quem-e"><strong>{membro.nome}</strong><b><span className="oculto">Qualidade </span>{membro.qualidade}</b></p></>
+              {membro ? <><Rosto id={membro.id} cor={cor1} cor2={cor2} /><p className="quem-e"><strong>{membro.nome}</strong><b><span className="oculto">Qualidade </span>{membro.qualidade}</b><small>{dinheiro(salarioDaStaff(c.mundo, membro.qualidade, ligaId))} por ano</small></p></>
                 : <p className="quem-e"><strong>Ninguém na função</strong><small>Vale como um profissional mediano.</small></p>}
               <p>{O_QUE_FAZ[f]}</p>
               {pode === 'sim' && <button disabled={serieAberta} aria-label={`Ver candidatos a ${NOME_STAFF[f].toLowerCase()}`} onClick={() => setBuscando(f)}>Ver candidatos</button>}
@@ -50,6 +51,8 @@ function Candidatos({ carreira: c, mudar, funcao, fechar }: PropsDoTime & { func
   useTelaNova(`${confirmando}`)
   const lista = candidatos(c, funcao)
   const atual = c.mundo.staff.find((s) => s.timeId === c.timeId && s.funcao === funcao)
+  const { ligaId } = c.mundo.times.find((t) => t.id === c.timeId)!
+  const aMais = (id: string) => { const d = diferencaDaStaff(c, id); return d === 0 ? 'mesmo salário' : `${dinheiro(Math.abs(d))} ${d > 0 ? 'a mais' : 'a menos'} por ano` }
   return (
     <Folha titulo={`Candidatos a ${NOME_STAFF[funcao].toLowerCase()}`} botao="Fechar" fechar={fechar}>
       <p className="nota-da-ficha">{atual ? `Hoje: ${atual.nome}, ${atual.qualidade}. Quem sai fica livre para outros times.` : 'Ninguém na função hoje.'}</p>
@@ -59,7 +62,9 @@ function Candidatos({ carreira: c, mudar, funcao, fechar }: PropsDoTime & { func
             <li key={m.id} className={aceita ? undefined : 'recusa'}>
               <Rosto id={m.id} cor="#3f7694" />
               <strong>{m.nome}</strong><b><span className="oculto">Qualidade </span>{m.qualidade}</b>
+              <small>{confirmando === m.id ? aMais(m.id) : `${dinheiro(salarioDaStaff(c.mundo, m.qualidade, ligaId))} por ano`}</small>
               {!aceita ? <small>Quer um time mais forte</small>
+                : motivoDaStaff(c, m.id) !== null ? <small>Acima do limite de salários</small>
                 : confirmando === m.id ? <button className="confirmar" aria-label={`Confirmar ${m.nome}`} onClick={() => { mudar((x) => contratar(x, m.id), true); fechar() }}>Confirmar</button>
                 : <button aria-label={`Contratar ${m.nome}`} onClick={() => setConfirmando(m.id)}>Contratar</button>}
             </li>

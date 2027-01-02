@@ -2,6 +2,7 @@ import { abrirBase, taparBuracos, virarBase } from './base'
 import type { Carreira } from './carreira'
 import type { Jogador } from '../tipos'
 import { recolherSobra, riquezaDasLigas } from './contratos'
+import { fecharAnoDasFinancas } from './financas'
 import { semEstatisticas } from './estatisticas'
 import { aposentar, renovarStaff } from './geracoes'
 import { renovarDaIA, renovarOsMeus } from './mercadoDaIA'
@@ -58,6 +59,7 @@ export function virarAno(c: Carreira): Carreira {
   c = { ...c, dia: 0, anteriores, historico: [...c.historico, { temporada: temporada.numero, campeoes }], temporada: { ...temporada, numero, semente } }
   c = virarBase(c)
   for (const t of c.mundo.times) c = taparBuracos(c, t.id)
+  c = fecharAnoDasFinancas(c)
   return abrirBase({
     ...c,
     temporada: criarTemporada(c.mundo, numero, semente, anteriores),
@@ -65,7 +67,7 @@ export function virarAno(c: Carreira): Carreira {
     vestiario: { ...c.vestiario, treinos: [], overNoComeco: oversDe(c.mundo) },
     mercado: {
       // Uma proposta do ano passado já não vale.
-      ...c.mercado, propostas: [], caixa: recolherSobra(c.mundo, c.mercado.caixa),
+      ...c.mercado, propostas: [], caixa: recolherSobra(c),
       semTime: c.mundo.jogadores.filter((j) => j.timeId === '').map((j) => j.id),
     },
   })

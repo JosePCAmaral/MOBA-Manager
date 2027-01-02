@@ -468,9 +468,82 @@ export const BASE = {
   pesoDeAbate: { topo: 1, cacador: 0.9, meio: 1.3, atirador: 1.4, suporte: 0.35 },
 } as const
 
+/** O dinheiro, a torcida e o que a org vende. Só do meu time. Partes do orçamento da planilha. */
+export const FINANCAS = {
+  cota: { normal: 0.7, semEtapas: 0.8 },
+  /** Da soma dos orçamentos da liga, dividida pelas etapas do ano. */
+  bolsaDasEtapas: 0.08,
+  /** Vezes o orçamento médio do tier 1, no torneio que vale mais pontos. */
+  bolsaDoTorneio: 1,
+  /** Por pessoa e por ano, do orçamento médio da liga, com a qualidade `qualidade`. Dobra a cada `dobraA`. */
+  staff: { parte: 0.006, qualidade: 60, dobraA: 15 },
+  torcida: {
+    /** `fas` para um orçamento de um milhão. */
+    iniciais: { fas: 60_000, expoente: 0.8 },
+    aprovacaoInicial: 50,
+    /** Da distância até a aprovação inicial, por semana. */
+    esquecido: 0.05,
+    porSerie: 6,
+    /** A diferença de over que faz o esperado ir de 50% a 91%. */
+    escalaDoOver: 10,
+    esperado: { de: 0.1, ate: 0.9 },
+    titulo: { etapa: { aprovacao: 8, fas: 0.02 }, torneio: { aprovacao: 15, fas: 0.04 } },
+    chegada: { aprovacao: 4, fas: 0.01 },
+    saida: { aprovacao: -8, fas: -0.01 },
+    /** Por semana, com a aprovação em 100. */
+    porSemana: 0.0028,
+    /** Vezes os iniciais. */
+    minimo: 0.3,
+    teto: 6,
+    idolos: { maximo: 2, acimaDaLiga: 2 },
+  },
+  patrocinios: {
+    /** Principal, camisa e apoio, do orçamento por ano. */
+    espacos: [0.12, 0.07, 0.04],
+    expoenteDosFas: 0.5,
+    aprovacao: { base: 0.85, ganho: 0.3 },
+    perfis: [{ fixo: 0.95, bonus: 0.1 }, { fixo: 0.75, bonus: 0.5 }, { fixo: 0.5, bonus: 1 }],
+    /** Domingos com o espaço vazio até a direção escolher. */
+    prazo: 3,
+    /** As vitórias pedidas, em porcento, do time mais fraco da liga ao mais forte. */
+    vitorias: { de: 25, ate: 75 },
+    /** Sobre os fãs de hoje. Sem etapas, só os eventos trazem fãs. */
+    fas: { normal: 1.05, semEtapas: 1.02 },
+  },
+  eventos: {
+    encontro: { porFa: 0.15, aprovacao: 3, fas: 0, cansa: true },
+    torneio: { porFa: 0.37, aprovacao: 0, fas: 0.01, cansa: false },
+    transmissao: { porFa: 0.09, aprovacao: 1, fas: 0.003, cansa: true },
+  },
+  /** Semanas até o evento. */
+  antecedencia: { de: 2, ate: 8 },
+  /** A renda, sobre o custo por fã: com a aprovação em 0 e quanto soma até 100. */
+  rendaDoEvento: { base: 0.5, ganho: 1.4 },
+  repetirEvento: { semanas: 12, fator: 0.7 },
+  devolucao: 0.5,
+  sorte: { de: 0.8, ate: 1.2 },
+  produtos: {
+    camisa: { custo: 60, preco: 150, taxa: 0.003 },
+    mousepad: { custo: 35, preco: 90, taxa: 0.0022 },
+    colecao: { custo: 90, preco: 240, taxa: 0.00075 },
+  },
+  /** Vezes o preço de referência que a torcida aceita. */
+  precoAceito: { base: 0.7, ganho: 0.6 },
+  colecaoDeIdolo: 2,
+  semanasDoLote: 12,
+  repetirProduto: { semanas: 24, fator: 0.85 },
+  sobra: 0.2,
+  loteMinimo: 10,
+  precoMaximo: 3,
+  lembrados: 12,
+  vermelho: { semanas: 8 },
+  /** O orçamento do ano seguinte, sobre o deste e sobre o da planilha. */
+  crescimento: { queda: 0.9, subida: 1.15, maximo: 2 },
+} as const
+
 export const CARREIRA = {
   /** Aumentar quando o formato da carreira guardada mudar, com a migração da versão anterior. */
-  versaoSave: 4,
+  versaoSave: 5,
 } as const
 
 export const DIA = {

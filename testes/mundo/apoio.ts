@@ -1,6 +1,8 @@
-import { avancarDia, type Carreira } from '../../src/mundo/carreira'
+import { expect } from 'vitest'
+import { avancarDia, minhaSerieDeHoje, type Carreira } from '../../src/mundo/carreira'
 import type { ConfigFase, Formato, Serie } from '../../src/mundo/formatos/formato'
 import type { ResumoSerie } from '../../src/mundo/simularSerie'
+import { configDaSerie, registrarSerie } from '../../src/mundo/temporada'
 import { criarVestiario } from '../../src/mundo/vestiario'
 import { criarRng, sortear } from '../../src/motor/rng'
 
@@ -24,7 +26,7 @@ export function avancarSemParar(c: Carreira, jogar: Parameters<typeof avancarDia
   const elenco = c.mundo.jogadores.filter((j) => j.timeId === c.mundo.times[0]!.id).map((j) => ({ ...j, id: `ninguem-${j.id}`, timeId: time.id }))
   const mundo = { ...c.mundo, times: [...c.mundo.times, time], jogadores: [...c.mundo.jogadores, ...elenco] }
   const { carreira } = avancarDia({ ...c, timeId: time.id, mundo, vestiario: criarVestiario(mundo) }, jogar)
-  return { ...carreira, timeId: c.timeId, mundo: c.mundo, vestiario: c.vestiario, mercado: c.mercado, base: c.base }
+  return { ...carreira, timeId: c.timeId, mundo: c.mundo, vestiario: c.vestiario, mercado: c.mercado, base: c.base, financas: c.financas }
 }
 
 /** Uma série já jogada, para montar tabelas à mão. */
@@ -46,4 +48,26 @@ export function jogarFase(f: Formato, times: string[], c: ConfigFase, vence?: (s
     })]
   }
   throw new Error('A fase não terminou.')
+}
+
+/** O caixa do meu time é sempre o saldo do começo do ano mais o que o extrato diz. */
+export function dinheiroConfere(c: Carreira): void {
+  const f = c.financas!
+  const caixa = c.mercado.caixa[c.timeId]!
+  expect(caixa, `temporada ${c.temporada.numero}, dia ${c.dia}`).toBe(f.saldoInicial + Object.values(f.extrato).reduce((s, x) => s + x, 0))
+  expect(Number.isInteger(caixa)).toBe(true)
+}
+
+/** Passa os dias até `ate`, com as minhas séries decididas por `venco`. Os outros ganham sempre o time `a`. */
+export function passarDias(c: Carreira, ate: number, venco: (c: Carreira) => boolean = () => true): Carreira {
+  while (c.dia < ate) {
+    const r = avancarDia(c, (config) => placar((config.melhorDe + 1) / 2, 0))
+    c = r.carreira
+    const minha = r.parada?.tipo === 'minhaSerie' ? minhaSerieDeHoje(c) : null
+    if (!minha) continue
+    const n = (configDaSerie(c.mundo, c.temporada, minha).melhorDe + 1) / 2
+    const a = venco(c) === (minha.serie.a === c.timeId)
+    c = { ...c, temporada: registrarSerie(c.mundo, c.temporada, minha, a ? placar(n, 0) : placar(0, n)) }
+  }
+  return c
 }

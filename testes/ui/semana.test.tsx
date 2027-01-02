@@ -63,6 +63,24 @@ describe('avisos do Início', () => {
     expect(avisos()).toEqual([])
   })
 
+  const finan = (parte: Partial<NonNullable<Carreira['financas']>>, c = cena()): Carreira => ({ ...c, financas: { ...c.financas!, ...parte } })
+  it('os avisos das finanças: saldo, patrocínio vazio, evento e lote', () => {
+    const c = cena()
+    mostrar({ ...c, mercado: { ...c.mercado, caixa: { ...c.mercado.caixa, t8: -5 } } })
+    expect(avisos()).toEqual([expect.stringMatching(/Saldo negativo.*-R\$ 5/)])
+    mostrar(finan({ patrocinios: c.financas!.patrocinios.slice(1), ofertas: [{ ...c.financas!.patrocinios[0]!, id: 'x' }], vagoDesde: { 0: 1 } }))
+    expect(avisos()).toEqual([expect.stringMatching(/Patrocínio.*3 ofertas|Patrocínio.*Espaço vazio/)])
+    mostrar(finan({ evento: { tipo: 'torneio', semana: 1, custo: 1 } }))
+    expect(avisos()).toEqual([expect.stringMatching(/Torneio amador.*Neste domingo/)])
+    mostrar(finan({ eventosFeitos: [{ tipo: 'encontro', semana: 1, custo: 1_000, renda: 3_000, fas: 0, aprovacao: 3 }] }, cena({ dia: 7 })))
+    expect(avisos()).toEqual([expect.stringMatching(/Encontro com fãs.*\+R\$ 2 mil/)])
+    const lote = { id: 1, produto: 'camisa' as const, quantidade: 10, preco: 150, custo: 600, vendidos: 10, procura: 10, desgaste: 1, inicio: 1, sobra: 0, fim: 1 }
+    mostrar(finan({ lotes: [lote] }, cena({ dia: 7 })))
+    expect(avisos()).toEqual([expect.stringMatching(/Camisa.*10 de 10/)])
+    mostrar(finan({ lotes: [lote] }, cena({ dia: 14 })))
+    expect(avisos()).toEqual([])
+  })
+
   /** Um titular meu no último ano, na parte final dele. */
   const noFim = (extra: Partial<Carreira['mercado']> = {}): Carreira => {
     const c = cena({ dia: 8 * 7, cansados: ['t8-topo'] })
@@ -135,14 +153,14 @@ describe('tocar em um aviso', () => {
     expect(screen.getByRole('list', { name: 'Titulares' })).toBeTruthy()
   })
 
-  it('tocar no aviso de contrato abre os contratos, e no caixa, a busca', async () => {
+  it('tocar no aviso de contrato abre os contratos, e no caixa, Finanças', async () => {
     const c = cena({ dia: 8 * 7 })
     await abrir({ ...c, mercado: { ...c.mercado, contratos: Object.fromEntries(Object.entries(c.mercado.contratos).map(([id, x]) => [id, { ...x, fim: id === 't8-meio' ? 1 : 3 }])) } })
     tocar(/Nick t8 meio.*Contrato no fim/)
     expect(screen.getByRole('table', { name: 'Contratos' })).toBeTruthy()
     tocar('Início')
     tocar(/^Caixa/)
-    expect(screen.getByRole('tab', { name: 'Buscar' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: 'Resumo' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('tocar no aviso do patch abre o patch no Mundo', async () => {

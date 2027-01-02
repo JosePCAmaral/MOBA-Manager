@@ -121,7 +121,7 @@ describe('carreiras salvas', () => {
     const r = await abrir(1, outra({ migracoes: {
       [-1]: (x: { nome: string }) => { const { nome, ...y } = x; return { ...y, versao: 0, tecnico: nome } },
       0: (x: { tecnico: string }) => { const { tecnico, ...y } = x; return { ...y, versao: 1, manager: tecnico } },
-      1: MIGRACOES[1]!, 2: MIGRACOES[2]!, 3: MIGRACOES[3]!,
+      ...MIGRACOES,
     } }))
     expect(r).toMatchObject({ carreira: c, aviso: null })
   })

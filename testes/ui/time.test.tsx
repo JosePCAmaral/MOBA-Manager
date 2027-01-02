@@ -28,7 +28,11 @@ const mundo: Mundo = {
   jogadores: [...antigo.jogadores, ...antigo.jogadores.filter((j) => j.id === 't8-topo' || j.id === 't8-meio').map(reserva)],
   staff: [livre('Atual', 50, 't8'), livre('Craque', 95), livre('Possível', 60)],
 }
-const nova = (m = mundo, extra: Partial<Carreira> = {}): Carreira => ({ ...criarCarreira(m, { id: 'c', manager: 'Zé', timeId: 't8', semente: 'time' }), ...extra })
+/** Com folga nos salários: o orçamento do pack de teste é igual para todos, e t8 é dos mais caros da liga. */
+const nova = (m = mundo, extra: Partial<Carreira> = {}): Carreira => {
+  const c = criarCarreira(m, { id: 'c', manager: 'Zé', timeId: 't8', semente: 'time' })
+  return { ...c, financas: { ...c.financas!, crescimento: 2 }, ...extra }
+}
 const jogar = (c: { melhorDe: number }) => placar((c.melhorDe + 1) / 2, 0)
 const ateMinha = (c: Carreira): Carreira => {
   const { carreira, parada } = avancarDia(c, jogar)
@@ -255,6 +259,7 @@ describe('staff', () => {
     expect(within(craque).queryByRole('button')).toBeNull()
     expect(craque.textContent).toMatch(/Quer um time mais forte/)
     tocar('Contratar Possível')
+    expect(lista('Candidatos').getByText('Possível').closest('li')!.textContent).toMatch(/R\$ 2,2 mil a mais por ano/)
     expect((await guardada()).mundo.staff).toEqual(mundo.staff)
     tocar('Confirmar Possível')
     expect(screen.queryByRole('dialog')).toBeNull()

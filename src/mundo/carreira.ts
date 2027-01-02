@@ -7,6 +7,7 @@ import { criarBase, type Aposentado, type Base } from './base'
 import { jogarDiaDaBase } from './competicoesDaBase'
 import { criarMercado, type Mercado } from './contratos'
 import { aplicarSerie } from './desempenho'
+import { criarFinancas, type Financas } from './financas'
 import type { Serie } from './formatos/formato'
 import { virarSemana } from './semana'
 import { abriuAJanelaPrincipal } from './staff'
@@ -33,6 +34,8 @@ export interface Carreira {
   mercado: Mercado
   /** Nula só enquanto a carreira está sendo criada. */
   base: Base | null
+  /** Só do meu time. Nula, como a base. */
+  financas: Financas | null
   aposentados: Aposentado[]
   /** O número do próximo jogador criado. Nunca volta. */
   proximoId: number
@@ -45,6 +48,10 @@ export type Parada =
   | { tipo: 'proposta'; ids: string[] }
   /** Outro time pagou a multa e levou jogadores meus. */
   | { tipo: 'multaPaga'; jogadores: string[] }
+  /** O caixa fechou a semana abaixo de zero pela primeira vez. */
+  | { tipo: 'saldoNegativo' }
+  /** O saldo ficou negativo tempo demais, e a direção vendeu alguém. */
+  | { tipo: 'vendaDaDirecao'; jogadorId: string }
   /** A janela mais longa do calendário começou. */
   | { tipo: 'janelaAbriu' }
   | { tipo: 'fimDoAno' }
@@ -53,11 +60,11 @@ export type MinhaSerie = EnderecoSerie & { serie: Serie }
 
 export function criarCarreira(mundo: Mundo, p: Pick<Carreira, 'id' | 'manager' | 'timeId' | 'semente'>): Carreira {
   if (!mundo.times.some((t) => t.id === p.timeId)) throw new Error(`O time "${p.timeId}" não existe.`)
-  return criarBase({
+  return criarFinancas(criarBase({
     versao: CARREIRA.versaoSave, id: p.id, manager: p.manager, timeId: p.timeId, semente: p.semente, mundo, dia: 0,
     temporada: criarTemporada(mundo, 1, sementeDoAno(p.semente, 1), []), vestiario: criarVestiario(mundo), anteriores: [], historico: [],
-    mercado: criarMercado(mundo, p.semente, 1), base: null, aposentados: [], proximoId: 1,
-  })
+    mercado: criarMercado(mundo, p.semente, 1), base: null, financas: null, aposentados: [], proximoId: 1,
+  }))
 }
 
 /** A série do meu time marcada para hoje e ainda sem resultado. */
@@ -86,12 +93,15 @@ function encerradasNoDia(c: Carreira, dia: number): EnderecoFase[] {
       .map((f) => ({ competicaoId: comp.id, faseId: f.faseId })))
 }
 
-/** O que aconteceu no mercado, na virada de domingo, que pede a minha atenção. */
+/** O que aconteceu no mercado e no caixa, na virada de domingo, que pede a minha atenção. */
 function avisoDoMercado(antes: Carreira, depois: Carreira): Parada | null {
   if (antes === depois) return null
   const conhecidos = new Set(antes.mercado.movimentos)
   const saiu = depois.mercado.movimentos.filter((m) => m.pelaMulta && m.de === antes.timeId && !conhecidos.has(m))
   if (saiu.length > 0) return { tipo: 'multaPaga', jogadores: saiu.map((m) => m.jogadorId) }
+  const vendido = depois.mercado.movimentos.findLast((m) => m.pelaDirecao && !conhecidos.has(m))
+  if (vendido) return { tipo: 'vendaDaDirecao', jogadorId: vendido.jogadorId }
+  if (depois.financas?.semanasNoVermelho === 1 && antes.financas?.semanasNoVermelho === 0) return { tipo: 'saldoNegativo' }
   const conhecidas = new Set(antes.mercado.propostas.map((p) => p.id))
   const novas = depois.mercado.propostas.filter((p) => !conhecidas.has(p.id))
   if (novas.length > 0) return { tipo: 'proposta', ids: novas.map((p) => p.id) }

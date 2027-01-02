@@ -2,6 +2,9 @@ import { ESTADO } from '../motor/constantes'
 import type { Estilo } from '../motor/decisoesIA'
 import { DIAS_DA_SEMANA } from '../mundo/agenda'
 import type { Carreira } from '../mundo/carreira'
+import type { TipoEvento } from '../mundo/eventos'
+import type { Categoria } from '../mundo/financas'
+import type { Lote, TipoProduto } from '../mundo/produtos'
 import { semanasDoAno } from '../mundo/temporada'
 import type { Atributo, Classe, Dano, Fase, Funcao, FuncaoStaff, Posicao, Traco } from '../tipos'
 
@@ -11,6 +14,13 @@ export const NOME_POSICAO: Record<Posicao, string> = {
 export const NOME_ATRIBUTO: Record<Atributo, string> = {
   rota: 'Rota', farm: 'Farm', mecanica: 'Mecânica', teamfight: 'Teamfight', macro: 'Macro', comunicacao: 'Comunicação',
   consistencia: 'Consistência', pressao: 'Pressão',
+}
+export const NOME_EVENTO: Record<TipoEvento, string> = { encontro: 'Encontro com fãs', torneio: 'Torneio amador', transmissao: 'Transmissão especial' }
+export const NOME_PRODUTO: Record<TipoProduto, string> = { camisa: 'Camisa', mousepad: 'Mousepad', colecao: 'Coleção de um jogador' }
+export const nomeDoLote = (l: Pick<Lote, 'produto' | 'jogador'>) => (l.jogador ? `Coleção de ${l.jogador.nick}` : NOME_PRODUTO[l.produto])
+export const NOME_CATEGORIA: Record<Categoria, string> = {
+  cota: 'Cota da liga', patrocinios: 'Patrocínios', premios: 'Prêmios', eventos: 'Eventos', produtos: 'Produtos', vendas: 'Jogadores vendidos',
+  salarios: 'Salários', staff: 'Staff', base: 'Base', contratacoes: 'Contratações', dispensas: 'Dispensas', organizacao: 'Recolhido pela organização',
 }
 export const NOME_STAFF: Record<FuncaoStaff, string> = { tecnico: 'Técnico', analista: 'Analista', olheiro: 'Olheiro' }
 export const NOME_CLASSE: Record<Classe, string> = {
@@ -46,9 +56,15 @@ export function semanaPorExtenso(c: Carreira, absoluta: number, curta = false): 
   return `semana ${semana}${temporada > c.temporada.numero ? ' da próxima temporada' : temporada < c.temporada.numero ? ` da temporada ${temporada}` : ''}`
 }
 export function dinheiro(valor: number): string {
+  if (valor < 0) return `-${dinheiro(-valor)}`
   const n = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   return valor >= 1e6 ? `R$ ${n(valor / 1e6)} mi` : valor >= 1e3 ? `R$ ${n(valor / 1e3)} mil` : `R$ ${n(valor)}`
 }
+/** Com o sinal também nos positivos. */
+export const dinheiroComSinal = (valor: number) => (valor > 0 ? `+${dinheiro(valor)}` : dinheiro(valor))
+export const faixaDeDinheiro = ({ de, ate }: { de: number; ate: number }) => (dinheiro(de) === dinheiro(ate) ? dinheiro(de) : `${dinheiro(de)} a ${dinheiro(ate)}`)
+/** Uma quantidade grande, sem moeda: 213,9 mil. */
+export const quantidade = (n: number) => dinheiro(n).replace('R$ ', '')
 export const faixaEmTexto = ({ de, ate }: { de: number; ate: number }) => (de === ate ? `${de}` : `${de} a ${ate}`)
 export const kdaEmTexto = (n: { abates: number; mortes: number; assistencias: number }) => ((n.abates + n.assistencias) / Math.max(1, n.mortes)).toFixed(1).replace('.', ',')
 export const vitoriasEmTexto = (n: { jogos: number; vitorias: number }) => (n.jogos > 0 ? `${Math.round((n.vitorias / n.jogos) * 100)}%` : '–')

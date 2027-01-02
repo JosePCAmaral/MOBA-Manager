@@ -122,6 +122,7 @@ export function criarMundoTeste(): Mundo {
     }],
     competicoesDaBase: [],
     nicks: [],
+    patrocinadores: [],
     calendario: [{ inicio: 1, fim: 2, nome: 'Temporada', janela: false }],
   }
 }

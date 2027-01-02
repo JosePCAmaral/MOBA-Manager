@@ -34,7 +34,7 @@ export function Inicio({ carreira: c, serie, erro, menu, avancar, jogar, continu
       <header>
         <LinkTime time={time}><Escudo time={time} /></LinkTime>
         <div><h1>{nomeDoDia(c.dia)}</h1><p>Temporada {c.temporada.numero}{periodo && `, ${periodo.nome}`}</p></div>
-        <button className="caixa-do-time" onClick={() => ir('mercado')}><small>Caixa</small> <b>{dinheiro(c.mercado.caixa[c.timeId]!)}</b></button>
+        <button className="caixa-do-time" onClick={() => ir('financas')}><small>Caixa</small> <b>{dinheiro(c.mercado.caixa[c.timeId]!)}</b></button>
         <Avisos carreira={c} ir={ir} />
         <p className="quem"><b>{c.manager}</b>{time.nome}</p>
       </header>

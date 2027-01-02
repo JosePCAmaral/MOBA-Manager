@@ -247,6 +247,7 @@ it('Sair no meio da série volta ao Início da carreira, com a série guardada',
   expect(await esperarBotao('Continuar série')).toBeTruthy()
   await waitFor(async () => expect((await guardada()).serie?.fase).toBe('lados'))
   // E dali até a entrada, sem perder nada.
+  tocar('Opções')
   tocar('Sair da carreira')
   await abrirCarreira()
   tocar('Continuar série')
